@@ -100,6 +100,7 @@ func test_sem_ninguem_com_sorte_o_grid_se_mantem() -> void:
 	var sim := _sim(5)
 	for c in sim.cars:
 		c.start_gain = 0.0
+		c.tyre = "medium"  # todos no mesmo pneu: isola a sorte da largada (o estilo de cada equipe muda o pneu de largada)
 	var guard := 0
 	while sim.time_s < StartModel.PHASE_S and guard < 200:
 		sim.step()

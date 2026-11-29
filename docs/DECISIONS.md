@@ -1032,3 +1032,16 @@ Respostas do usuário:
       fim do ano), pódios, chegadas nos pontos, vitórias, melhor resultado (pagas na hora em que cumpre). Contratos de
       um ano; vaga livre na corrida: o diretor comercial assina a equilibrada. Sem bônus por pódio solto.
 
+- **2026-11-29 — Próximas melhorias escolhidas:** IA de estratégia variada, Corrida Caótica, imprensa e rivalidades,
+  retrospectiva e premiação (imprensa e retrospectiva na Campanha e no Mundial). Mockup v43 aprovado ("Aprovo os 5").
+  **Pista invertida** da Corrida Caótica fica para uma segunda versão.
+  - **IA de estratégia variada (implementada):** cada equipe tem um estilo fixo de risco (`StrategyAI.team_risk`, 0..1;
+    dado `strategy_risk` da equipe se existir). Na largada cada carro escolhe um plano: padrão (mínimo de paradas),
+    esticar (uma a menos, até 12% além da vida esperada) ou atacar (uma a mais); ousados atacam mais, conservadores
+    esticam mais. Companheiros com o mesmo plano dividem a aposta em 35% das vezes. Pneus planejados por stint (ousado
+    = o mais macio que aguenta; os demais sorteiam entre os que aguentam), sempre com dois compostos. Nenhuma parada
+    planejada nas voltas finais (12% da corrida, mínimo 6); se o pneu não chega e a corrida está na reta final, para
+    logo. Na chuva a hora de trocar varia mais por equipe (o ganho ainda precisa pagar a parada). Top 10 só larga de
+    macio ou médio. Resultado (`tools/strategy_report.gd`, 15 corridas secas): 8,3 → 9,5 estratégias diferentes por
+    corrida, a mais usada caiu de até 17 para até 12 carros, 0 paradas absurdas (antes 12); o sorteio de paradas
+    (RaceMeta) continua mandando no vencedor.

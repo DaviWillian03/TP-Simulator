@@ -89,8 +89,11 @@ func test_pneu_estourado_vai_ao_box_devagar_e_troca() -> void:
 
 
 func test_pneu_no_fim_estoura_em_algumas_voltas() -> void:
-	var sim := _sim("interlagos", {"incident_rate": 1.0, "seed": 2})
+	var sim := _sim("interlagos", {"incident_rate": 1.0, "seed": 2, "duration_pct": 1.0})
 	var car: CarState = sim.cars[5]
+	car.ai_pit_wear = 9.0  # fica na pista com o pneu acabado (senão para toda volta e o teste vira sorte)
+	car.ai_plan.clear()
+	car.compounds_used = ["medium", "hard"]
 	var popped: Array = []  # lambdas capturam por valor: o array guarda o resultado
 	sim.incident.connect(func(c: CarState, kind: String, _t: String) -> void:
 		if c == car and kind == "blowout":

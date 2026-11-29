@@ -105,6 +105,7 @@ func test_vsc_mantem_as_diferencas_e_termina_sozinho() -> void:
 		c.tyre_wear = 0.0
 		c.compounds_used = ["medium", "hard"]
 		c.pit_requested = false
+		c.ai_plan.clear()  # nem pelo plano de estratégia (a IA variada para cedo às vezes)
 	var order := sim.standings()
 	var spread_before := sim.gap_to_leader_s(order[9]) - sim.gap_to_leader_s(order[1])
 	sim.control.deploy_vsc("teste")

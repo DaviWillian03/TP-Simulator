@@ -15,10 +15,8 @@ static func choose_start_compound(grid_position: int, rng: RandomNumberGenerator
 static func _start_by_roll(grid_position: int, rng: RandomNumberGenerator, risk := 0.5) -> String:
 	var roll := rng.randf()
 	var shift := (risk - 0.5) * 0.3
-	if grid_position < 10:
-		if roll < 0.5 + shift:
-			return "soft"
-		return "medium" if roll < 0.9 + shift * 0.5 else "hard"
+	if grid_position < 10:  # top 10: macio ou médio (largar de duro na frente é raro)
+		return "soft" if roll < 0.5 + shift else "medium"
 	if roll < 0.2 + shift:
 		return "soft"
 	if roll < 0.8 + shift * 0.5:
@@ -233,7 +231,8 @@ static func decide_pit(sim: RaceSim, car: CarState) -> void:
 		if not planned and near and car.stuck_laps >= 2 and rr.randf() < 0.25 + 0.5 * car.ai_gamble:
 			planned = true  # tenta o undercut em quem está segurando
 	var worn_out := car.tyre_wear >= car.ai_pit_wear + 0.08 and not can_reach_end
-	if current_life_left < remaining - 2 and car.ai_plan.is_empty() and remaining <= end_margin(sim.total_laps) and remaining > LATE_LAPS:
+	if current_life_left < remaining - 2 and car.ai_plan.is_empty() and remaining <= end_margin(sim.total_laps) and remaining > LATE_LAPS \
+			and car.tyre_wear >= car.ai_pit_wear - 0.25:
 		worn_out = true  # reta final e o pneu não chega: para agora, não a 3 voltas do fim com o pneu acabado
 	if worn_out and remaining <= LATE_LAPS and car.tyre_wear < 0.95:
 		worn_out = false  # nas últimas voltas a parada custa mais que o pneu gasto: segura até o fim
