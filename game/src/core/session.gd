@@ -49,6 +49,8 @@ const SETTINGS_SCENE := "res://src/ui/settings_screen.tscn"
 const SLOTS_SCENE := "res://src/ui/slots_screen.tscn"
 const WORLD_TABLE_SCENE := "res://src/ui/world_table_screen.tscn"  ## campeonato do Mundial em tela cheia + estatísticas (v34)
 const WORLD_RESULT_SCENE := "res://src/ui/world_result_screen.tscn"  ## resultado de cada GP + estatísticas (v30)
+const PRESS_SCENE := "res://src/ui/press_screen.tscn"  ## manchetes depois do GP + duelo de companheiros (v43)
+const SEASON_REVIEW_SCENE := "res://src/ui/season_review_screen.tscn"  ## retrospectiva do ano + premiação (v43)
 
 var circuit_id := "interlagos"
 var player_team := "mclaren"
@@ -66,6 +68,7 @@ var debug_pit := false  ## --pit: abre a tela do box na corrida
 var debug_tap := false  ## --tap: leva um carro ao box e abre o mini-jogo de toque
 var category := "F1"  ## categoria escolhida (F1/F2/F3) para o Grande Prêmio (e a campanha); decisões de 2026-11-08
 var team_select_mode := "gp"  ## escolha de equipe: "campaign" | "gp" | "world"
+var press_mode := "campaign"  ## de quem são as manchetes e a retrospectiva (v43): "campaign" | "world"
 var debug_ui := ""  ## --ui=team (abre a folha na tela inicial) · --ui=gallery (estados dos componentes)
 var debug_view_only := false  ## --view-only: só o cenário 3D em tela cheia (base para mockups)
 var debug_camera: Dictionary = {}  ## --yaw --pitch --dist --cam=<n> (capturas da vista 3D)
@@ -282,7 +285,14 @@ func _ready() -> void:
 				wk.simulate_current()
 				guard += 1
 			world.record_weekend(wk)
-		if debug_ui in ["wtable", "wteams", "wmates", "wstats", "wrank"]:  # (captura) campeonato em tela cheia: pilotos | equipes | estatísticas | ranking de vitórias
+		if debug_ui in ["press", "review", "ceremony"]:  # (captura) manchetes do último GP | retrospectiva | premiação
+			press_mode = "world"
+			if debug_ui == "press":
+				open_press.call_deferred()
+			else:
+				season_review_page = 1 if debug_ui == "ceremony" else 0
+				open_season_review.call_deferred()
+		elif debug_ui in ["wtable", "wteams", "wmates", "wstats", "wrank"]:  # (captura) campeonato em tela cheia: pilotos | equipes | estatísticas | ranking de vitórias
 			open_world_table.call_deferred({"wtable": "drivers", "wteams": "teams", "wmates": "mates"}.get(debug_ui, "stats"), "wins" if debug_ui == "wrank" else "")
 		elif debug_ui in ["result", "champ", "stats"]:  # (captura) --ui=result|champ|stats abre o resultado do último GP
 			world_result_tab = debug_ui
@@ -630,6 +640,45 @@ func open_world_final() -> void:
 	_go(WORLD_FINAL_SCENE)
 
 
+# --- imprensa e retrospectiva (v43) ---------------------------------------------------------------------
+
+var season_review_page := 0  ## 0 = retrospectiva, 1 = premiação
+var world_fresh_result := false  ## o resultado do Mundial aberto é de um GP recém-terminado
+
+
+## Temporada das manchetes/retrospectiva: o Mundial ou a Campanha (press_mode).
+func press_season() -> Object:
+	return world if press_mode == "world" else campaign
+
+
+func press_rounds() -> int:
+	return world.cal().size() if press_mode == "world" and world != null else Campaign.calendar().size()
+
+
+func open_press() -> void:
+	_go(PRESS_SCENE)
+
+
+## Depois das manchetes: painel do Mundial ou sede da campanha.
+func press_next() -> void:
+	if press_mode == "world":
+		open_world_hub()
+	else:
+		open_campaign_hub()
+
+
+func open_season_review() -> void:
+	_go(SEASON_REVIEW_SCENE)
+
+
+## Depois da premiação: tela final do Mundial ou relatório da temporada da campanha.
+func season_review_next() -> void:
+	if press_mode == "world":
+		open_world_final()
+	else:
+		open_campaign_report()
+
+
 ## Joga o próximo GP do campeonato com as notas reais da pista.
 func play_world_round() -> void:
 	var r := world.next_round()
@@ -657,17 +706,26 @@ func finish_campaign_weekend() -> void:
 			SaveSlots.delete_weekend("world")  # fim de semana concluído: o save intermediário sai
 		weekend = null
 		world_result_tab = "result" if fresh else "champ"
+		world_fresh_result = fresh  # o resultado vem de um GP que acabou de terminar: depois dele, manchetes (v43)
 		open_world_result()  # resultado do GP (pódio, campeonato e estatísticas); de lá segue para o painel
 		return
+	var fresh_gp := false
 	if campaign != null and weekend != null and weekend.campaign and weekend.is_over():
 		campaign.record_weekend(weekend)
 		campaign.save()
 		SaveSlots.delete_weekend("campaign")
+		fresh_gp = true
 	weekend = null
+	press_mode = "campaign"
 	if campaign.is_feeder():  # a sede da F2/F3 mostra o fim de temporada
 		open_campaign_hub()
+	elif campaign.season_over() and fresh_gp and campaign.state == "active":
+		season_review_page = 0
+		open_season_review()  # retrospectiva e premiação antes do relatório da temporada (v43)
 	elif campaign.season_over() or campaign.state != "active":
 		open_campaign_report()
+	elif fresh_gp:
+		open_press()  # manchetes do GP antes de voltar à sede (v43)
 	else:
 		open_campaign_hub()
 

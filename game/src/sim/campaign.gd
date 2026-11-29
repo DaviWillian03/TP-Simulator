@@ -365,6 +365,27 @@ func _enter_f1_from_feeder() -> void:
 		"text": "A equipe sobe com o carro mais fraco do grid, motor de fornecedor e US$ %d mi de verba de entrada." % int(F1_ENTRY_MUSD), "chips": []})
 
 
+## GP no histórico da temporada, com os mesmos campos do Campeonato Mundial (manchetes, duelo de companheiros e
+## retrospectiva usam: grid, tempos da classificação, posições ganhas, abandonos, pontos e a tabela antes do GP).
+func _history_entry(w: WeekendSim, race: Array, pole: String, before_drivers: Dictionary) -> Dictionary:
+	var grid: Array = w.grids.get("race", [])
+	var gains := {}
+	for i in race.size():
+		var gi := grid.find(race[i])
+		if gi >= 0:
+			gains[race[i]] = gi - i
+	var quali := {}
+	for id: String in (w.quali_times.get("race", {}) as Dictionary):
+		var qt := float((w.quali_times["race"][id] as Dictionary).get("time", 0.0))
+		if qt > 0.0 and qt < 100000.0:
+			quali[id] = qt
+	var pts := {}
+	for id: String in w.points:
+		pts[id] = int(w.points[id])
+	return {"round": round + 1, "circuit": w.circuit.get("id", ""), "results": race, "retired": (w.retired.get("race", []) as Array).duplicate(),
+		"grid": grid.duplicate(), "pole": pole, "quali": quali, "gains": gains, "points": pts, "before_drivers": before_drivers}
+
+
 ## Soma um Grande Prêmio ao histórico: largadas de todos, vitória/pódio de quem terminou, pole.
 func _log_race(race: Array, out: Array, pole: String) -> void:
 	var pos := 0
@@ -1499,6 +1520,10 @@ func record_weekend(w: WeekendSim, skip_cat: String = "") -> void:
 	if w.quali_times.has("race") and w.grids.has("race") and not (w.grids["race"] as Array).is_empty():
 		pole = String(w.grids["race"][0])
 	_log_race(w.results.get("race", []), w.retired.get("race", []), pole)
+	var before_drivers := {}  # posição de cada piloto antes do GP (manchetes: quem assumiu a liderança)
+	var drs_before := driver_standings()
+	for i in drs_before.size():
+		before_drivers[drs_before[i][0]] = i + 1
 	for id: String in w.points:
 		var pts := int(w.points[id])
 		driver_points[id] = int(driver_points.get(id, 0)) + pts
@@ -1511,7 +1536,7 @@ func record_weekend(w: WeekendSim, skip_cat: String = "") -> void:
 			if team_of(race[i]) == player_team:
 				best_finish = mini(best_finish, i + 1)
 				break
-	history.append({"round": round + 1, "circuit": w.circuit.get("id", ""), "results": race})
+	history.append(_history_entry(w, race, pole, before_drivers))
 	for did: String in w.grid_penalties:  # notícia das punições de grid dos seus carros (motor/câmbio além do limite)
 		if team_of(did) != player_team:
 			continue

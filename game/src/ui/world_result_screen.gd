@@ -55,8 +55,14 @@ func _ready() -> void:
 
 
 func _continue() -> void:
+	Session.press_mode = "world"
+	var fresh := Session.world_fresh_result and not world.history.is_empty()  # acabou de correr (não só olhando a tabela)
+	Session.world_fresh_result = false
 	if world.season_over():
-		Session.open_world_final()
+		Session.season_review_page = 0
+		Session.open_season_review() if fresh else Session.open_world_final()  # retrospectiva + premiação (v43)
+	elif fresh:
+		Session.open_press()  # manchetes do GP (v43)
 	else:
 		Session.open_world_hub()
 

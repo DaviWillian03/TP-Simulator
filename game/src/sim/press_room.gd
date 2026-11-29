@@ -99,9 +99,17 @@ static func headlines(s: Object, rounds_total: int, player_team: String, n := 3)
 		var tid: String = s.team_of(String(finishers[0]))
 		cands.append([66, "team:" + tid, {"kind": "team", "tag": "Dobradinha", "title": "Dobradinha da %s" % team_name(s, tid).to_upper(),
 			"text": "%s e %s fecham os dois primeiros lugares." % [surname(s, String(finishers[0])).capitalize(), surname(s, String(finishers[1])).capitalize()]}])
-	# surpresa: pódio de uma equipe da metade de baixo do campeonato de construtores
+	# surpresa: pódio de uma equipe da metade de baixo do campeonato de construtores (tabela de ANTES deste GP)
+	var gp_pts: Dictionary = h.get("points", {})
+	var trows: Array = []
+	for row: Array in s.team_standings():
+		var before_pts := int(row[1])
+		for id: String in gp_pts:
+			if s.team_of(id) == String(row[0]):
+				before_pts -= int(gp_pts[id])
+		trows.append([row[0], before_pts])
+	trows.sort_custom(func(a: Array, b: Array) -> bool: return int(a[1]) > int(b[1]))
 	var team_rank := {}
-	var trows: Array = s.team_standings()
 	for i in trows.size():
 		team_rank[trows[i][0]] = i + 1
 	for i in mini(3, finishers.size()):
@@ -131,7 +139,7 @@ static func headlines(s: Object, rounds_total: int, player_team: String, n := 3)
 			best_id = id
 	if best_gain >= 7:
 		var fin := res.find(best_id) + 1
-		cands.append([58, best_id, {"kind": "comeback", "tag": "Virada", "title": "%s ganha %d posições em %s" % [surname(s, best_id), best_gain, gp.trim_prefix("do ").trim_prefix("da ").trim_prefix("de ")],
+		cands.append([58, best_id, {"kind": "comeback", "tag": "Virada", "title": "%s ganha %d posições no GP %s" % [surname(s, best_id), best_gain, gp],
 			"text": "Do %dº lugar no grid para o %dº na bandeirada." % [fin + best_gain, fin]}])
 	# sua equipe: primeiros pontos do ano ou melhor resultado
 	if player_team != "":
@@ -145,6 +153,20 @@ static func headlines(s: Object, rounds_total: int, player_team: String, n := 3)
 		if best_pos <= 10 and best_pos > 3 and _first_points(s, player_team):
 			cands.append([70, best_d, {"kind": "team", "tag": "Sua equipe", "title": "Primeiros pontos da %s no ano" % team_name(s, player_team).to_upper(),
 				"text": "%s termina em %dº." % [surname(s, best_d).capitalize(), best_pos]}])
+	# reservas (prioridade baixa), para sempre sair com 3: líder do campeonato, pódio, sua equipe
+	if standings.size() >= 2:
+		var lead2 := String(standings[0][0])
+		cands.append([30, "lead:" + lead2, {"kind": "title", "tag": "Campeonato", "title": "%s lidera com %d pontos de vantagem" % [surname(s, lead2), int(standings[0][1]) - int(standings[1][1])],
+			"text": "%s é o segundo; faltam %d etapas." % [surname(s, String(standings[1][0])).capitalize(), left] if left > 0 else "Era a última etapa."}])
+	if finishers.size() >= 3:
+		cands.append([25, String(finishers[1]), {"kind": "win", "tag": "Pódio", "title": "%s e %s completam o pódio" % [surname(s, String(finishers[1])), surname(s, String(finishers[2]))],
+			"text": "Atrás de %s no GP %s." % [surname(s, winner).capitalize(), gp]}])
+	if player_team != "":
+		for i in finishers.size():
+			if s.team_of(String(finishers[i])) == player_team:
+				cands.append([20, "you:" + String(finishers[i]), {"kind": "team", "tag": "Sua equipe", "title": "%s termina em %dº pela %s" % [surname(s, String(finishers[i])), i + 1, team_name(s, player_team).to_upper()],
+					"text": "%s." % ("Nos pontos" if i < 10 else "Fora dos pontos desta vez")}])
+				break
 	cands.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) > int(b[0]))
 	var used := {}
 	var picked: Array = []

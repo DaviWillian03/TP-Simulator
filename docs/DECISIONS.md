@@ -1045,3 +1045,13 @@ Respostas do usuário:
     macio ou médio. Resultado (`tools/strategy_report.gd`, 15 corridas secas): 8,3 → 9,5 estratégias diferentes por
     corrida, a mais usada caiu de até 17 para até 12 carros, 0 paradas absurdas (antes 12); o sorteio de paradas
     (RaceMeta) continua mandando no vencedor.
+  - **Imprensa e retrospectiva (implementadas):** `PressRoom` lê o histórico da temporada, igual na Campanha e no Mundial
+    (a Campanha passou a gravar por GP o grid, os tempos da classificação, as posições ganhas, os abandonos, os pontos e a
+    tabela antes do GP). Depois de cada GP jogado: 3 manchetes por prioridade (título decidido, líder abandona, nova
+    liderança, briga pelo título, vitória largando de 6º ou pior, surpresa no pódio — equipe da metade de baixo da
+    tabela antes do GP —, dobradinha, primeira vitória, virada de 7+ posições, primeiros pontos da sua equipe; reservas:
+    líder do campeonato, pódio, sua equipe) e o duelo de companheiros (classificação, corrida, pontos e tempo médio;
+    ← → trocam a equipe). No fim do ano: retrospectiva (maior virada, maior surpresa = vitória largando mais atrás,
+    mais vitórias e poles, estreante do ano, sua temporada, destaque de cada equipe) e premiação (pódio de pilotos ou
+    construtores com troféu original), antes da tela final do Mundial / relatório da Campanha.
+
