@@ -4,22 +4,34 @@ extends RefCounted
 ## qual composto colocar e os modos de ritmo/energia durante a corrida.
 
 
-static func choose_start_compound(grid_position: int, rng: RandomNumberGenerator, dry: Array = ["soft", "medium", "hard"]) -> String:
-	var pick := _start_by_roll(grid_position, rng)
+static func choose_start_compound(grid_position: int, rng: RandomNumberGenerator, dry: Array = ["soft", "medium", "hard"], risk := 0.5) -> String:
+	var pick := _start_by_roll(grid_position, rng, risk)
 	if dry.has(pick):
 		return pick
 	return String(dry[mini(grid_position / 8, dry.size() - 1)]) if dry.size() > 0 else pick
 
 
-static func _start_by_roll(grid_position: int, rng: RandomNumberGenerator) -> String:
+## O mesmo sorteio de sempre; o estilo da equipe só desloca as faixas (ousada larga mais de macio, conservadora de duro).
+static func _start_by_roll(grid_position: int, rng: RandomNumberGenerator, risk := 0.5) -> String:
 	var roll := rng.randf()
+	var shift := (risk - 0.5) * 0.3
 	if grid_position < 10:
-		return "soft" if roll < 0.5 else "medium"
-	if roll < 0.2:
+		if roll < 0.5 + shift:
+			return "soft"
+		return "medium" if roll < 0.9 + shift * 0.5 else "hard"
+	if roll < 0.2 + shift:
 		return "soft"
-	if roll < 0.8:
+	if roll < 0.8 + shift * 0.5:
 		return "medium"
 	return "hard"
+
+
+## Estilo de estratégia da equipe (0 = conservadora, 1 = ousada): fixo por equipe (data "strategy_risk" ou derivado do
+## nome), para que cada uma tenha "personalidade" ao longo da temporada (IA de estratégia variada, 2026-11-29).
+static func team_risk(team: Dictionary) -> float:
+	if team.has("strategy_risk"):
+		return clampf(float(team["strategy_risk"]), 0.0, 1.0)
+	return float(absi(hash("risk|" + String(team.get("id", "")))) % 1000) / 999.0
 
 
 const LATE_LAPS := 3  ## nas últimas voltas só para em emergência (pneu errado, asa, regra)
@@ -34,12 +46,27 @@ const NO_GAMBLE_SC := 0.65  ## acima disso, a equipe tende a ficar fora no safet
 static func make_plan(sim: RaceSim, car: CarState, seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("plan|%d|%d|%s" % [seed_value, car.index, String(car.driver.get("id", ""))])
-	car.ai_gamble = rng.randf()
+	car.ai_gamble = lerpf(rng.randf(), team_risk(car.team), 0.45)  # cada corrida sorteia, mas puxado pelo estilo da equipe
+	car.ai_style = ""
 	_plan_from(sim, car, rng, car.laps_done)
+
+
+## Margem do fim: nenhuma parada planejada nas voltas finais (só emergência).
+static func end_margin(total: int) -> int:
+	return maxi(LATE_LAPS + 3, roundi(total * 0.12))
+
+
+## Companheiro de equipe já planejado (para dividir a aposta).
+static func _teammate(sim: RaceSim, car: CarState) -> CarState:
+	for c: CarState in sim.cars:
+		if c != car and String(c.team.get("id", "")) == String(car.team.get("id", "")) and c.ai_style != "":
+			return c
+	return null
 
 
 static func _plan_from(sim: RaceSim, car: CarState, rng: RandomNumberGenerator, from_lap: int) -> void:
 	car.ai_plan.clear()
+	car.ai_compounds.clear()
 	car.ai_plan_stops = car.pit_stops
 	var total := sim.total_laps
 	var remaining := total - from_lap
@@ -47,9 +74,11 @@ static func _plan_from(sim: RaceSim, car: CarState, rng: RandomNumberGenerator, 
 		return
 	var mult := sim.plan_wear_multiplier(car)  # às cegas até ver o pneu na pista (RaceMeta)
 	var life_now := sim.tyre_laps_left(car) if from_lap > 0 else sim.tyres.expected_life_laps(car.tyre, mult)
-	var hard: String = sim.tyres.dry_compounds()[sim.tyres.dry_compounds().size() - 1]
+	var dry: Array = sim.tyres.dry_compounds()
+	var hard: String = dry[dry.size() - 1]
 	var life_hard := sim.tyres.expected_life_laps(hard, mult)
 	var need_rule := not sim.compound_rule_ok(car)
+	var risk := team_risk(car.team)
 	# mínimo de paradas para chegar ao fim (e cumprir a regra de compostos)
 	var stops := 0
 	if life_now < remaining:
@@ -58,14 +87,36 @@ static func _plan_from(sim: RaceSim, car: CarState, rng: RandomNumberGenerator, 
 			stops += 1
 	elif need_rule:
 		stops = 1
-	# alternativa: uma parada a mais (pneus mais macios, ataque) para quem aposta, se a corrida for longa o bastante
-	if stops >= 1 and remaining >= 18 and car.ai_gamble > 0.78:
+	# estilo do plano: padrão, esticar o pneu (uma parada a menos, ritmo poupando) ou atacar (uma a mais, mais macios).
+	# Decidido na largada; os replanejamentos mantêm o estilo.
+	var can_less := stops >= 2 or (stops == 1 and not need_rule)
+	if can_less:
+		can_less = life_now * STRETCH + life_hard * STRETCH * (stops - 1) >= remaining
+	var can_more := stops >= 1 and remaining >= 18
+	if car.ai_style == "":
+		var p_more := 0.08 + 0.32 * car.ai_gamble
+		var p_less := (0.08 + 0.27 * (1.0 - car.ai_gamble)) if can_less else 0.0
+		var roll := rng.randf()
+		car.ai_style = "mais" if can_more and roll < p_more else ("menos" if roll > 1.0 - p_less else "padrao")
+		var mate := _teammate(sim, car)
+		if mate != null and mate.ai_style == car.ai_style and rng.randf() < 0.35:  # a equipe divide a aposta
+			var alts: Array[String] = []
+			for st: String in ["padrao", "mais", "menos"]:
+				if st != car.ai_style and (st != "mais" or can_more) and (st != "menos" or can_less):
+					alts.append(st)
+			if not alts.is_empty():
+				car.ai_style = alts[rng.randi() % alts.size()]
+	if car.ai_style == "mais" and can_more:
 		stops += 1
+	elif car.ai_style == "menos" and can_less:
+		stops -= 1
 	if stops == 0:
 		return
 	# janelas: stints quase iguais, o primeiro limitado pela vida do pneu atual, com variação da equipe
-	var first_max := maxf(life_now * rng.randf_range(0.82, 0.98), 2.0)
+	var stretch := STRETCH if car.ai_style == "menos" else 1.0
+	var first_max := maxf(life_now * rng.randf_range(0.82, 0.98) * stretch, 2.0)
 	var last := from_lap
+	var margin := end_margin(total)
 	for i in range(1, stops + 1):
 		var ideal := from_lap + remaining * float(i) / float(stops + 1) * 0.92  # um pouco antes do meio: pneu novo vale (undercut)
 		var jitter := rng.randfn(0.0, maxf(remaining * 0.07, 0.8))
@@ -74,9 +125,59 @@ static func _plan_from(sim: RaceSim, car: CarState, rng: RandomNumberGenerator, 
 		var lap := roundi(ideal + jitter)
 		if i == 1:
 			lap = mini(lap, from_lap + roundi(first_max))
-		lap = clampi(lap, last + 2, total - LATE_LAPS - (stops - i))
+		lap = clampi(lap, last + 2, maxi(last + 2, total - margin - (stops - i) * 2))
 		car.ai_plan.append(lap)
 		last = lap
+	_plan_compounds(sim, car, rng, mult, risk)
+
+
+const STRETCH := 1.12  ## esticar o pneu: até 12% além da vida esperada (o piloto poupa)
+
+
+## Compostos dos próximos stints: entre os que aguentam o stint, a equipe ousada prefere o mais macio e a conservadora
+## sorteia entre todos (muitas vezes o mais duro). Garante a regra dos dois compostos.
+static func _plan_compounds(sim: RaceSim, car: CarState, rng: RandomNumberGenerator, mult: float, risk: float) -> void:
+	var dry: Array = sim.tyres.dry_compounds()
+	var bounds: Array[int] = car.ai_plan.duplicate()
+	bounds.append(sim.total_laps)
+	var stretch := STRETCH if car.ai_style == "menos" else 1.0
+	var used: Array[String] = car.compounds_used.duplicate()
+	for k in range(car.ai_plan.size()):
+		var length := bounds[k + 1] - bounds[k]
+		var feasible: Array[String] = []
+		for c: String in dry:  # do mais macio para o mais duro
+			if sim.tyres.expected_life_laps(c, mult) * stretch >= length * 0.95:
+				feasible.append(c)
+		var pick: String = dry[dry.size() - 1]
+		if not feasible.is_empty():
+			if car.ai_style == "mais" or rng.randf() < 0.3 + 0.4 * risk:
+				pick = feasible[0]
+			else:
+				pick = feasible[rng.randi() % feasible.size()]
+		car.ai_compounds.append(pick)
+		if not used.has(pick):
+			used.append(pick)
+	# regra dos dois compostos: se tudo ficou igual, o último stint vai de outro composto que aguente
+	var distinct := {}
+	for c: String in used:
+		if sim.tyres.is_dry(c):
+			distinct[c] = true
+	if distinct.size() < 2 and not car.ai_compounds.is_empty():
+		var fixed := false
+		for k in range(car.ai_compounds.size() - 1, -1, -1):  # do último stint para o primeiro: o que aguentar
+			var len_k := bounds[k + 1] - bounds[k]
+			for c: String in dry:
+				if not distinct.has(c) and sim.tyres.expected_life_laps(c, mult) * stretch >= len_k * 0.9:
+					car.ai_compounds[k] = c
+					fixed = true
+					break
+			if fixed:
+				break
+		if not fixed:  # nenhum outro composto aguenta um stint inteiro: o último vai do mais duro que não foi usado
+			for i in range(dry.size() - 1, -1, -1):
+				if not distinct.has(dry[i]):
+					car.ai_compounds[car.ai_compounds.size() - 1] = dry[i]
+					break
 
 
 ## Chamado uma vez por volta (no ponto de decisão, antes da entrada do box).
@@ -132,6 +233,8 @@ static func decide_pit(sim: RaceSim, car: CarState) -> void:
 		if not planned and near and car.stuck_laps >= 2 and rr.randf() < 0.25 + 0.5 * car.ai_gamble:
 			planned = true  # tenta o undercut em quem está segurando
 	var worn_out := car.tyre_wear >= car.ai_pit_wear + 0.08 and not can_reach_end
+	if current_life_left < remaining - 2 and car.ai_plan.is_empty() and remaining <= end_margin(sim.total_laps) and remaining > LATE_LAPS:
+		worn_out = true  # reta final e o pneu não chega: para agora, não a 3 voltas do fim com o pneu acabado
 	if worn_out and remaining <= LATE_LAPS and car.tyre_wear < 0.95:
 		worn_out = false  # nas últimas voltas a parada custa mais que o pneu gasto: segura até o fim
 	var must_stop_for_rule := not rule_ok and remaining <= LATE_LAPS
@@ -154,7 +257,7 @@ static func weather_compound(sim: RaceSim, car: CarState, remaining: int) -> Str
 	var fc := sim.forecast_of(String(car.team["id"]))
 	var coming := fc.expected_rain(sim.time_s, sim.track.base_lap_time_s) if fc != null else sim.weather.rain_now()
 	var trend := 0.06 if coming > WeatherModel.RAIN_THRESHOLD else -0.04
-	var judgement := (car.ai_pit_wear - 0.71) * 0.6  # mesmo sorteio do piloto: uns arriscam mais
+	var judgement := (car.ai_pit_wear - 0.71) * 0.6 + (team_risk(car.team) - 0.5) * 0.16  # piloto + estilo da equipe: uns arriscam mais
 	var target := sim.tyres.best_for_wetness(clampf(w + trend + judgement, 0.0, 1.0))
 	if sim.tyres.tyre_class(target) == sim.tyres.tyre_class(car.tyre):
 		return ""
@@ -202,6 +305,11 @@ static func on_neutralization(sim: RaceSim, car: CarState) -> void:
 ## Composto mais macio que aguenta até o fim; se nenhum aguentar, o mais duro
 ## (vai precisar de outra parada). Respeita a regra de compostos obrigatórios.
 static func choose_compound(sim: RaceSim, car: CarState, remaining_laps: int) -> String:
+	if not car.ai_compounds.is_empty():  # composto planejado para este stint, se ainda fizer sentido
+		var planned: String = car.ai_compounds.pop_front()
+		var ok_rule := sim.compound_rule_ok(car) or not car.compounds_used.has(planned)
+		if ok_rule and sim.tyres.expected_life_laps(planned, sim.wear_multiplier()) * 1.15 >= remaining_laps:
+			return planned
 	var candidates := sim.tyres.dry_compounds()
 	if not sim.compound_rule_ok(car):
 		var filtered: Array[String] = []

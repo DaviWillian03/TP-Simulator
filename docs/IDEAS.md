@@ -769,3 +769,14 @@ preparação automática e confirmação; (9) simplicidade no Android; (10) entr
   arquibancadas e prédios detalhados, luz e volume, objetos de pista (barreiras, cercas, placas fictícias, postes, tendas).
 - Carros continuam como discos com número ("carro 3D não combina").
 - Fazer primeiro numa pista (Silverstone) e mostrar antes/depois antes de aplicar nas 28.
+
+## 2026-11-29 — Próximas melhorias (escolhidas pelo usuário em múltipla escolha)
+- **IA de estratégia variada**: estratégias diferentes entre as equipes da IA, mais apostas de risco e chuva mais
+  imprevisível, sem decisões absurdas. Começa por aqui (sem tela nova).
+- **Corrida Caótica** (Marco 4, conceito P8 já aprovado): roleta de eventos + cartas de caos + variantes prontas.
+- **Imprensa e rivalidades**: manchetes curtas depois de cada GP + duelo entre companheiros de equipe.
+- **Retrospectiva e premiação**: resumo do fim da temporada + cerimônia com pódio dos campeonatos.
+- Imprensa e retrospectiva valem para a **Campanha e o Campeonato Mundial**. Corrida Caótica, imprensa e retrospectiva
+  passam pelo mockup v43 antes do Godot.
+- Não escolhidas agora (ficam registradas): planos táticos na corrida, decisões no safety car/quebras, desempenho no
+  celular (tamanho do APK), primeira campanha guiada.

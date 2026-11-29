@@ -214,7 +214,7 @@ func _setup_grid(grid_ids: Array = []) -> void:
 		var car: CarState = order[i]
 		car.grid_position = i
 		car.distance = -GRID_SPACING_M * i - 5.0
-		car.tyre = StrategyAI.choose_start_compound(i, rng, tyres.dry_compounds())
+		car.tyre = StrategyAI.choose_start_compound(i, rng, tyres.dry_compounds(), StrategyAI.team_risk(car.team))
 		if start_tyres.has(car.driver["id"]) and tyres.is_dry(String(start_tyres[car.driver["id"]])):
 			car.tyre = String(start_tyres[car.driver["id"]])
 		if weather.wetness >= 0.2:
