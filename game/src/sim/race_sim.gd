@@ -96,6 +96,7 @@ var category := "F1"  ## F2/F3: sem sistema híbrido, com DRS e regra de compost
 var drs := false
 var start_tyres: Dictionary = {}  ## id do piloto -> pneu de largada escolhido na estratégia do jogador
 var options_seed := 1  ## semente da corrida (planos de estratégia da IA usam um sorteio próprio)
+var pit_closed := false  ## Corrida Caótica: pit lane fechado (quem pediu box entra quando reabrir)
 
 ## regulamento técnico (TechRules): mexe no tempo de volta, energia, ultrapassagem, desgaste e reabastecimento
 var tech: Dictionary = TechRules.DEFAULT.duplicate()
@@ -847,7 +848,7 @@ func _after_move(car: CarState, prev: float, now: float) -> void:
 
 	if car.pit_requested and not car.in_pit and _crossed(prev, now, track.pit_entry_frac):
 		var on_last_lap := car.laps_done + 1 >= total_laps
-		if not chequered and not on_last_lap:
+		if not chequered and not on_last_lap and not pit_closed:
 			_enter_pit(car)
 
 	# volta completa (cruzou a linha em k * comprimento, k >= 1)

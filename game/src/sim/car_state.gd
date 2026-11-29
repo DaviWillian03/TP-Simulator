@@ -96,6 +96,7 @@ var punctured := false  ## pneu estourado: volta lenta até o box (troca obrigat
 var power_loss_s := 0.0  ## quebra parcial: segundos por volta perdidos até o fim da corrida
 var repair_wing := false  ## trocar a asa na próxima parada
 var penalty_pending_s := 0.0  ## punição de tempo ainda não cumprida
+var chaos_bonus_s := 0.0  ## Corrida Caótica: bônus de tempo (volta bônus), descontado na classificação final
 var investigation: Dictionary = {}  ## {until_s, secs, reason, guilty}; vazio = sem investigação
 var penalties_total_s := 0.0
 var drive_through := false
@@ -112,7 +113,7 @@ var disqualified := false
 
 ## Tempo que vale para a classificação: chegada + punições não cumpridas.
 func classified_time() -> float:
-	return finish_time + penalty_pending_s
+	return finish_time + penalty_pending_s - chaos_bonus_s
 
 
 ## Fora da disputa por posição neste momento (no box ou fora do traçado).
