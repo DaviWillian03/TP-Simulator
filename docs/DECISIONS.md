@@ -1054,4 +1054,15 @@ Respostas do usuário:
     ← → trocam a equipe). No fim do ano: retrospectiva (maior virada, maior surpresa = vitória largando mais atrás,
     mais vitórias e poles, estreante do ano, sua temporada, destaque de cada equipe) e premiação (pódio de pilotos ou
     construtores com troféu original), antes da tela final do Mundial / relatório da Campanha.
+  - **Corrida Caótica (implementada, v1 sem pista invertida):** novo modo no menu inicial. Corrida avulsa (pista,
+    10/15/20 voltas, equipe) com `ChaosMode` por cima da RaceSim. Roleta a cada N voltas (Caos total 4; Só chuva e
+    Embaralhado 3; corrida de 10 voltas no máximo 3), anunciada 1 volta antes (a faixa gira e para no evento).
+    Eventos: tempestade (chuva forte 3 voltas), roleta de pneus (todos recebem o mesmo composto novo), vácuo gigante
+    (ultrapassar fácil 3 voltas), pit lane fechado (3 voltas), grid embaralhado (troca as posições de quem está na mesma
+    volta), invasão de pista (animais da região do circuito; VSC), volta bônus (líder no fim da volta ganha 5 s;
+    desligada no Caos total, como no mockup), troca de pilotos (dois pilotos da IA de equipes diferentes trocam de
+    carro). Evento repetido ainda ativo só estende. Cartas: óleo (quem passa na mancha perde ~1,2 s), escudo (ignora o
+    próximo evento ruim), turbo de bateria, pneu novo; começa com 3, +1 por ultrapassagem e a cada 5 voltas (máx. 5);
+    a IA usa as mesmas cartas com regras simples. Teclas 1–5 no PC. Variantes: Caos total, Só chuva, Embaralhado
+    (substitui "Tudo invertido" enquanto a pista invertida não existe) e Personalizada.
 

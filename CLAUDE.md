@@ -37,7 +37,9 @@ enviar o APK (`scripts/build-apk.sh`) e o zip do Windows (`scripts/build-exe.sh`
   a IA usa a mesma regra), `Sponsorship` (v42: principal + 3 secundários, 3 ofertas por vaga, metas; marcas fictícias em
   `data/sponsors.json`), `PressRoom` (v43: manchetes do GP, duelo de companheiros e retrospectiva, Campanha e Mundial;
   telas `press_screen` e `season_review_screen`, `Session.press_mode`; dev `--world --rounds=<n> --ui=press|review|ceremony`),
-  `StrategyAI.team_risk` (estilo de estratégia por equipe; `tools/strategy_report.gd` mede a variedade). Passo fixo `DT`, semente
+  `StrategyAI.team_risk` (estilo de estratégia por equipe; `tools/strategy_report.gd` mede a variedade), `ChaosMode` (Corrida
+  Caótica v43: roleta de eventos + cartas por cima da RaceSim; `RaceSim.pit_closed`, `CarState.chaos_bonus_s`; telas
+  `chaos_setup_screen` e `ChaosOverlay` na corrida; `Session.chaos_cfg`; dev `--chaos` e `--race --chaos[=total|rain|shuffle]`). Passo fixo `DT`, semente
   determinística. Regras novas entram aqui, com teste.
 - Telas do GP: `gp_setup_screen`, `weekend_screen` (treino é sempre simulado: engenheiro, chance de acerto e folha de resultado), `quali_screen` (folha de saída: jogo, atitude, voltas), `strategy_screen` (estratégias possíveis, v41: sempre 1/2/3 paradas, ajustáveis; dev `--ui=stratedit`) e
   `QualiResultSheet` (resultado entre Q1/Q2/Q3; `QualiSim.pause_between`/`resume()`), `SafeArea` (furo da câmera), `grid_screen` (grid fila a fila) antes de toda corrida/sprint jogada (peças comuns

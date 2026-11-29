@@ -14,6 +14,7 @@ const FAST_TIME := 4.0  ## a partir desta velocidade a câmera 3D vai para a vis
 const PIT_MAX_SCALE := 2.0  ## com a tela do box aberta a corrida roda no máximo a 2×
 
 var sim: RaceSim
+var chaos: ChaosMode  ## Corrida Caótica (v43): roleta e cartas por cima da corrida; null numa corrida normal
 var weekend: WeekendSim = null  ## Grande Prêmio em andamento (null = corrida rápida)
 var time_scale := float(Settings.start_speed)
 var paused := false
@@ -67,12 +68,29 @@ func _ready() -> void:
 			TrackModel.new(GameData.circuit(Session.circuit_id)),
 			TyreModel.new(GameData.tyres()),
 			GameData.teams(), GameData.drivers(), options)
+	if weekend == null and not Session.chaos_cfg.is_empty():
+		chaos = ChaosMode.new()
+		var cfg := Session.chaos_cfg.duplicate()
+		cfg["seed"] = Session.race_seed
+		cfg["player_team"] = Session.player_team
+		chaos.setup(sim, cfg)
 	if Session.debug_advance_s > 0.0:
-		sim.advance(Session.debug_advance_s)
+		if chaos != null:  # (capturas) avança o tempo com o caos rodando
+			var left := Session.debug_advance_s
+			while left > 0.0 and not sim.is_over():
+				sim.advance(minf(left, 0.5))
+				chaos.update()
+				left -= 0.5
+		else:
+			sim.advance(Session.debug_advance_s)
 	if Session.debug_sc:
 		sim.control.deploy_sc("teste de captura")
 		sim.advance(40.0)
 	_build_ui()
+	if chaos != null:
+		var ov := ChaosOverlay.new()
+		ov.setup(chaos)
+		add_child(ov)
 	_audio = RaceAudio.new()
 	add_child(_audio)
 	_audio.setup(sim)
@@ -431,6 +449,8 @@ func _process(delta: float) -> void:
 		pass  # grid parado esperando as luzes apagarem
 	elif not paused and not sim.is_over():
 		sim.advance(delta * time_scale)
+		if chaos != null:
+			chaos.update()
 	_refresh_timer -= delta
 	if _refresh_timer <= 0.0:
 		_refresh_timer = UI_REFRESH_S

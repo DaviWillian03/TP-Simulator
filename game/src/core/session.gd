@@ -49,6 +49,7 @@ const SETTINGS_SCENE := "res://src/ui/settings_screen.tscn"
 const SLOTS_SCENE := "res://src/ui/slots_screen.tscn"
 const WORLD_TABLE_SCENE := "res://src/ui/world_table_screen.tscn"  ## campeonato do Mundial em tela cheia + estatísticas (v34)
 const WORLD_RESULT_SCENE := "res://src/ui/world_result_screen.tscn"  ## resultado de cada GP + estatísticas (v30)
+const CHAOS_SETUP_SCENE := "res://src/ui/chaos_setup_screen.tscn"  ## Corrida Caótica: variante, eventos, pista (v43)
 const PRESS_SCENE := "res://src/ui/press_screen.tscn"  ## manchetes depois do GP + duelo de companheiros (v43)
 const SEASON_REVIEW_SCENE := "res://src/ui/season_review_screen.tscn"  ## retrospectiva do ano + premiação (v43)
 
@@ -68,6 +69,7 @@ var debug_pit := false  ## --pit: abre a tela do box na corrida
 var debug_tap := false  ## --tap: leva um carro ao box e abre o mini-jogo de toque
 var category := "F1"  ## categoria escolhida (F1/F2/F3) para o Grande Prêmio (e a campanha); decisões de 2026-11-08
 var team_select_mode := "gp"  ## escolha de equipe: "campaign" | "gp" | "world"
+var chaos_cfg: Dictionary = {}  ## Corrida Caótica em andamento: {variant, events, interval}; vazio = corrida normal
 var press_mode := "campaign"  ## de quem são as manchetes e a retrospectiva (v43): "campaign" | "world"
 var debug_ui := ""  ## --ui=team (abre a folha na tela inicial) · --ui=gallery (estados dos componentes)
 var debug_view_only := false  ## --view-only: só o cenário 3D em tela cheia (base para mockups)
@@ -148,7 +150,11 @@ func _ready() -> void:
 	_screenshot_frames = int(args.get("frames", "30"))
 	if args.has("race"):
 		race_seed = int(args.get("seed", "1"))
+		if args.has("chaos"):  # (captura) --race --chaos[=variante]: Corrida Caótica
+			chaos_cfg = {"variant": String(args["chaos"]) if String(args["chaos"]) != "" else "total"}
 		_go.call_deferred(RACE_SCENE)
+	elif args.has("chaos"):  # (captura) --chaos: escolha da Corrida Caótica
+		open_chaos_setup.call_deferred()
 	elif args.has("teamselect"):  # (capturas) --teamselect=campaign|gp
 		open_team_select.call_deferred(String(args["teamselect"]) if String(args["teamselect"]) != "" else "gp")
 	elif args.has("campaign"):
@@ -368,6 +374,7 @@ func _go(path: String) -> void:
 func go_to_title() -> void:
 	TeamEmblems.use_season(Season.DEFAULT)  # fora do GP/Mundial: sempre 2026
 	weekend = null
+	chaos_cfg = {}
 	_go(TITLE_SCENE)
 
 
@@ -638,6 +645,27 @@ func open_world_result(tab: String = "") -> void:
 
 func open_world_final() -> void:
 	_go(WORLD_FINAL_SCENE)
+
+
+# --- Corrida Caótica (v43) ----------------------------------------------------------------------------
+
+func open_chaos_setup() -> void:
+	chaos_cfg = {}
+	_go(CHAOS_SETUP_SCENE)
+
+
+## Larga a Corrida Caótica: corrida avulsa (pista, equipe, nº de voltas) com a roleta e as cartas por cima.
+func start_chaos(cfg: Dictionary, circuit: String, team: String, laps: int) -> void:
+	weekend = null
+	pending_race = null
+	circuit_id = circuit
+	player_team = team
+	var full := int(GameData.circuit(circuit).get("laps", 50))
+	duration_pct = clampf(float(laps) / maxf(full, 1.0), 0.05, 1.0)
+	race_seed = randi() % 100000 + 1
+	sim_overrides = {}
+	chaos_cfg = cfg.duplicate(true)
+	_go(RACE_SCENE)
 
 
 # --- imprensa e retrospectiva (v43) ---------------------------------------------------------------------

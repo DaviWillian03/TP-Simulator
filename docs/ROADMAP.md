@@ -50,7 +50,8 @@ Cada marco termina jogável e testado. Itens vêm de `docs/DECISIONS.md`.
 - ⬜ Realismo com modelos/texturas CC0 (aguarda liberar kenney.nl e polyhaven.com na rede).
 
 ## Marco 4 — Corrida Caótica ("Roleta do Caos", P8)
-- Roleta de eventos + cartas de caos + variantes prontas, sobre o mesmo motor de corrida.
+- ✅ Roleta de eventos + cartas de caos + variantes prontas, sobre o mesmo motor de corrida (2026-11-29, mockup v43).
+- ⬜ Pista invertida (segunda versão, decisão do usuário).
 
 ## Campanha — modo principal (prioridade desde 2026-11-02)
 - ✅ 1ª camada: entrada (equipe real ou criada), criação da equipe em 4 passos (origem,

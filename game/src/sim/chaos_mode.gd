@@ -16,21 +16,21 @@ signal card_used(car: CarState, card: String, text: String)
 signal card_gained(card: String)
 
 const EVENTS := {
-	"storm": {"name": "Tempestade", "icon": "rain", "laps": 3, "desc": "Chuva forte de repente: nenhum pneu é perfeito."},
+	"storm": {"name": "Tempestade", "icon": "storm", "laps": 3, "desc": "Chuva forte de repente: nenhum pneu é perfeito."},
 	"tyre_roulette": {"name": "Roleta de pneus", "icon": "tyre", "laps": 0, "desc": "Todos recebem, à força, o mesmo composto sorteado."},
 	"slipstream": {"name": "Vácuo gigante", "icon": "wind", "laps": 3, "desc": "Por 3 voltas ultrapassar fica fácil demais."},
 	"pit_closed": {"name": "Pit lane fechado", "icon": "lock", "laps": 3, "desc": "Ninguém para no box por 3 voltas."},
 	"shuffle": {"name": "Grid embaralhado", "icon": "swap", "laps": 0, "desc": "Uma bandeira vermelha maluca reordena quem está na mesma volta."},
-	"invasion": {"name": "Invasão de pista", "icon": "flag", "laps": 1, "desc": "Animais da região atravessam a pista: todos desaceleram."},
+	"invasion": {"name": "Invasão de pista", "icon": "leaf", "laps": 1, "desc": "Animais da região atravessam a pista: todos desaceleram."},
 	"bonus_lap": {"name": "Volta bônus", "icon": "trophy", "laps": 1, "desc": "Quem liderar no fim da volta ganha 5 s de bônus no resultado."},
 	"driver_swap": {"name": "Troca de pilotos", "icon": "users", "laps": 0, "desc": "Dois pilotos de equipes diferentes trocam de carro até o fim."},
 }
 const EVENT_ORDER := ["storm", "tyre_roulette", "slipstream", "pit_closed", "shuffle", "invasion", "bonus_lap", "driver_swap"]
 const CARDS := {
-	"oil": {"name": "Óleo na pista", "icon": "drop", "desc": "Deixa uma mancha onde seu carro está: quem passar nas próximas 2 voltas perde tempo."},
-	"shield": {"name": "Escudo", "icon": "shield", "desc": "Seu carro ignora o próximo evento ruim (óleo, roleta de pneus, embaralhamento)."},
-	"turbo": {"name": "Turbo de bateria", "icon": "bolt", "desc": "Bateria cheia na hora e modo de ataque."},
-	"fresh": {"name": "Pneu novo", "icon": "tyre", "desc": "O pneu do seu carro volta a ficar novo, sem parar no box."},
+	"oil": {"name": "Óleo na pista", "icon": "spin", "short": "Atrasa quem passa", "desc": "Deixa uma mancha onde seu carro está: quem passar nas próximas 2 voltas perde tempo."},
+	"shield": {"name": "Escudo", "icon": "shield", "short": "Imune a um evento ruim", "desc": "Seu carro ignora o próximo evento ruim (óleo, roleta de pneus, embaralhamento)."},
+	"turbo": {"name": "Turbo de bateria", "icon": "bolt", "short": "Bateria cheia e ataque", "desc": "Bateria cheia na hora e modo de ataque."},
+	"fresh": {"name": "Pneu novo", "icon": "tyre", "short": "Pneu novo sem parar", "desc": "O pneu do seu carro volta a ficar novo, sem parar no box."},
 }
 const CARD_ORDER := ["oil", "shield", "turbo", "fresh"]
 const VARIANTS := {

@@ -234,7 +234,7 @@ func _champ_card() -> void:
 
 func _modes() -> void:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 6)  # 6 modos (com a Corrida Caótica) cabem acima do letreiro
 	v.position = Vector2(1034, 356)
 	v.size = Vector2(216, 0)
 	_stage.add_child(v)
@@ -242,6 +242,7 @@ func _modes() -> void:
 	var list := [["trophy", "Campanha", UiStyle.RED, func() -> void: Session.open_slots("campaign"), true],
 		["play", "Grande Prêmio", UiStyle.G_GLASS, _gp_pressed, true],
 		["globe", "Mundial F1", UiStyle.G_GLASS, func() -> void: Session.open_slots("world"), true],
+		["dice", "Corrida Caótica", UiStyle.G_GLASS, Session.open_chaos_setup, true],
 		["crown", "História", UiStyle.G_GLASS, _open_history, hist_ok],
 		["plus", "Nova equipe", UiStyle.G_GLASS, Session.open_team_creator, true]]
 	for m: Array in list:
@@ -251,7 +252,7 @@ func _modes() -> void:
 		b.icon = load("res://assets/icons/%s.svg" % m[0])
 		b.add_theme_constant_override("icon_max_width", 20)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(216, 50)
+		b.custom_minimum_size = Vector2(216, UiStyle.TOUCH_MIN)
 		b.add_theme_font_override("font", UiStyle.G_BLACK)
 		b.add_theme_font_size_override("font_size", UiStyle.fs(15))
 		var fill: Color = m[2]
