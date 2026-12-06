@@ -73,8 +73,8 @@ func _ready() -> void:
 	go.position = Vector2(W - 40 - 240, H - 30 - UiStyle.TOUCH_MAIN)
 	go.pressed.connect(Session.press_next)
 	_stage.add_child(go)
-	layer.modulate = Color(1, 1, 1, 0)
-	create_tween().tween_property(layer, "modulate:a", 1.0, 0.18)
+	ScreenKit.fade_in(col.get_children(), 0.15, 0.14)  # manchetes entram uma a uma (polimento, 2026-12-06)
+	ScreenKit.stagger_in([panel, go], 0.35, 0.1)
 
 
 func _headline(x: Dictionary) -> Control:

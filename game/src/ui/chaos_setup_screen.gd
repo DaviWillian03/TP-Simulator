@@ -97,6 +97,7 @@ func _ready() -> void:
 	go.pressed.connect(_start)
 	_stage.add_child(go)
 	_refresh()
+	ScreenKit.stagger_in([col, ep, back, opts, go], 0.08, 0.06)
 
 
 func _row(a: String, b: String) -> HBoxContainer:

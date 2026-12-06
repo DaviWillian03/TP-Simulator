@@ -184,6 +184,14 @@ static func stagger_in(nodes: Array, start: float = 0.08, step: float = 0.06) ->
 	_stagger_run.call_deferred(nodes, start, step)
 
 
+## Entrada só por transparência, um a um (filhos de contêiner: o contêiner manda na posição).
+static func fade_in(nodes: Array, start: float = 0.08, step: float = 0.08) -> void:
+	for i in nodes.size():
+		var c: CanvasItem = nodes[i]
+		c.modulate.a = 0.0
+		c.create_tween().tween_property(c, "modulate:a", 1.0, 0.35).set_delay(start + i * step)
+
+
 static func _stagger_run(nodes: Array, start: float, step: float) -> void:
 	for i in nodes.size():
 		var c: Control = nodes[i]

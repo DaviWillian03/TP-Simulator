@@ -43,6 +43,11 @@ func _build() -> void:
 		_build_review()
 	else:
 		_build_ceremony()
+	var anim: Array = []
+	for c in _stage.get_children():
+		if c is Control and not (c is _Step) and not (c is _Trophy) and not c.has_meta("podium"):
+			anim.append(c)
+	ScreenKit.stagger_in(anim, 0.05, 0.04)
 
 
 func _title(text: String, sub: String) -> void:
@@ -178,6 +183,12 @@ func _build_ceremony() -> void:
 	var trophy := _Trophy.new()
 	trophy.position = Vector2(W / 2.0 - 50, 92)
 	_stage.add_child(trophy)
+	trophy.pivot_offset = Vector2(50, 110)
+	trophy.scale = Vector2(0.2, 0.2)
+	trophy.modulate.a = 0.0
+	var ttw := trophy.create_tween().set_parallel(true)  # o troféu aparece depois do campeão
+	ttw.tween_property(trophy, "scale", Vector2.ONE, 0.5).set_delay(0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	ttw.tween_property(trophy, "modulate:a", 1.0, 0.3).set_delay(0.9)
 	var top: Array = review.get("teams_top" if _teams_view else "drivers_top", [])
 	var steps := [[1, 210, 330], [0, 270, 540], [2, 170, 750]]  # [índice no top 3, altura, x]
 	var floor_y := H - 120.0
@@ -193,6 +204,10 @@ func _build_ceremony() -> void:
 		block.position = Vector2(float(st[2]), floor_y - float(st[1]))
 		block.size = Vector2(200, float(st[1]))
 		_stage.add_child(block)
+		block.pivot_offset = Vector2(100, float(st[1]))  # o degrau sobe do chão: 3º, 2º e por último o campeão
+		block.scale.y = 0.0
+		var order := {2: 0, 1: 1, 0: 2}.get(i, 0) as int
+		block.create_tween().tween_property(block, "scale:y", 1.0, 0.55).set_delay(0.15 + order * 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", -4)
 		v.position = block.position + Vector2(0, 14)
@@ -216,6 +231,10 @@ func _build_ceremony() -> void:
 			badge = _avatar(id, accent)
 		badge.position = Vector2(float(st[2]) + 69, floor_y - float(st[1]) - 76)
 		_stage.add_child(badge)
+		for n: Control in [v, badge]:  # texto e avatar aparecem quando o degrau termina de subir
+			n.set_meta("podium", true)
+			n.modulate.a = 0.0
+			n.create_tween().tween_property(n, "modulate:a", 1.0, 0.25).set_delay(0.55 + order * 0.25)
 	var shade := ColorRect.new()
 	shade.color = Color(UiStyle.G_BG, 0.6)
 	shade.position = Vector2(0, floor_y)

@@ -17,6 +17,8 @@ var _active_label: Label
 var _hand_box: HBoxContainer
 var _banner_t := 0.0
 var _hand_sig := ""
+var _sfx: AudioStreamPlayer
+var _tick_cell := -1
 
 
 func setup(c: ChaosMode) -> void:
@@ -95,6 +97,10 @@ func _ready() -> void:
 	add_child(_hand_box)
 	_set_banner(_next_text(), false)
 	_refresh_hand()
+	_sfx = AudioStreamPlayer.new()
+	_sfx.bus = "SFX"  # volume dos efeitos nas Configurações
+	_sfx.max_polyphony = 3
+	add_child(_sfx)
 
 
 func _next_text() -> String:
@@ -137,8 +143,26 @@ func _spin_to(target: String) -> void:
 	_strip.position.x = STRIP_W / 2.0 - CELL_W / 2.0  # gira desde o começo da faixa
 	var last := _strip.get_child_count() - 1
 	var end_x := STRIP_W / 2.0 - CELL_W / 2.0 - last * (CELL_W + CELL_GAP)
+	var start_x := _strip.position.x
+	_tick_cell = -1
 	var tw := create_tween()
-	tw.tween_property(_strip, "position:x", end_x, 2.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_method(_roll_to.bind(start_x, end_x), 0.0, 1.0, 2.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(_play.bind(UiSound.CONFIRM))  # parou: toque de confirmação
+
+
+## Move a faixa e estala a cada evento que passa pelo ponteiro (o estalo desacelera junto com a roleta).
+func _roll_to(t: float, from_x: float, to_x: float) -> void:
+	_strip.position.x = lerpf(from_x, to_x, t)
+	var cell := int(floor((STRIP_W / 2.0 - _strip.position.x) / (CELL_W + CELL_GAP)))
+	if cell != _tick_cell:
+		_tick_cell = cell
+		_play(UiSound.TAP)
+
+
+func _play(stream: AudioStream) -> void:
+	if _sfx != null and is_instance_valid(_sfx):
+		_sfx.stream = stream
+		_sfx.play()
 
 
 func _on_announced(id: String, lap: int) -> void:
