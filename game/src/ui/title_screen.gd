@@ -4,6 +4,8 @@ extends Control
 ## próxima corrida com contagem, posição no campeonato, os modos de jogo em lista e a faixa de notícias. Entrada animada:
 ## faixa diagonal na cor da equipe, carro e título deslizando, cartões em sequência e números contando.
 ## Tudo num palco 1280×720 no centro (vale para telas mais largas que 16:9).
+## 2026-12-06: os modos viraram um mosaico de blocos grandes com a arte das pistas ao fundo (Campanha grande à esquerda,
+## com o carro da equipe; Grande Prêmio largo com a próxima corrida; Mundial, Corrida Caótica, História e Nova equipe).
 
 const LOGO := preload("res://assets/branding/logo.svg")
 
@@ -38,10 +40,7 @@ func _ready() -> void:
 	_stage.offset_top = -360
 	_stage.offset_bottom = 360
 	_header()
-	_team_block()
-	_next_card()
-	_champ_card()
-	_modes()
+	_mosaic()  # modos espalhados pela tela, com imagem ao fundo (pedido de 2026-12-06, no estilo dos jogos de gestão)
 	_build_ticker()
 	if Session.debug_ui == "help":  # (captura) --ui=help abre a ajuda
 		HelpSheet.open.call_deferred(self)
@@ -348,6 +347,127 @@ func _process(delta: float) -> void:
 	_ticker.position.x -= 60.0 * delta
 	if _ticker.position.x < -_ticker.size.x:
 		_ticker.position.x = get_viewport_rect().size.x
+
+
+# --- mosaico de modos (2026-12-06) -------------------------------------------------------------------------
+
+func _mosaic() -> void:
+	var hist_ok := _saved != null
+	var camp_sub := "Assuma uma equipe do grid ou crie a sua"
+	var camp_cta := "COMEÇAR"
+	if _saved != null:
+		camp_sub = "%s · rodada %d · %dº no campeonato" % [String(_team.get("name", "")), mini(_saved.round + 1, Campaign.calendar().size()),
+			_saved.team_position(_saved.player_team)]
+		camp_cta = "CONTINUAR"
+	var big := _tile(Rect2(30, 96, 600, 568), String(_next.get("id", "interlagos")), "trophy", "Campanha", camp_sub,
+		func() -> void: Session.open_slots("campaign"), true, _accent, camp_cta)
+	var car := CarHero.new()  # carro ilustrado da equipe sobre a pista
+	car.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	car.position = Vector2(-10, 150)
+	car.custom_minimum_size = Vector2(620, 200)
+	car.size = Vector2(620, 200)
+	big.add_child(car)
+	big.move_child(car, 2)
+	var drivers: Array = GameData.drivers().filter(func(d: Dictionary) -> bool: return String(d["team"]) == String(_team.get("id", "")))
+	var c2 := Color(String(_team.get("color2", "#ffffff")))
+	car.set_team(String(_team.get("id", "")), int(drivers[0]["number"]) if not drivers.is_empty() else 0, c2 if c2.get_luminance() > 0.35 else Color.WHITE, _team)
+	var gp_sub := "Fim de semana completo ou só a corrida"
+	if not _next.is_empty():
+		gp_sub = "Próxima: %s%s" % [String(_next.get("gp", "")), (" · em %d dias" % int(_next["days"])) if int(_next.get("days", -1)) > 0 else ""]
+	_tile(Rect2(646, 96, 604, 272), String(_next.get("id", "monza")), "play", "Grande Prêmio", gp_sub, _gp_pressed, true, UiStyle.RED, "JOGAR")
+	_tile(Rect2(646, 384, 294, 132), "monza", "globe", "Mundial F1", "A temporada 2026 real", func() -> void: Session.open_slots("world"), true, UiStyle.G_ENGINEER)
+	_tile(Rect2(956, 384, 294, 132), "suzuka", "dice", "Corrida Caótica", "Roleta do caos e cartas", Session.open_chaos_setup, true, UiStyle.SECTION["staff"])
+	_tile(Rect2(646, 532, 294, 132), "monaco", "crown", "História", "Lendas e campeões" if hist_ok else "Comece uma campanha", _open_history, hist_ok, UiStyle.G_DIRECTOR)
+	_tile(Rect2(956, 532, 294, 132), "silverstone", "plus", "Nova equipe", "A 12ª equipe do grid", Session.open_team_creator, true, UiStyle.G_UP)
+
+
+## Bloco do mosaico: arte da pista cobrindo tudo, sombra embaixo, faixa na cor do modo, ícone, título e subtítulo.
+func _tile(r: Rect2, art_id: String, icon_name: String, title: String, sub: String, on_press: Callable, enabled: bool, accent: Color, cta := "") -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_ALL
+	b.clip_contents = true
+	b.position = r.position
+	b.size = r.size
+	b.custom_minimum_size = r.size
+	b.pivot_offset = r.size / 2.0
+	b.tooltip_text = title
+	for st_name: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var st := UiStyle.g_box(UiStyle.G_GLASS, 20, 0, 0)
+		st.set_border_width_all(2 if st_name.begins_with("hover") else 1)
+		st.border_color = accent if st_name.begins_with("hover") else Color(1, 1, 1, 0.1)
+		b.add_theme_stylebox_override(st_name, st)
+	var focus := UiStyle.g_box(Color(0, 0, 0, 0), 20, 0, 0)
+	focus.set_border_width_all(3)
+	focus.border_color = Color(1, 1, 1, 0.7)
+	b.add_theme_stylebox_override("focus", focus)
+	var art := TextureRect.new()
+	art.texture = CampaignHub.track_art(art_id)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.modulate = Color(1, 1, 1, 0.9) if enabled else Color(0.5, 0.5, 0.5, 0.6)
+	b.add_child(art)
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([Color(UiStyle.G_BG, 0.05), Color(UiStyle.G_BG, 0.92)])
+	grad.offsets = PackedFloat32Array([0.25, 1.0])
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_to = Vector2(0, 1)
+	var shade := TextureRect.new()
+	shade.texture = gt
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(shade)
+	var stripe := ColorRect.new()  # faixa inclinada na cor do modo
+	stripe.color = accent
+	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stripe.size = Vector2(8, r.size.y + 60)
+	stripe.position = Vector2(22, -30)
+	stripe.rotation_degrees = 12
+	b.add_child(stripe)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", -2)
+	v.alignment = BoxContainer.ALIGNMENT_END
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 44
+	v.offset_right = -16
+	v.offset_bottom = -14
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(ScreenKit.icon(icon_name, 28 if r.size.y > 200 else 22, accent if enabled else UiStyle.G_TEXT_OFF))
+	var t := UiStyle.g_label(title, 44 if r.size.y > 400 else (34 if r.size.y > 200 else 19), UiStyle.G_TEXT if enabled else UiStyle.G_TEXT_OFF, "black")
+	t.add_theme_font_override("font", UiStyle.italic_black())
+	h.add_child(t)
+	v.add_child(h)
+	var sl := UiStyle.g_label(sub, 15 if r.size.y > 200 else 12, UiStyle.G_TEXT_2, "bold")
+	sl.clip_text = true
+	v.add_child(sl)
+	b.add_child(v)
+	if cta != "" and enabled:
+		var pill := PanelContainer.new()
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.add_theme_stylebox_override("panel", UiStyle.g_box(accent, 12, 16, 6))
+		pill.add_child(UiStyle.g_label(cta + "  ›", 16, UiStyle.ink_on(accent), "black"))
+		pill.position = Vector2(r.size.x - 180, 18)
+		b.add_child(pill)
+		pill.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		pill.offset_left = -170
+		pill.offset_right = -18
+		pill.offset_top = 18
+	b.disabled = not enabled
+	b.pressed.connect(on_press)
+	b.mouse_entered.connect(func() -> void:  # PC: o bloco cresce um pouco sob o mouse
+		if not b.disabled:
+			b.create_tween().tween_property(b, "scale", Vector2(1.02, 1.02), 0.12))
+	b.mouse_exited.connect(func() -> void: b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.12))
+	ScreenKit.press_feedback(b)
+	_stage.add_child(b)
+	_anim.append(b)
+	return b
 
 
 # --- ações ------------------------------------------------------------------------------------------------

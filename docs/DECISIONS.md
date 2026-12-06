@@ -1066,3 +1066,12 @@ Respostas do usuário:
     a IA usa as mesmas cartas com regras simples. Teclas 1–5 no PC. Variantes: Caos total, Só chuva, Embaralhado
     (substitui "Tudo invertido" enquanto a pista invertida não existe) e Personalizada.
 
+- **2026-12-06 — Polimento, campanha e menu (o usuário pediu para decidir tudo sem perguntar):**
+  - Entrada animada nas telas v43 (manchetes uma a uma, pódio que sobe do 3º ao campeão, troféu, caos) e som da roleta
+    (estalo por evento que passa, toque ao parar).
+  - Campanha simulada por 3 temporadas completas (`tools/season_audit.gd`): achado e corrigido o grid quebrado depois de
+    acesso/rebaixamento (`Campaign.sanitize_grid`: cada equipe da F1 com exatamente 2 pilotos; sobras viram agentes
+    livres; roda na virada e ao carregar o save).
+  - Menu inicial em mosaico: modos espalhados em blocos grandes com a arte 3D das pistas ao fundo (Campanha grande com o
+    carro da equipe; Grande Prêmio com a próxima corrida; Mundial, Corrida Caótica, História, Nova equipe); no PC o bloco
+    cresce sob o mouse.
