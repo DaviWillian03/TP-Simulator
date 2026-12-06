@@ -1202,6 +1202,58 @@ func remaining_after_current() -> Dictionary:
 	return {"races": races, "sprints": sprints}
 
 
+## Rede de proteção do grid da F1 (bug achado simulando temporadas, 2026-12-06): depois de acesso/rebaixamento um
+## piloto podia ficar ligado a uma equipe que saiu da F1 (a corrida quebrava e a equipe nova marcava 0 ponto) ou uma
+## equipe ficava com 3. Cada equipe da F1 fica com exatamente 2: excedentes e órfãos viram agentes livres, e quem tem
+## vaga recebe o melhor agente livre. Devolve quantos pilotos foram ajustados.
+func sanitize_grid() -> int:
+	var ids := {}
+	for t: Dictionary in _teams:
+		ids[String(t["id"])] = 0
+	var fixed := 0
+	var spare: Array = []
+	var keep: Array = []
+	for d: Dictionary in _drivers:
+		var tid := String(d.get("team", ""))
+		if not ids.has(tid) or int(ids[tid]) >= 2:
+			spare.append(d)
+			fixed += 1
+			continue
+		ids[tid] = int(ids[tid]) + 1
+		keep.append(d)
+	spare.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("rating", 0)) > int(b.get("rating", 0)))
+	for tid: String in ids:
+		while int(ids[tid]) < 2:
+			var d: Dictionary = {}
+			if not spare.is_empty():
+				d = spare.pop_front()
+			elif personnel != null and not personnel.agents.is_empty():  # vaga sem sobra: o melhor agente livre
+				personnel.agents.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("rating", 0)) > int(b.get("rating", 0)))
+				d = personnel.agents.pop_front()
+			if d.is_empty():
+				break
+			_set_driver_team(d, tid)
+			keep.append(d)
+			ids[tid] = int(ids[tid]) + 1
+			fixed += 1
+	for d: Dictionary in spare:  # quem sobrou sai do grid e vira agente livre
+		_set_driver_team(d, "")
+		if personnel != null:
+			var ag := d.duplicate(true)
+			ag["category"] = String(ag.get("category", "F1"))  # o mercado lê a categoria de onde o piloto vem
+			ag["nationality"] = String(ag.get("nationality", ""))
+			personnel.agents.append(ag)
+	if fixed > 0:
+		_drivers.assign(keep)
+	return fixed
+
+
+func _set_driver_team(d: Dictionary, tid: String) -> void:
+	d["team"] = tid
+	if personnel != null and personnel.contracts.has(d["id"]):  # o contrato acompanha (folha de pagamento, mercado)
+		(personnel.contracts[d["id"]] as Dictionary)["team"] = tid
+
+
 ## Pilotos titulares de uma equipe, na ordem dos carros (carro 0, carro 1).
 func team_driver_ids(team_id: String) -> Array:
 	var out: Array = []
@@ -1389,6 +1441,7 @@ static func from_dict(d: Dictionary) -> Campaign:
 	c.legend_adds = d.get("legend_adds", [])
 	if not (d.get("feeder", {}) as Dictionary).is_empty():
 		c.feeder = FeederCareer.from_dict(d["feeder"])
+	c.sanitize_grid()  # conserta saves afetados pelo bug do grid na virada
 	c.refresh_rating()
 	return c
 
@@ -1817,6 +1870,7 @@ func start_next_season() -> void:
 	livery.make_launch(self)  # lançamento do carro novo (a sede mostra)
 	refresh_rating()
 	day = _season_start_day()  # (calendário de 2027+ ainda repete as datas de 2026: PROVISÓRIO)
+	sanitize_grid()
 
 
 ## "Ano de virada" (regra técnica grande mudou): as notas dos carros se aproximam e cada equipe ganha ou perde conforme
