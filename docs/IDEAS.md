@@ -780,3 +780,15 @@ preparação automática e confirmação; (9) simplicidade no Android; (10) entr
   passam pelo mockup v43 antes do Godot.
 - Não escolhidas agora (ficam registradas): planos táticos na corrida, decisões no safety car/quebras, desempenho no
   celular (tamanho do APK), primeira campanha guiada.
+
+## 2026-12-06 — Evoluções propostas para a Campanha (a partir de 3 temporadas simuladas)
+- **Bug corrigido:** grid quebrado depois de acesso/rebaixamento (equipe promovida com 0 ponto no ano todo).
+- **Equilíbrio visto na simulação (modo Essencial, Williams):** o caixa cai de ~176 para ~37 mi até a rodada 18 com a
+  manutenção da fábrica (33 mi/ano) pesando mais que o P&D; a meta da diretoria é perdida por 1 posição nos 3 anos.
+  Proposta: mostrar a projeção do caixa no fim do ano na Sede e ajustar a manutenção.
+- **Mais simples para o jogador:** uma "lista do que fazer" única na Sede (projeto livre, vaga de patrocínio, contrato
+  vencendo, obra pronta), com um toque para resolver; hoje os avisos ficam espalhados por telas diferentes.
+- **Elementos "jogados":** juntar Fábrica, Carro e Sede num só lugar (abas), padronizar os cartões de vidro e os títulos
+  das telas antigas (Pessoal, Caixa, Regras) no mesmo layout das telas v42/v43.
+- **Tela de corrida:** reorganizar a barra do topo (nome do GP sobre a bandeira fica apertado), destacar a posição do
+  jogador na tabela e animar as trocas de posição.
