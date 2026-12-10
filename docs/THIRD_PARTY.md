@@ -64,3 +64,12 @@ símbolos, 02/11/2026) para uso no **próprio celular**. As imagens ficam em `ga
   antes de instalar (sem comandos, links de download nem instruções suspeitas). **Atenção:** é focada em Unity e Unreal
   (C#, MonoBehaviour, Blueprints); o jogo usa Godot e GDScript. Vale pelas ideias gerais (máquina de estados, pool de
   objetos, perfil de desempenho, dados fora do código), não pelo código de exemplo.
+- **three-best-practices** e **r3f-best-practices** (MIT, © emalorenzo): https://github.com/emalorenzo/three-agent-skills,
+  pasta `skills/` (commit f950f95), copiadas sem alterações em 2026-12-10 (o `.zip` duplicado ficou de fora). Lidas
+  antes de instalar, sem nada suspeito. São para Three.js e React Three Fiber (JavaScript na web); o jogo usa Godot e
+  GDScript, então valem só como referência de ideias de desempenho em 3D (instâncias, draw calls, pooling, mobile).
+- **3d-modeling** (categoria `gaming`): catálogo https://github.com/majiayu000/claude-skill-registry (MIT), arquivo
+  arquivado em `claude-skill-registry-data`, commit a21980a, copiado sem alterações em 2026-12-10. O registro tem 4
+  skills com esse nome (gaming, creative, data, other); foi usada a de `gaming`. **Incompleta:** o texto manda consultar
+  `references/patterns.md`, `sharp_edges.md` e `validations.md`, mas esses arquivos não existem no registro (404). O autor
+  original e a licença da skill em si não são declarados no arquivo. Fala de Blender, Maya e topologia, não de Godot.

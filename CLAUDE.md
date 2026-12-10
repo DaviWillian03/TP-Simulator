@@ -113,6 +113,8 @@ Testes de regras usam `{"weather": "dry", "incident_rate": 0.0}` salvo quando te
 ## Skills do projeto (`.claude/skills/`)
 - `game-developer` (MIT, de terceiros, origem em `docs/THIRD_PARTY.md`): padrões gerais de jogo, mas os exemplos são de Unity/Unreal.
   Aqui a engine é Godot + GDScript: aproveitar as ideias (máquina de estados, pool, perfil de desempenho), nunca copiar o código C#.
+- `three-best-practices`, `r3f-best-practices` (MIT, Three.js/R3F, JavaScript na web) e `3d-modeling` (sem as referências que cita):
+  todas de terceiros e fora da stack do jogo. Usar só como consulta de ideias; nada do código delas entra no projeto.
 
 ## Regras do repositório
 - Nomes reais de pilotos/equipes no jogo (decisão do usuário). **Nunca** incluir fotos oficiais,
