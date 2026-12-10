@@ -15,7 +15,8 @@ var _layer: Control
 var _kind := "driver"  ## aba do mercado
 var _filter := "all"
 var _role := ""  ## filtro de função (técnicos)
-var _left: VBoxContainer
+var _left: Control
+var _market_layer: Control
 var _market_box: VBoxContainer
 var _list: VBoxContainer
 var _cash: Label
@@ -35,45 +36,46 @@ func _ready() -> void:
 	(page["backdrop"] as GarageBackdrop).set_glow(Color(team["color"]), 0.16)
 	_layer = page["layer"]
 
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", UiStyle.SP_L)
-	var back := ScreenKit.round_button("back", 52, "Voltar à sede")
-	back.pressed.connect(Session.open_campaign_hub)
-	head.add_child(back)
-	head.add_child(TeamEmblems.make_rect(campaign.player_team, 46))
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", -2)
-	titles.add_child(UiStyle.g_caption("%s · %s" % [team["name"], campaign.date_text()]))
-	titles.add_child(UiStyle.g_label("PESSOAL · CONTRATOS", 26, UiStyle.G_TEXT, "black"))
-	head.add_child(titles)
-	ScreenKit.place(head, _layer, Control.PRESET_TOP_LEFT, Vector2(44, 20))
-
-	var chips := HBoxContainer.new()
-	chips.add_theme_constant_override("separation", UiStyle.SP_M)
-	var c1 := _chip("Caixa")
-	_cash = c1.get_meta("value")
-	chips.add_child(c1)
-	var c2 := _chip("Folha por corrida")
-	_payroll = c2.get_meta("value")
-	chips.add_child(c2)
-	ScreenKit.place(chips, _layer, Control.PRESET_TOP_RIGHT, Vector2(-44, 26))
-	ScreenKit.campaign_nav(_layer, "staff")
-
-	_left = VBoxContainer.new()
-	_left.add_theme_constant_override("separation", 8)
-	ScreenKit.scroll_column(_left, _layer, Vector2(44, 150), Vector2(600, 720 - 150 - 12))
-
+	# v44 Pessoal B (2026-12-10): pilotos em cartões grandes com os 6 atributos em barras com ícone; técnicos em
+	# cartões com o efeito num selo; o mercado vira um bloco que abre por cima (mesma lista, filtros e negociação).
+	CampaignFrame.apply(_layer, "staff", true)
+	_left = Control.new()
+	_left.position = CampaignFrame.CONTENT.position
+	_left.size = CampaignFrame.CONTENT.size
+	_layer.add_child(_left)
+	_market_layer = Control.new()
+	_market_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_market_layer.visible = false
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed:
+			_close_market())
+	_market_layer.add_child(dim)
 	var market := PanelContainer.new()
-	market.add_theme_stylebox_override("panel", UiStyle.g_box(Color(1, 1, 1, 0.05), 22, 18, 14))
-	ScreenKit.place(market, _layer, Control.PRESET_TOP_RIGHT, Vector2(-44, 150), Vector2(520, 546))
+	var mst := UiStyle.g_box(Color("#11141b"), 22, 20, 16)
+	mst.set_border_width_all(2)
+	mst.border_color = Color(UiStyle.SECTION["staff"], 0.4)
+	market.add_theme_stylebox_override("panel", mst)
+	market.position = Vector2(640 - 330, 70)
+	market.size = Vector2(660, 620)
+	_market_layer.add_child(market)
 	_market_box = VBoxContainer.new()
 	_market_box.add_theme_constant_override("separation", 8)
 	market.add_child(_market_box)
+	var close := ScreenKit.round_button("close", 48, "Fechar o mercado")
+	close.position = Vector2(640 + 330 - 66, 84)
+	close.pressed.connect(_close_market)
+	_market_layer.add_child(close)
+	_layer.add_child(_market_layer)
 
 	_toasts = ToastFeed.new()
 	_toasts.custom_minimum_size = Vector2(420, 0)
 	ScreenKit.place(_toasts, _layer, Control.PRESET_TOP_LEFT, Vector2(670, 100), Vector2(420, 0))
 	_refresh()
+	if Session.debug_ui == "market":  # (captura) --ui=market abre o mercado
+		_open_market()
 	if Session.debug_profile != "":  # (captura) abre a ficha de um piloto
 		_open_profile.call_deferred(Session.debug_profile)
 
@@ -100,8 +102,6 @@ func _money(v: float) -> String:
 # --- atualização ------------------------------------------------------------------------------
 
 func _refresh() -> void:
-	_cash.text = "US$ %d mi" % int(campaign.budget_musd)
-	_payroll.text = "US$ %s mi" % _money(pe.payroll_per_race(campaign))
 	_build_left()
 	_build_market()
 
@@ -110,88 +110,179 @@ func _build_left() -> void:
 	for c in _left.get_children():
 		_left.remove_child(c)
 		c.queue_free()
-	_left.add_child(UiStyle.g_caption("Seus pilotos · temporada %d" % campaign.season))
+	var W := _left.size.x
+	var gap := 16.0
+	var top_h := 380.0
+	var cw := 400.0
+	var x := 0.0
 	for d in pe.player_drivers(campaign):
-		_left.add_child(_driver_card(d))
+		var card := _driver_card(d)
+		card.position = Vector2(x, 0)
+		card.size = Vector2(cw, top_h)
+		_left.add_child(card)
+		x += cw + gap
+	var mk := _market_tile()
+	mk.position = Vector2(x, 0)
+	mk.size = Vector2(W - x, top_h)
+	_left.add_child(mk)
+	var roles: Array = Personnel.ROLES
+	var sw := (W - gap * (roles.size() - 1)) / roles.size()
+	for i in roles.size():
+		var sc := _staff_card(String(roles[i]))
+		sc.position = Vector2(i * (sw + gap), top_h + gap)
+		sc.size = Vector2(sw, _left.size.y - top_h - gap)
+		_left.add_child(sc)
+
+
+## Bloco do mercado: ícone grande, quantos há, a folha por corrida e o que já foi assinado para o ano que vem.
+func _market_tile() -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_ALL
+	b.clip_contents = true
+	for s: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var st := UiStyle.g_box(Color(1, 1, 1, 0.03) if not s.begins_with("hover") else Color(1, 1, 1, 0.08), 22, 0, 0)
+		st.set_border_width_all(2)
+		st.border_color = Color(1, 1, 1, 0.5) if s == "focus" else Color(1, 1, 1, 0.16)
+		b.add_theme_stylebox_override(s, st)
+	b.pressed.connect(func() -> void:
+		_kind = "driver"
+		_filter = "all"
+		_role = ""
+		_build_market()
+		_open_market())
+	ScreenKit.press_feedback(b)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 12)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 18
+	v.offset_right = -18
+	var ring := PanelContainer.new()
+	ring.add_theme_stylebox_override("panel", UiStyle.g_box(Color(UiStyle.SECTION["staff"], 0.16), 45, 25, 25))
+	ring.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ring.add_child(ScreenKit.icon("swap", 40, UiStyle.SECTION["staff"]))
+	v.add_child(ring)
+	var t := UiStyle.g_label("Mercado", 22, UiStyle.G_TEXT, "black")
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var nd := pe.market(campaign, "driver", "all", "").size()
+	var ns := pe.market(campaign, "staff", "all", "").size()
+	var c := UiStyle.g_label("%d pilotos · %d técnicos" % [nd, ns], 13, UiStyle.G_TEXT_2, "black")
+	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(c)
+	var pay := UiStyle.g_label("folha US$ %s mi por corrida" % _money(pe.payroll_per_race(campaign)), 12, UiStyle.G_TEXT_3, "bold")
+	pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(pay)
+	var seats := pe.open_driver_seats(campaign)
+	if seats > 0:
+		var tg := _tag("%d vaga%s de piloto em %d" % [seats, "" if seats == 1 else "s", campaign.season + 1], "warn")
+		tg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(tg)
 	for id: String in pe.pending:
 		var p := pe.person(id, campaign)
 		if p.get("kind", "") == "driver" and not pe.is_mine(campaign, id):
-			var l := UiStyle.g_label("Contratado para %d: %s (US$ %s mi/ano até %d)" % [campaign.season + 1, p["name"], _money(float(pe.pending[id]["salary"])), int(pe.pending[id]["until"])], 13, Color("#7fe0b1"), "bold")
-			_left.add_child(l)
-	var seats := pe.open_driver_seats(campaign)
-	if seats > 0:
-		_left.add_child(UiStyle.g_label("%d vaga%s de piloto para %d: contrate no mercado." % [seats, "" if seats == 1 else "s", campaign.season + 1], 13, Color("#ffd24a"), "bold"))
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 4)
-	_left.add_child(gap)
-	_left.add_child(UiStyle.g_caption("Equipe técnica"))
-	for role: String in Personnel.ROLES:
-		_left.add_child(_staff_row(role))
+			var tg := _tag("%s chega em %d" % [p["name"], campaign.season + 1], "ok")
+			tg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			v.add_child(tg)
+	b.add_child(v)
+	return b
+
+
+func _open_market() -> void:
+	_market_layer.visible = true
+
+
+func _close_market() -> void:
+	_market_layer.visible = false
+
+
+## Ícone, nome (legenda ao passar o mouse) de cada atributo do piloto.
+const ATTRS := [["pace", "timer", "Ritmo"], ["quali", "flag", "Classificação"], ["racecraft", "swap", "Disputa"],
+	["consistency", "target", "Constância"], ["wet", "rain", "Chuva"], ["tyres", "tyre", "Pneus"]]
 
 
 func _driver_card(d: Dictionary) -> Control:
 	var id: String = d["id"]
 	var c := pe.contract_of(id)
+	var col := Color(campaign.team()["color"])
 	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 88)
-	for s: String in ["normal", "hover", "pressed", "hover_pressed"]:
-		b.add_theme_stylebox_override(s, UiStyle.g_box(Color(Color(campaign.team()["color"]), 0.22) if s == "normal" else Color(1, 1, 1, 0.12), 20, 18, 0))
+	b.focus_mode = Control.FOCUS_ALL
+	b.clip_contents = true
+	for s: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var st := UiStyle.g_box(Color("#12151c") if not s.begins_with("hover") else Color("#181c25"), 22, 0, 0)
+		st.set_border_width_all(2)
+		st.border_color = Color(1, 1, 1, 0.5) if s == "focus" else Color(col, 0.35)
+		b.add_theme_stylebox_override(s, st)
 	ScreenKit.press_feedback(b)
+	var wash := _Wash.new()
+	wash.color = col
+	wash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	b.add_child(wash)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 6)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 22
+	v.offset_top = 20
+	v.offset_right = -22
+	v.offset_bottom = -16
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_theme_constant_override("separation", 14)
-	b.add_child(h)
-	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	h.offset_left = 18
-	h.offset_right = -18
-	var av := DriverPhotos.make_avatar(d, Color(campaign.team()["color"]), 56)
-	h.add_child(av)
-	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_theme_constant_override("separation", 1)
-	var name_row := HBoxContainer.new()
-	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_row.add_theme_constant_override("separation", 8)
-	var nm := UiStyle.g_label(String(d["name"]), 21, UiStyle.G_TEXT, "black")
-	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_row.add_child(nm)
-	var num := UiStyle.g_label("#%d" % int(d["number"]), 15, UiStyle.G_TEXT_3, "bold")
-	num.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_row.add_child(num)
-	v.add_child(name_row)
-	var sub := UiStyle.g_label("Contrato até %d · US$ %s mi/ano" % [int(c.get("until", campaign.season)), _money(float(c.get("salary", 0.0)))], 13, UiStyle.G_TEXT_2, "bold")
-	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(sub)
-	var tags := HBoxContainer.new()
-	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tags.add_theme_constant_override("separation", 6)
+	h.add_child(DriverPhotos.make_avatar(d, col, 88))
+	var nv := VBoxContainer.new()
+	nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nv.alignment = BoxContainer.ALIGNMENT_CENTER
+	nv.add_theme_constant_override("separation", 2)
+	nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var parts := String(d["name"]).split(" ", false, 1)
+	var nm := UiStyle.g_label(parts[parts.size() - 1], 26, UiStyle.G_TEXT, "black")
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nm.custom_minimum_size = Vector2(160, 0)
+	nv.add_child(nm)
+	nv.add_child(UiStyle.g_label("#%d · até %d" % [int(d["number"]), int(c.get("until", campaign.season))], 13, UiStyle.G_TEXT_2, "black"))
 	var fut: Dictionary = pe.transfers.future.get(id, {})
 	if not fut.is_empty():
-		tags.add_child(_tag("→ %s em %d" % [String(GameData.team_by_id(campaign.teams(), String(fut["team"])).get("name", "")), int(fut["start"])], "bad"))
+		nv.add_child(_tag("→ %s em %d" % [String(GameData.team_by_id(campaign.teams(), String(fut["team"])).get("name", "")), int(fut["start"])], "bad"))
 	elif pe.dismissed.has(id):
-		tags.add_child(_tag("será dispensado", "bad"))
+		nv.add_child(_tag("será dispensado", "bad"))
 	elif pe.pending.has(id):
-		tags.add_child(_tag("renovado até %d" % int(pe.pending[id]["until"]), "ok"))
+		nv.add_child(_tag("renovado até %d" % int(pe.pending[id]["until"]), "ok"))
 	elif int(c.get("until", 0)) <= campaign.season:
-		tags.add_child(_tag("vence este ano", "warn"))
-	v.add_child(tags)
-	h.add_child(v)
-	h.add_child(UiStyle.hspacer())
-	var rt := VBoxContainer.new()
-	rt.alignment = BoxContainer.ALIGNMENT_CENTER
-	rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rt.add_theme_constant_override("separation", -4)
-	var big := UiStyle.g_label(str(int(d["rating"])), 34, UiStyle.G_TEXT, "black")
-	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	big.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rt.add_child(big)
-	var cap := UiStyle.g_caption("Nota")
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rt.add_child(cap)
-	h.add_child(rt)
+		nv.add_child(_tag("vence este ano", "warn"))
+	h.add_child(nv)
+	var big := UiStyle.g_label(str(int(d["rating"])), 60, UiStyle.G_TEXT, "black")
+	big.add_theme_font_override("font", UiStyle.italic_black())
+	big.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(big)
+	v.add_child(h)
+	var sp := Control.new()
+	sp.custom_minimum_size = Vector2(0, 6)
+	v.add_child(sp)
+	var attrs: Dictionary = d.get("attrs", {})
+	for a: Array in ATTRS:
+		var val := int(attrs.get(String(a[0]), d["rating"]))
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.tooltip_text = String(a[2])
+		row.add_theme_constant_override("separation", 10)
+		row.custom_minimum_size = Vector2(0, 30)
+		var ic := ScreenKit.icon(String(a[1]), 18, UiStyle.G_TEXT_2)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(ic)
+		var bar := _AttrBar.new()
+		bar.value = val / 100.0
+		bar.color = UiStyle.SECTION["drivers"]
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(bar)
+		var n := UiStyle.g_label(str(val), 15, UiStyle.G_TEXT, "black")
+		n.custom_minimum_size = Vector2(30, 0)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(n)
+		v.add_child(row)
+	b.add_child(v)
 	b.pressed.connect(_open_profile.bind(id))
 	return b
 
@@ -224,73 +315,86 @@ func _effect_text(role: String, skill: float) -> String:
 	return "+%d pts de acerto · −%d%% dias" % [roundi(success), roundi(days * 100.0)]
 
 
-func _staff_row(role: String) -> Control:
+const ROLE_ICON := {"director": "clock", "aero": "wind", "designer": "wrench", "trackside": "gear", "race1": "headset", "race2": "headset"}
+
+
+## Selo curto do efeito do técnico (a frase longa fica no mercado e na negociação).
+func _effect_badge(role: String, skill: float) -> String:
+	if role == "trackside":
+		return "35% do acerto"
+	if role.begins_with("race"):
+		return "30% do acerto"
+	if role == "director":
+		return "−%d%% dias" % roundi(maxf(skill - 50.0, 0.0) / 600.0 * 100.0)
+	return "+%d acerto" % roundi(maxf(skill - 50.0, 0.0) * 0.13)
+
+
+func _staff_card(role: String) -> Control:
 	var id: String = pe.staff.get(role, "")
-	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, 50)
-	row.add_theme_constant_override("separation", 10)
-	var rl := UiStyle.g_label(String(ROLE_SHORT[role]).replace("\n", " "), 11, UiStyle.G_TEXT_3, "bold")
-	rl.custom_minimum_size = Vector2(112, 0)
-	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(rl)
-	var who := VBoxContainer.new()
-	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	who.custom_minimum_size = Vector2(150, 0)
-	who.add_theme_constant_override("separation", -2)
+	var col: Color = ROLE_COLOR[role]
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_ALL
+	b.clip_contents = true
+	b.tooltip_text = "%s · %s" % [String(Personnel.ROLE_NAMES[role]), "" if id == "" else _effect_text(role, float(pe.person(id)["skill"]))]
+	for s: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var st := UiStyle.g_box(Color("#12151c") if not s.begins_with("hover") else Color("#181c25"), 18, 0, 0)
+		st.set_border_width_all(2)
+		st.border_color = Color(1, 1, 1, 0.5) if s == "focus" else (Color(UiStyle.G_WARN, 0.6) if id == "" else Color(1, 1, 1, 0.06))
+		b.add_theme_stylebox_override(s, st)
+	b.pressed.connect(_on_swap.bind(role))
+	ScreenKit.press_feedback(b)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 6)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 14
+	v.offset_top = 12
+	v.offset_right = -12
+	v.offset_bottom = -10
+	var rl := UiStyle.g_label(String(ROLE_SHORT[role]).replace("\n", " "), 11, UiStyle.G_TEXT_3, "black")
+	rl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(rl)
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 8)
 	if id == "":
-		who.add_child(UiStyle.g_label("VAGO", 15, UiStyle.G_TEXT_OFF, "black"))
-		who.add_child(UiStyle.g_label("sem efeito nos projetos", 12, UiStyle.G_TEXT_3))
+		h.add_child(UiStyle.g_label("VAGO", 22, UiStyle.G_WARN, "black"))
+		v.add_child(h)
+		v.add_child(_tag("contratar", "warn"))
 	else:
 		var p := pe.person(id)
-		var c := pe.contract_of(id)
-		who.add_child(UiStyle.g_label(String(p["name"]), 16, UiStyle.G_TEXT, "black"))
-		var sub := "até %d · US$ %s mi" % [int(c.get("until", 0)), _money(float(c.get("salary", 0.0)))]
-		var next := ""
+		h.add_child(DriverPhotos.make_avatar({"id": id, "name": p["name"]}, Color("#5a6070"), 40))
+		var sk := UiStyle.g_label(str(int(p["skill"])), 30, UiStyle.G_TEXT, "black")
+		sk.add_theme_font_override("font", UiStyle.italic_black())
+		h.add_child(sk)
+		v.add_child(h)
+		var parts := String(p["name"]).split(" ", false, 1)
+		var nm := UiStyle.g_label(parts[parts.size() - 1], 15, UiStyle.G_TEXT, "black")
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(nm)
+		var badge := PanelContainer.new()
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		badge.add_theme_stylebox_override("panel", UiStyle.g_box(Color(col, 0.2), 12, 8, 3))
+		var bh := HBoxContainer.new()
+		bh.add_theme_constant_override("separation", 5)
+		bh.add_child(ScreenKit.icon(String(ROLE_ICON[role]), 14, col.lightened(0.3)))
+		bh.add_child(UiStyle.g_label(_effect_badge(role, float(p["skill"])).to_upper(), 12, col.lightened(0.4), "black"))
+		badge.add_child(bh)
+		v.add_child(badge)
 		for pid: String in pe.pending:
 			if pe.person(pid).get("role", "") == role:
-				next = "→ %s (%d)" % [pe.person(pid)["name"], campaign.season + 1]
-		who.add_child(UiStyle.g_label(next if next != "" else sub, 12, Color("#7fe0b1") if next != "" else UiStyle.G_TEXT_2, "bold"))
-	row.add_child(who)
-	var fx := UiStyle.g_label("" if id == "" else _effect_text(role, float(pe.person(id)["skill"])), 11, Color("#c3c9d3"))
-	fx.custom_minimum_size = Vector2(118, 0)
-	fx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fx.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(fx)
-	var skill := 0
-	if id != "":
-		skill = int(pe.person(id)["skill"])
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.value = skill
-	bar.custom_minimum_size = Vector2(60, 8)
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.add_theme_stylebox_override("background", UiStyle.g_box(Color(1, 1, 1, 0.12), 4, 0, 0))
-	bar.add_theme_stylebox_override("fill", UiStyle.g_box(ROLE_COLOR[role], 4, 0, 0))
-	row.add_child(bar)
-	var sv := UiStyle.g_label(str(skill) if id != "" else "—", 17, UiStyle.G_TEXT, "black")
-	sv.custom_minimum_size = Vector2(28, 0)
-	sv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	sv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(sv)
-	var go := Button.new()
-	go.text = "CONTRATAR" if id == "" else "TROCAR"
-	go.focus_mode = Control.FOCUS_NONE
-	go.custom_minimum_size = Vector2(0, UiStyle.TOUCH_MIN)
-	for s: String in ["normal", "hover", "pressed", "hover_pressed"]:
-		go.add_theme_stylebox_override(s, UiStyle.g_box(UiStyle.G_SURFACE_HOVER, 12, 10, 0))
-	go.add_theme_font_size_override("font_size", UiStyle.fs(12))
-	go.pressed.connect(_on_swap.bind(role))
-	ScreenKit.press_feedback(go)
-	row.add_child(go)
-	return row
+				v.add_child(_tag("→ %s" % pe.person(pid)["name"], "ok"))
+	b.add_child(v)
+	return b
 
 
 func _on_swap(role: String) -> void:
 	_kind = "staff"
-	_role = role
+	_role = role.substr(0, 4) if role.begins_with("race") else role
 	_filter = "all"
 	_build_market()
+	_open_market()
 
 
 # --- mercado ------------------------------------------------------------------------------------
@@ -467,6 +571,9 @@ func _on_sheet_closed(message: String) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _market_layer != null and _market_layer.visible and _sheet == null:
+			_close_market()
+			return
 		Session.open_campaign_hub()
 
 
@@ -779,3 +886,37 @@ class NegotiationSheet:
 		var fee := pe.dismiss(camp, id)
 		closed.emit("%s sai na virada (multa US$ %s mi)." % [person["name"], ("%.1f" % fee).replace(".", ",")])
 		queue_free()
+
+
+## Brilho da cor da equipe no alto do cartão do piloto (degradê contínuo, sem faixas).
+class _Wash:
+	extends TextureRect
+	var color := Color.WHITE
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(color, 0.34), Color(color, 0.0)])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill_from = Vector2(0.5, 0.0)
+		t.fill_to = Vector2(0.5, 0.6)
+		t.width = 8
+		t.height = 128
+		texture = t
+		expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		stretch_mode = TextureRect.STRETCH_SCALE
+
+
+class _AttrBar:
+	extends Control
+	var value := 0.5
+	var color := Color.WHITE
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 10)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_style_box(UiStyle.g_box(Color(1, 1, 1, 0.1), 5, 0, 0), Rect2(Vector2.ZERO, size))
+		draw_style_box(UiStyle.g_box(color, 5, 0, 0), Rect2(Vector2.ZERO, Vector2(size.x * clampf(value, 0.04, 1.0), size.y)))

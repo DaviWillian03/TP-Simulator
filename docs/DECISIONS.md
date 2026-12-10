@@ -1084,3 +1084,26 @@ Respostas do usuário:
   - Prédios reais: platibanda (parede passa 0,8 m do telhado), casas de máquinas e caixas de ar nos telhados grandes,
     telhado em placas de manta, térreo com vitrines e marquise, reboco em tons de fachada (creme, ocre, rosado).
   - Arquibancadas: cobertura em painéis de telha metálica com junta escura (antes uma tampa branca que estourava ao sol).
+
+- **2026-12-10 — Campanha mais visual (v44, skill `impeccable`; mockup `design/mockups/v44-campanha-visual.html`):**
+  princípio "mostrar antes de escrever" (`PRODUCT.md`): cada tela mostra UM número grande por bloco; as frases longas
+  foram para folhas abertas por toque (nada de função perdida). Escolhas do usuário: Sede A, Carro "as 3" (A, B e C em
+  telas diferentes), Pessoal B, Finanças B (aplicada em Patrocínios; a tela Caixa ficou como estava).
+  - **Sede (A · pôsteres):** fichas de pendência no topo (vagas de projeto, peças gastas, vagas de patrocínio, notícias);
+    pôsteres do GP, Carro (arte + nota + posição no grid), Pilotos, Sede (campus + nível), Caixa (anel = corridas que o
+    caixa cobre, `Campaign.cash_runway`) e Conselho (anel de confiança). `Campaign.car_score/car_grid`.
+  - **Carro (A · placas de box + carro de cima):** 3 placas (nota → barras contra o rival; projetos; próxima peça →
+    histórico). O carro desenhado visto de cima é o menu: um ponto por peça (amarelo com os dias se há projeto); tocar
+    abre a peça e "projetar esta peça" já escolhe a área no Novo projeto (`Session.open_campaign_project(area)`).
+  - **Novo projeto (B · antes × depois):** o carro com a peça escolhida brilhando, ganho em s/volta e prazo; barras do
+    carro com a parte verde que a peça soma e o risco do melhor rival; peças com ícone, dias e custo; tamanho. Faixa do
+    resultado e "quem aperta a faixa" em DETALHES.
+  - **Fábrica (C · campus isométrico):** cada estrutura é um prédio (altura = nível; obra = andaime amarelo + contagem);
+    tocar mostra à direita AGORA → DEPOIS, os efeitos em números (−15% → −22%), custo, prazo e AMPLIAR.
+  - **Pessoal (B · cartões):** pilotos em cartões grandes com os 6 atributos em barras com ícone (legenda no mouse);
+    técnicos em cartões com o efeito num selo curto; o mercado é um bloco que abre por cima (Esc fecha).
+  - **Patrocínios (B · pista de metas):** a temporada é uma pista; o carro fica no GP atual e cada meta é uma placa no
+    ponto em que ela cai no ritmo atual (verde = cumprida, depois da bandeirada = fora do ritmo; metas de fim de ano num
+    quadro na chegada). Embaixo, as 4 vagas: assinada (marca + valor por corrida → contrato) ou livre tracejada (→ 3
+    ofertas).
+  - Dev: `--ui=clean` (captura sem o aviso de projeto entregue), `--ui=market` (abre o mercado).

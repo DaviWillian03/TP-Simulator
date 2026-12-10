@@ -55,7 +55,7 @@ enviar o APK (`scripts/build-apk.sh`) e o zip do Windows (`scripts/build-exe.sh`
   Mínimos: texto 12 px, alvo de toque 44 px (ação principal 56). Tamanho de fonte **sempre** via `UiStyle.fs()`
   (escala global da letra). Listas/colunas que podem passar da tela: `DragScroll` (arrastar rola; nunca ScrollContainer puro)
   ou `ScreenKit.scroll_column`. Campanha (v26): `CampaignFrame` (barra do topo + barra de ícones; telas novas usam
-  `CampaignFrame.CONTENT`), cores de seção em `UiStyle.SECTION`, `RingGauge`, `HqCampus` (Sede isométrica); arte 3D das
+  `CampaignFrame.CONTENT`), cores de seção em `UiStyle.SECTION`, `RingGauge`, `HqCampus` (Sede isométrica); v44 "mostrar antes de escrever" (`PRODUCT.md`): Sede em pôsteres, Carro com placas + carro de cima clicável, Novo projeto antes × depois, Fábrica isométrica, Pessoal em cartões, Patrocínios em pista de metas (dev `--ui=clean|market`); arte 3D das
   pistas em `assets/tracks/` (chão do mapa real: `Materials3D.LAND_SHADER`, grão por tipo de chão; prédios com platibanda e telhado em `Scenery3D._real_buildings`) (`tools/make_track_art.sh`). Emblemas sempre via
   `TeamEmblems` (prioridade: `user://import/emblems/`, depois `game/local/emblems/` — ignorada
   pelo git, para logos pessoais —, depois os originais).
