@@ -114,7 +114,14 @@ func grandstand(b: Basis, base: Vector3, out: Vector3, length: float, seat: Colo
 	var span := rows * depth * 0.55 + 1.0  # cobre a metade de trás: de cima ainda se vê o público da frente
 	var roof_c := base + out * (rows * depth - span / 2.0 + 0.6) + Vector3.UP * roof_h
 	var tilt := Basis(b.z, deg_to_rad(-4.0)) * bb
-	box(Transform3D(tilt, roof_c), Vector3(span, 0.35, length + 1.0), Color("#c3c8ce"), 0.0)
+	# telhas metálicas em painéis de ~3 m com junta escura (2026-12-10): de cima deixa de ser uma tampa branca lisa
+	box(Transform3D(tilt, roof_c), Vector3(span, 0.3, length + 1.0), Color("#565c63"), 0.0)
+	var panels := maxi(2, int((length + 1.0) / 3.0))
+	var pl := (length + 1.0) / panels
+	for k in panels:
+		var pc := roof_c + tilt.y * 0.2 + b.z * (-(length + 1.0) / 2.0 + pl * (k + 0.5))
+		var shade := Color("#959ca4") if k % 2 == 0 else Color("#878e96")
+		box(Transform3D(tilt, pc), Vector3(span - 0.3, 0.12, pl - 0.25), shade, 0.0)
 	var edge := base + out * (rows * depth - span + 0.6) + Vector3.UP * (roof_h - 0.15)
 	box(Transform3D(bb, edge), Vector3(0.3, 1.1, length + 1.0), seat, 0.0)
 	var cols := maxi(2, int(length / 12.0))

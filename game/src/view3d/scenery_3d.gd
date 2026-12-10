@@ -12,7 +12,9 @@ const TRACK_CLEAR_M := 40.0  ## gramado aparado, escapes e barreiras (CircuitDre
 ## `scenery.city` (prédios) e `scenery.ground` (cor do terreno), conforme o lugar real.
 const TREE_THEMES := {"park": 0.3, "forest": 0.4, "lake": 0.2, "hills": 0.2, "mountains": 0.18, "river": 0.2, "airfield": 0.05, "prairie": 0.04}
 const CITY_THEMES := {"city": 0.5, "oldcity": 0.45, "harbor": 0.55, "bay": 0.5, "strip": 0.55, "marina": 0.35, "coast": 0.35, "lake": 0.12}
-const WATER_THEMES := ["lake", "harbor", "marina", "bay", "coast", "river", "dunes"]
+## Tons de fachada (reboco) misturados à cor de cada prédio real (2026-12-10).
+const PLASTER := [Color("#e8dcc2"), Color("#d9b98c"), Color("#e2c4b0"), Color("#cfd2d0"), Color("#efe6d4"), Color("#c9a57e")]
+const WATER_THEMES :=["lake", "harbor", "marina", "bay", "coast", "river", "dunes"]
 const GROUND := {"desert": Color("#c9a970"), "dunes": Color("#d9c08a"), "city": Color("#6e6a60"), "oldcity": Color("#857a5e"),
 	"strip": Color("#8a7a5c"), "harbor": Color("#706b62"), "bay": Color("#6a675f"), "marina": Color("#8c7e64")}
 
@@ -130,12 +132,20 @@ func _terrain() -> void:
 	var mat := Materials3D.grass() if not GROUND.has(theme) else Materials3D.ground(GROUND[theme])
 	if sc.has("ground"):
 		mat = Materials3D.ground(Color(String(sc["ground"])))
-	if not land.is_empty():
-		mat = Materials3D.land(load("res://assets/ground/%s.jpg" % String(t3.track.id)))
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if night:
 		mat.albedo_color = Color(0.45, 0.48, 0.6)
 	mesh.material_override = mat
+	if not land.is_empty():
+		var lm := Materials3D.land(load("res://assets/ground/%s.jpg" % String(t3.track.id)))
+		if lm is ShaderMaterial:
+			if night:
+				lm.set_shader_parameter("tint", Vector3(0.45, 0.48, 0.6))
+		else:
+			lm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			if night:
+				lm.albedo_color = Color(0.45, 0.48, 0.6)
+		mesh.material_override = lm
 	root.add_child(mesh)
 
 
@@ -356,23 +366,27 @@ func _real_buildings() -> void:
 		if t3.field_at(cp, true).x < TRACK_CLEAR_M + 4.0 or _near_paddock(cp):
 			continue
 		var y0 := ground_height(cp) - 0.5
+		var bh := absi(hash(Vector2i(int(cp.x), int(cp.z))))  # sorteio fixo por prédio
 		var roof := Color(String(b[2])) if b.size() > 2 else Color("#c9c2b5")
-		var wall := roof.lightened(0.18)
+		roof = roof.darkened(0.06 + 0.1 * float(bh % 5) / 4.0)  # telhados de tons diferentes (manta, cascalho, laje)
+		# reboco: puxa a parede para um tom de fachada (creme, ocre, rosado, cinza claro) — cidade com cores, não blocos iguais
+		var wall := roof.lightened(0.18).lerp(PLASTER[bh % PLASTER.size()], 0.6)
 		if night:
 			roof = roof.darkened(0.55)
 			wall = wall.darkened(0.45)
+		var parapet := 0.8 if h < 60.0 else 1.4  # as paredes passam do telhado: borda com sombra, não uma tampa lisa
 		var perim := 0.0  # UV.x = metros ao longo das paredes (janelas no shader Materials3D.building)
 		for i in foot.size():  # paredes
 			var a2 := foot[i]
 			var b2 := foot[(i + 1) % foot.size()]
 			var a0 := Vector3(a2.x, y0, a2.y)
 			var b0 := Vector3(b2.x, y0, b2.y)
-			var a1 := a0 + Vector3(0, h, 0)
-			var b1 := b0 + Vector3(0, h, 0)
+			var a1 := a0 + Vector3(0, h + parapet, 0)
+			var b1 := b0 + Vector3(0, h + parapet, 0)
 			var n := (b0 - a0).cross(Vector3.UP).normalized()
 			var shade := wall.darkened(0.12 + 0.12 * (0.5 + 0.5 * n.x))  # um lado mais escuro: dá volume
 			var seg := a0.distance_to(b0)
-			var uvs := {a0: Vector2(perim, 0.0), b0: Vector2(perim + seg, 0.0), b1: Vector2(perim + seg, h), a1: Vector2(perim, h)}
+			var uvs := {a0: Vector2(perim, 0.0), b0: Vector2(perim + seg, 0.0), b1: Vector2(perim + seg, h + parapet), a1: Vector2(perim, h + parapet)}
 			for v: Vector3 in [a0, b0, b1, a0, b1, a1]:
 				st.set_color(shade)
 				st.set_normal(n)
@@ -385,9 +399,10 @@ func _real_buildings() -> void:
 			var q2 := foot[tri[k]]
 			st.set_color(roof)
 			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2.ZERO)
+			st.set_uv(q2)  # telhado: UV = metros no chão (placas de manta no shader)
 			st.set_uv2(Vector2(h, 0.0))
 			st.add_vertex(Vector3(q2.x, y0 + h, q2.y))
+		_roof_units(st, foot, c, y0 + h, roof, bh)
 		count += 1
 	stands.build_into(root, night)
 	if count == 0:
@@ -396,6 +411,53 @@ func _real_buildings() -> void:
 	mi.mesh = st.commit()
 	mi.material_override = Materials3D.building(night)  # janelas por andar e base escurecida; à noite parte acende
 	root.add_child(mi)
+
+
+## Casas de máquinas e caixas de ar-condicionado no telhado (2026-12-10): só em telhados de mais de ~180 m², dentro da
+## planta; caixas simples (5 faces), na mesma malha dos prédios — nenhuma chamada de desenho a mais.
+func _roof_units(st: SurfaceTool, foot: PackedVector2Array, c: Vector2, top: float, roof: Color, bh: int) -> void:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for q in foot:
+		lo = lo.min(q)
+		hi = hi.max(q)
+	var size := hi - lo
+	if size.x * size.y < 180.0 or minf(size.x, size.y) < 9.0:
+		return
+	var units := 1 + bh % 3
+	for k in units:
+		var off := Vector2(float((bh >> (k * 3)) % 7) - 3.0, float((bh >> (k * 3 + 9)) % 7) - 3.0) / 7.0 * size * 0.5
+		var p := c + off
+		if not Geometry2D.is_point_in_polygon(p, foot):
+			continue
+		var big := k == 0
+		var ext := Vector3(3.2, 2.6, 2.6) if big else Vector3(1.6, 1.0, 1.2)  # casa de máquinas / caixa de ar
+		var col := roof.lightened(0.22) if big else Color("#9aa0a6")
+		_box_into(st, Vector3(p.x, top + ext.y / 2.0, p.y), ext, col)
+
+
+## Caixa sem fundo na malha dos prédios (UV2.y = 0: o shader não desenha janelas nela).
+func _box_into(st: SurfaceTool, ctr: Vector3, ext: Vector3, col: Color) -> void:
+	var hx := ext.x / 2.0
+	var hy := ext.y / 2.0
+	var hz := ext.z / 2.0
+	var faces := [
+		[Vector3.UP, [Vector3(-hx, hy, -hz), Vector3(hx, hy, -hz), Vector3(hx, hy, hz), Vector3(-hx, hy, hz)]],
+		[Vector3.RIGHT, [Vector3(hx, -hy, -hz), Vector3(hx, -hy, hz), Vector3(hx, hy, hz), Vector3(hx, hy, -hz)]],
+		[Vector3.LEFT, [Vector3(-hx, -hy, hz), Vector3(-hx, -hy, -hz), Vector3(-hx, hy, -hz), Vector3(-hx, hy, hz)]],
+		[Vector3.BACK, [Vector3(hx, -hy, hz), Vector3(-hx, -hy, hz), Vector3(-hx, hy, hz), Vector3(hx, hy, hz)]],
+		[Vector3.FORWARD, [Vector3(-hx, -hy, -hz), Vector3(hx, -hy, -hz), Vector3(hx, hy, -hz), Vector3(-hx, hy, -hz)]],
+	]
+	for f: Array in faces:
+		var n: Vector3 = f[0]
+		var v: Array = f[1]
+		var shade := col if n == Vector3.UP else col.darkened(0.15 + 0.1 * (0.5 + 0.5 * n.x))
+		for idx: int in [0, 1, 2, 0, 2, 3]:
+			st.set_color(shade)
+			st.set_normal(n)
+			st.set_uv(Vector2(-1.0, -1.0))  # sem placas de manta
+			st.set_uv2(Vector2(0.0, 0.0))
+			st.add_vertex(ctr + v[idx])
 
 
 ## Arquibancada real na planta do OSM: eixo comprido = maior lado; os degraus sobem para longe da pista.

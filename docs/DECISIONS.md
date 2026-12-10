@@ -1075,3 +1075,12 @@ Respostas do usuário:
   - Menu inicial em mosaico: modos espalhados em blocos grandes com a arte 3D das pistas ao fundo (Campanha grande com o
     carro da equipe; Grande Prêmio com a próxima corrida; Mundial, Corrida Caótica, História, Nova equipe); no PC o bloco
     cresce sob o mouse.
+
+- **2026-12-10 — Pistas mais detalhadas (skill `3d-modeling`; o usuário pediu para decidir tudo):** tudo gerado por
+  código, sem modelo novo e sem chamada de desenho a mais (mesmas malhas e MultiMesh de antes).
+  - Chão do mapa real com shader próprio (`Materials3D.LAND_SHADER`): o grão muda pelo tipo de chão lido na cor do mapa
+    (grama, concreto em pátios/estacionamentos/ruas, brita/areia), variação larga de tom e grão que some ao longe. Os
+    estacionamentos deixaram de ser manchas lisas.
+  - Prédios reais: platibanda (parede passa 0,8 m do telhado), casas de máquinas e caixas de ar nos telhados grandes,
+    telhado em placas de manta, térreo com vitrines e marquise, reboco em tons de fachada (creme, ocre, rosado).
+  - Arquibancadas: cobertura em painéis de telha metálica com junta escura (antes uma tampa branca que estourava ao sol).

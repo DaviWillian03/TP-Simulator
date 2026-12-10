@@ -128,13 +128,65 @@ static func ground(color: Color) -> StandardMaterial3D:
 
 
 ## Chão com o mapa real da pista (textura gerada por tools/make_landuse.py; UV pela posição na caixa do mapa).
-static func land(tex: Texture2D) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = tex
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	m.roughness = 1.0
-	m.metallic_specular = 0.1
-	return add_grain(m, "grass", 4.0)
+static func land(map_tex: Texture2D) -> Material:
+	var g := tex("grass_d")
+	var c := tex("concrete_d")
+	var s := tex("gravel_d")
+	if g == null or c == null or s == null:  # sem as texturas reais: o material simples de antes
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = map_tex
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		m.roughness = 1.0
+		m.metallic_specular = 0.1
+		return add_grain(m, "grass", 4.0)
+	var sh := Shader.new()
+	sh.code = LAND_SHADER
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.set_shader_parameter("map_tex", map_tex)
+	sm.set_shader_parameter("grass_tex", g)
+	sm.set_shader_parameter("paved_tex", c)
+	sm.set_shader_parameter("sand_tex", s)
+	sm.set_shader_parameter("grain_mean", GRAIN_MEAN)
+	return sm
+
+
+## Chão do mapa real (2026-12-10): o "grão" muda com o tipo de chão lido na cor do mapa — verde = grama, cinza = concreto
+## (estacionamentos, pátios, ruas), bege = brita/areia — e uma variação larga de tom quebra as manchas lisas. O grão some
+## com a distância (sem serrilhado). 4 leituras de textura: roda no Compatibility do celular.
+const LAND_SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D map_tex : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D paved_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D sand_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform float grain_mean = 0.8;
+uniform vec3 tint = vec3(1.0);
+varying vec3 wpos;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 base = texture(map_tex, UV).rgb;
+	float mx = max(base.r, max(base.g, base.b));
+	float mn = min(base.r, min(base.g, base.b));
+	float sat = (mx - mn) / max(mx, 0.001);
+	float green = clamp((base.g - max(base.r, base.b)) * 9.0, 0.0, 1.0);
+	float paved = (1.0 - smoothstep(0.08, 0.2, sat)) * (1.0 - green);
+	float sand = clamp((base.r - base.b) * 5.0 - 0.6, 0.0, 1.0) * (1.0 - green) * (1.0 - paved);
+	float grass = max(0.0, 1.0 - paved - sand);
+	vec2 w = wpos.xz;
+	vec3 d = texture(grass_tex, w / 4.0).rgb * grass + texture(paved_tex, w / 6.0).rgb * paved + texture(sand_tex, w / 3.0).rgb * sand;
+	float fade = clamp(length(wpos - CAMERA_POSITION_WORLD) / 900.0, 0.0, 1.0);
+	d = mix(d / grain_mean, vec3(1.0), fade * 0.7);
+	// variação larga (~90 m): tons mais secos e mais úmidos no gramado, manchas de uso no concreto
+	float macro = texture(grass_tex, w / 90.0).g / grain_mean;
+	vec3 c = base * d * mix(1.0, mix(0.86, 1.12, macro), 0.6);
+	c *= mix(1.0, 0.8, paved);  // pátios e ruas um pouco mais escuros: o concreto claro "estourava" ao sol
+	ALBEDO = c * tint;
+	ROUGHNESS = mix(1.0, 0.85, paved);
+	SPECULAR = 0.1;
+}
+"""
 
 
 ## Asfalto real (Poly Haven) com relevo; sem a textura, o ruído antigo.
@@ -301,19 +353,31 @@ shader_type spatial;
 render_mode cull_disabled;
 uniform float night = 0.0;
 // UV.x = metros ao longo das paredes, UV.y = altura (m); UV2.x = altura do prédio, UV2.y = 1 parede / 0 telhado
+// (telhado: UV = metros no chão; caixas do telhado: UV2 = 0)
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void fragment() {
 	vec3 c = COLOR.rgb;
 	if (UV2.y > 0.5) {
 		float floor_i = floor(UV.y / 3.4);
 		vec2 cell = vec2(fract(UV.x / 3.2), fract(UV.y / 3.4));
-		bool win = cell.x > 0.22 && cell.x < 0.78 && cell.y > 0.32 && cell.y < 0.82 && UV.y > 2.2 && UV.y < UV2.x - 0.9;
-		if (win) {
-			c = mix(c, vec3(0.16, 0.2, 0.26), 0.72);
-			float lit = step(0.55, hash(vec2(floor(UV.x / 3.2), floor_i)));
+		bool win = cell.x > 0.22 && cell.x < 0.78 && cell.y > 0.32 && cell.y < 0.82 && UV.y > 4.2 && UV.y < UV2.x - 0.9;
+		// térreo (2026-12-10): vitrines largas sob uma faixa de marquise; janelas alternam venezianas abertas/fechadas
+		bool shop = UV.y > 0.6 && UV.y < 3.3 && fract(UV.x / 6.0) > 0.08 && fract(UV.x / 6.0) < 0.92 && UV2.x > 7.0;
+		if (UV.y > 3.3 && UV.y < 3.8 && UV2.x > 7.0) { c *= 0.72; }
+		if (win || shop) {
+			float shutter = step(0.78, hash(vec2(floor(UV.x / 3.2), floor_i) + 3.1));
+			c = mix(c, shop ? vec3(0.12, 0.15, 0.19) : vec3(0.16, 0.2, 0.26), shutter > 0.5 && !shop ? 0.25 : 0.72);
+			float lit = step(shop ? 0.3 : 0.55, hash(vec2(floor(UV.x / 3.2), floor_i)));
 			EMISSION = vec3(1.0, 0.78, 0.45) * lit * night * 0.9;
 		}
+		if (UV.y > UV2.x + 0.15) { c *= 1.12; }  // rufo do topo da platibanda
 		c *= mix(0.62, 1.0, smoothstep(0.0, 4.5, UV.y));  // sombra de canto junto ao chão
+		c *= vec3(1.05, 1.0, 0.9);  // reboco um pouco mais quente: a luz azul do céu (Forward+) deixava as paredes frias
+	} else if (UV2.x > 0.5) {  // telhado (as caixas do telhado têm UV2.x = 0)
+		// telhado: placas de manta de 1,2 m e manchas de 6 m (só ao longe vira cor lisa)
+		float strip = step(0.94, fract(UV.x / 1.2));
+		float patch = hash(floor(UV / 6.0));
+		c *= (1.0 - strip * 0.08) * mix(0.92, 1.05, patch);
 	}
 	ALBEDO = c;
 	ROUGHNESS = 0.85;
