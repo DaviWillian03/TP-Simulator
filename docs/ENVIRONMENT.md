@@ -19,7 +19,7 @@ Levantamento feito em 2026-11-01, numa sessão do Claude Code na nuvem.
 ### Rede da nuvem
 Acessíveis: github.com (git e downloads de releases), raw.githubusercontent.com, registry.npmjs.org,
 developer.android.com, code.claude.com.
-**Bloqueados:** godotengine.org, docs.godotengine.org, dl.google.com (Android SDK), context7.com,
+**Bloqueados:** godotengine.org, docs.godotengine.org, context7.com,
 mcp.context7.com, gut.readthedocs.io, kenney.nl, polyhaven.com, docs.unity3d.com.
 Para liberar: menu do ambiente de nuvem (barra de título da sessão) → Edit → Network access →
 adicionar os domínios em *Allowed domains*. Passos: https://code.claude.com/docs/en/cloud-environments#network-access
@@ -95,10 +95,13 @@ Requisitos do Godot 4.7 (página oficial "Exporting for Android", fonte `godot-d
   (AAB, exigido pela Google Play).
 - Keystore de debug: o Godot gera/usa uma de debug; credencial de publicação **não** será criada agora.
 
-Situação aqui: exportação testada em projeto descartável falha apenas por falta do SDK
-("Missing 'build-tools'… 'platform-tools'… apksigner… adb"). Templates e Java estão OK.
-`dl.google.com` está bloqueado, então o SDK não pode ser baixado nesta nuvem. Teste em aparelho
-real (adb/USB) só é possível na máquina local do usuário.
+Situação aqui (2026-12-10): `dl.google.com` passou a responder nesta nuvem e o APK de debug foi gerado.
+Passos usados numa sessão nova: baixar `commandlinetools-linux-*_latest.zip` para `/root/android-sdk/cmdline-tools/latest`;
+`yes | sdkmanager --sdk_root=/root/android-sdk --licenses`; `sdkmanager ... "platform-tools" "build-tools;35.0.1" "platforms;android-35"`;
+keystore de debug com `keytool` em `~/.android/debug.keystore` (alias androiddebugkey, senha android; nunca versionar);
+no `~/.config/godot/editor_settings-4.7.tres`: `export/android/android_sdk_path`, `java_sdk_path` (JDK 21),
+`debug_keystore`, `debug_keystore_user`, `debug_keystore_pass`. Depois `scripts/build-apk.sh`.
+Se `dl.google.com` voltar a ser bloqueado, o APK só sai na máquina local. Teste em aparelho real (adb/USB) só na máquina local.
 
 ### Três etapas diferentes
 1. **Preparar ambiente**: Godot + templates + JDK + SDK configurados no editor.
