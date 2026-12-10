@@ -36,10 +36,14 @@ func _find_text(node: Node, needle: String) -> bool:
 func test_patrocinios_mostra_tres_ofertas_do_principal_e_vagas_secundarias() -> void:
 	camp.sponsors.contracts.clear()
 	var screen: Control = await _open("res://src/ui/campaign_sponsors_screen.tscn")
-	assert_true(_find_text(screen, "escolha 1 de 3 ofertas"))
+	assert_true(_find_text(screen, "Metas na temporada"))
+	assert_true(_find_text(screen, "vaga livre · 3 ofertas"))
+	screen._open_offers("main")  # v44: a vaga livre abre as 3 ofertas numa folha
+	await wait_process_frames(1)
 	for o: Dictionary in camp.sponsors.offers_for(camp, "main"):
 		assert_true(_find_text(screen, String(o["brand"])), String(o["brand"]))
-	assert_true(_find_text(screen, "ver 3 ofertas"))
+	screen._open_summary()
+	await wait_process_frames(1)
 	assert_true(_find_text(screen, "Bônus em jogo"))
 
 

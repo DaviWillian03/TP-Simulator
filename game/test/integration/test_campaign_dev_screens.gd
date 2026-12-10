@@ -37,7 +37,13 @@ func _find_text(node: Node, needle: String) -> bool:
 func test_tela_do_carro_mostra_notas_projetos_esforco_e_entregas() -> void:
 	camp.my_parts().start_project(camp, "floor", "L")
 	var screen: Control = await _open("res://src/ui/campaign_car_screen.tscn")
-	for t in ["Notas do carro", "Curvas rápidas", "Projetos em andamento", "Assoalho", "Esforço da equipe", "Evolução", "Últimas entregas", "Novo projeto"]:
+	for t in ["Nota do carro", "Projetos", "Próxima peça", "Assoalho", "Esforço da equipe", "Histórico", "Novo projeto"]:
+		assert_true(_find_text(screen, t), t)
+	screen._open_ratings()  # v44: as barras e o histórico abrem em folhas
+	screen._open_history()
+	screen._open_area("floor")
+	await wait_process_frames(1)
+	for t in ["Notas do carro", "Curvas rápidas", "Evolução", "Últimas entregas", "melhora"]:
 		assert_true(_find_text(screen, t), t)
 
 
@@ -49,6 +55,10 @@ func test_esforco_pela_tela_muda_a_divisao() -> void:
 
 func test_novo_projeto_escolhe_area_tamanho_e_inicia() -> void:
 	var screen: Control = await _open("res://src/ui/campaign_project_screen.tscn")
+	for t in ["O que muda", "Onde o carro ganha", "Tamanho", "Detalhes"]:
+		assert_true(_find_text(screen, t), t)
+	screen._open_details(camp.my_parts().project_info(camp, screen._area, "M"))
+	await wait_process_frames(1)
 	assert_true(_find_text(screen, "Faixa do resultado"))
 	assert_true(_find_text(screen, "Quem aperta a faixa"))
 	screen._area = "floor"
@@ -75,11 +85,13 @@ func test_aviso_de_entrega_aparece_e_limpa() -> void:
 	assert_eq(cp.done_research.size(), 0)
 
 
-func test_tela_da_fabrica_tem_quatro_cartoes_com_antes_e_depois() -> void:
+func test_tela_da_fabrica_mostra_antes_e_depois_do_predio() -> void:
 	camp.dev.levels["wind"] = 2
 	var screen: Control = await _open("res://src/ui/campaign_factory_screen.tscn")
-	assert_true(_find_text(screen, "Aero: −8% de dias por projeto"), "agora")
-	assert_true(_find_text(screen, "Aero: −15% de dias por projeto"), "próximo nível")
+	screen._select("wind")  # v44: o prédio tocado mostra agora → depois
+	await wait_process_frames(1)
+	assert_true(_find_text(screen, "−8%  →  −15%"), "agora → próximo nível")
+	assert_true(_find_text(screen, "dias por projeto"))
 	assert_true(_find_text(screen, "AMPLIAR"))
 	var before := camp.budget_musd
 	screen._on_upgrade("sim")
