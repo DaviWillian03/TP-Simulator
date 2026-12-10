@@ -27,14 +27,21 @@ func _ready() -> void:
 	var layer: Control = page["layer"]
 	ScreenKit.live_backdrop(page, String(campaign.next_round().get("id", "")))  # fundo vivo: a pista da próxima corrida (v40)
 
-	# mosaico (mockup v26-4): próximo GP · pilotos · carro · sede · tabela · diretoria, com a moldura da campanha
+	# pôsteres (mockup v44 Sede A, 2026-12-10): faixa "AGORA" com as pendências e, embaixo, cada área como uma imagem
+	# grande com UM número e UMA linha — próximo GP · carro · pilotos / sede · caixa · conselho (a tabela fica na barra)
 	_layer = layer
 	var R := CampaignFrame.CONTENT
 	var x0 := R.position.x
 	var y0 := R.position.y
-	var tiles: Array[Control] = [_gp_tile(Rect2(x0, y0, 540, 330)), _drivers_tile(Rect2(x0 + 556, y0, 380, 330), color),
-		_table_tile(Rect2(x0 + 952, y0, R.size.x - 952, 390)), _car_tile(Rect2(x0, y0 + 346, 540, R.size.y - 346)),
-		_hq_tile(Rect2(x0 + 556, y0 + 346, 380, R.size.y - 346)), _board_tile(Rect2(x0 + 952, y0 + 406, R.size.x - 952, R.size.y - 406))]
+	var gap := 16.0
+	var top := y0 + 56.0
+	var h1 := 300.0
+	var y2 := top + h1 + gap
+	var h2 := R.position.y + R.size.y - y2
+	var w3 := (R.size.x - gap * 2) / 3.0
+	var tiles: Array[Control] = [_pending_row(Rect2(x0, y0, R.size.x, 44)), _gp_tile(Rect2(x0, top, 560, h1)),
+		_car_tile(Rect2(x0 + 560 + gap, top, 290, h1)), _drivers_tile(Rect2(x0 + 866 + gap, top, R.size.x - 866 - gap, h1), color),
+		_hq_tile(Rect2(x0, y2, w3, h2)), _cash_tile(Rect2(x0 + w3 + gap, y2, w3, h2)), _board_tile(Rect2(x0 + (w3 + gap) * 2, y2, w3, h2))]
 	for t in tiles:
 		layer.add_child(t)
 	CampaignFrame.apply(layer, "hub", true)
@@ -217,86 +224,129 @@ func _gp_tile(r: Rect2) -> Control:
 	return t
 
 
+## Pôster (v44): fundo tingido na cor da área, o número grande e uma linha embaixo, no canto inferior esquerdo.
+func _poster_text(t: Control, r: Rect2, big: String, sub: String, big_col := UiStyle.G_TEXT, big_size := 46) -> void:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var b := UiStyle.g_label(big, big_size, big_col, "black")
+	b.add_theme_font_override("font", UiStyle.italic_black())
+	b.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	b.add_theme_constant_override("shadow_offset_y", 2)
+	v.add_child(b)
+	v.add_child(UiStyle.g_label(sub.to_upper(), 13, UiStyle.G_TEXT_2, "black"))
+	v.position = Vector2(20, r.size.y - big_size * 1.5 - 34)
+	t.add_child(v)
+
+
+func _tint(t: Control, col: Color) -> void:
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([Color(col, 0.22), Color(col, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0.9, 1)
+	var tr := TextureRect.new()
+	tr.texture = gt
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.add_child(tr)
+
+
+## Faixa "AGORA" (v44): as pendências viram fichas; tocar leva direto à tela certa.
+func _pending_row(r: Rect2) -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.position = r.position
+	h.size = r.size
+	var cap := UiStyle.g_caption("Agora")
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(cap)
+	for p: Dictionary in pending_items():
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_ALL
+		b.custom_minimum_size = Vector2(0, UiStyle.TOUCH_MIN)
+		var col: Color = p["color"]
+		for st: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			b.add_theme_stylebox_override(st, UiStyle.g_box(Color(col, 0.16 if st == "normal" else 0.28), 14, 14, 0))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(ScreenKit.icon(String(p["icon"]), 16, col))
+		row.add_child(UiStyle.g_label(String(p["text"]).to_upper(), 14, col, "black"))
+		row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 14)
+		b.add_child(row)
+		b.custom_minimum_size.x = row.get_combined_minimum_size().x + 28
+		if p.has("open"):
+			b.pressed.connect(p["open"])
+		ScreenKit.press_feedback(b)
+		h.add_child(b)
+	return h
+
+
+## Pendências curtas da sede (no máximo 4): {icon, text, color, open}. Sem pendência: "tudo em ordem".
+func pending_items() -> Array:
+	var out: Array = []
+	var free := campaign.dev.slots() - campaign.dev.busy()
+	if free > 0:
+		out.append({"icon": "car", "text": "%d vaga%s de projeto" % [free, "" if free == 1 else "s"], "color": UiStyle.SECTION["car"], "open": Session.open_campaign_project})
+	var worn := 0
+	var cp := campaign.my_parts()
+	for pid: String in CarParts.part_ids():
+		for car in 2:
+			if float(cp.unit_on(pid, car).get("wear", 0.0)) >= CarParts.WEAR_SOFT:
+				worn += 1
+	if worn > 0:
+		out.append({"icon": "wrench", "text": "%d peça%s gasta%s" % [worn, "" if worn == 1 else "s", "" if worn == 1 else "s"], "color": UiStyle.G_WARN, "open": Session.open_campaign_car})
+	var sp := campaign.sponsors.free_slots().size()
+	if sp > 0:
+		out.append({"icon": "flag", "text": "%d vaga%s de patrocínio" % [sp, "" if sp == 1 else "s"], "color": UiStyle.SECTION["spons"], "open": Session.open_campaign_sponsors})
+	var news := campaign.events.news.size()
+	if news > 0:
+		out.append({"icon": "bell", "text": "%d notícia%s" % [news, "" if news == 1 else "s"], "color": Color("#c3c9d3"), "open": _open_news})
+	if out.is_empty():
+		out.append({"icon": "check", "text": "Tudo em ordem", "color": UiStyle.G_UP})
+	return out.slice(0, 4)
+
+
 func _drivers_tile(r: Rect2, color: Color) -> Control:
 	var t := _tile(r, Session.open_campaign_team)
+	_tint(t, UiStyle.SECTION["drivers"])
+	_tile_head(t, "users", UiStyle.SECTION["drivers"], "PILOTOS")
 	var ids := campaign.team_driver_ids(campaign.player_team)
-	var rows := campaign.driver_standings()
-	var half := r.size.x / maxf(ids.size(), 1)
+	var ratings: Array[String] = []
+	var names: Array[String] = []
 	for i in ids.size():
 		var d := _driver(ids[i])
-		var col := Control.new()
-		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.position = Vector2(i * half, 0)
-		col.size = Vector2(half, r.size.y)
-		var bg := ColorRect.new()
-		bg.color = Color(color, 0.16 if i == 0 else 0.1)
-		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(bg)
-		var num := UiStyle.g_label(str(int(d.get("number", 0))), 120, Color(color, 0.32), "black")
-		num.position = Vector2(8, 26)
-		col.add_child(num)
-		var av := DriverPhotos.make_avatar(d, color, 96)
-		av.position = Vector2(half / 2.0 - 48, 70)
-		col.add_child(av)
+		var av := DriverPhotos.make_avatar(d, color, 92)
+		av.position = Vector2(r.size.x - 24 - 92 - (ids.size() - 1 - i) * 70, 62)
+		av.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.add_child(av)
+		ratings.append(str(int(d.get("rating", 0))))
 		var nm := String(d.get("name", ""))
-		var sl := UiStyle.g_label(nm.get_slice(" ", nm.get_slice_count(" ") - 1).to_upper(), 21, UiStyle.G_TEXT, "black")
-		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sl.position = Vector2(0, 180)
-		sl.size = Vector2(half, 30)
-		col.add_child(sl)
-		var pos := 0
-		for k in rows.size():
-			if rows[k][0] == ids[i]:
-				pos = k + 1
-		var ring := RingGauge.make(1.0 - float(pos - 1) / maxf(rows.size() - 1, 1.0), 64, UiStyle.SECTION["drivers"], "%dº" % pos, str(int(campaign.driver_points.get(ids[i], 0))))
-		ring.position = Vector2(half / 2.0 - 32, 222)
-		col.add_child(ring)
-		t.add_child(col)
-		if i > 0:
-			var sep := ColorRect.new()
-			sep.color = Color(0, 0, 0, 0.35)
-			sep.position = Vector2(i * half - 2, 0)
-			sep.size = Vector2(4, r.size.y)
-			sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			t.add_child(sep)
-	var badge := PanelContainer.new()
-	badge.add_theme_stylebox_override("panel", UiStyle.g_box(UiStyle.SECTION["drivers"], 10, 6, 6))
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.add_child(ScreenKit.icon("users", 18, Color.WHITE))
-	badge.position = Vector2(r.size.x - 48, 14)
-	t.add_child(badge)
+		names.append(nm.get_slice(" ", nm.get_slice_count(" ") - 1))
+	_poster_text(t, r, " · ".join(ratings), " · ".join(names))
 	return t
 
 
 func _car_tile(r: Rect2) -> Control:
 	var t := _tile(r, Session.open_campaign_car, Color("#1d1813"))
+	_tint(t, UiStyle.SECTION["car"])
 	_tile_head(t, "car", UiStyle.SECTION["car"], "CARRO", true)
-	ScreenKit.place(_pill_chip("%d/%d" % [campaign.dev.busy(), campaign.dev.slots()], "factory", Color(1, 1, 1, 0.1)), t, Control.PRESET_TOP_RIGHT, Vector2(-16, 14))
+	var delivered := campaign.my_parts().done_research.size()
+	if delivered > 0:
+		ScreenKit.place(_pill_chip("%d NOVA%s" % [delivered, "" if delivered == 1 else "S"], "bell", UiStyle.G_WARN, UiStyle.G_INK), t, Control.PRESET_TOP_RIGHT, Vector2(-16, 14))
 	var car := TextureRect.new()
 	car.texture = CarArt.car_texture(campaign.team())
 	car.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	car.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	car.position = Vector2(24, 44)
-	car.size = Vector2(r.size.x - 48, r.size.y - 124)
+	car.position = Vector2(16, 64)
+	car.size = Vector2(r.size.x - 32, 110)
 	car.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.add_child(car)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 0)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for k: Array in [["straight", "#F5C542", "t_straight"], ["slow", "#ff6a5a", "t_slow"], ["fast", "#5c93ea", "t_fast"], ["rel", "#2FD38A", "t_rel"]]:
-		var v := car_trait(campaign, k[0])
-		var cell := HBoxContainer.new()
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.alignment = BoxContainer.ALIGNMENT_CENTER
-		cell.add_theme_constant_override("separation", 6)
-		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cell.add_child(ScreenKit.icon(k[2], 18, Color(k[1])))
-		cell.add_child(RingGauge.make(clampf(v / 100.0, 0.0, 1.0), 56, Color(k[1]), str(roundi(v))))
-		row.add_child(cell)
-	row.position = Vector2(12, r.size.y - 70)
-	row.size = Vector2(r.size.x - 24, 60)
-	t.add_child(row)
+	var g := campaign.car_grid()
+	_poster_text(t, r, str(roundi(float(g["score"]))), "%dº do grid · %s %d" % [int(g["rank"]), "rival" if int(g["rank"]) > 1 else "2º", roundi(float(g["rival_score"]))])
 	return t
 
 
@@ -304,18 +354,36 @@ func _hq_tile(r: Rect2) -> Control:
 	var t := _tile(r, Session.open_campaign_hq, Color("#13201b"))
 	var campus := HqCampus.new()
 	campus.colors = HqCampus.default_colors()
-	campus.position = Vector2(0, 30)
-	campus.size = Vector2(r.size.x, r.size.y - 30)
+	campus.position = Vector2(r.size.x * 0.42, 24)
+	campus.size = Vector2(r.size.x * 0.58, r.size.y - 40)
 	campus.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	campus.fit(campus.size)
 	t.add_child(campus)
 	_tile_head(t, "hq", UiStyle.SECTION["hq"], "SEDE", true)
-	var busy := 0
+	var sub := "tudo pronto"
 	for sid: String in CarDevelopment.STRUCT_ORDER:
-		if not campaign.dev.work_of(sid).is_empty():
-			busy += 1
-	var chip := _pill_chip("%d OBRA%s" % [busy, "" if busy == 1 else "S"] if busy > 0 else "LIVRE", "up", UiStyle.SECTION["hq"], UiStyle.G_INK)
-	ScreenKit.place(chip, t, Control.PRESET_TOP_RIGHT, Vector2(-16, 14))
+		var w := campaign.dev.work_of(sid)
+		if not w.is_empty():
+			sub = "%s em obras · %d dias" % [String(campaign.dev.structure(sid)["name"]), int(w["days_left"])]
+			break
+	_poster_text(t, r, "%d / %d" % [campaign.dev.overall_level(), int(campaign.dev.factory_data()["max_level"])], sub)
+	return t
+
+
+func _cash_tile(r: Rect2) -> Control:
+	var t := _tile(r, Session.open_campaign_finance, Color("#1d1a10"))
+	_tint(t, UiStyle.SECTION["money"])
+	_tile_head(t, "money", UiStyle.SECTION["money"], "CAIXA", true)
+	var runway := campaign.cash_runway()
+	var left := maxi(1, campaign.calendar().size() - campaign.round)  # corridas que faltam no ano
+	var covers := runway < 0 or runway >= left  # o caixa aguenta até o fim do ano
+	var ring := RingGauge.make(1.0 if covers else clampf(float(runway) / float(left), 0.0, 1.0), 92,
+		UiStyle.SECTION["money"] if covers else UiStyle.G_WARN, str(left if covers else runway))
+	ring.position = Vector2(r.size.x - 20 - 92, 56)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.add_child(ring)
+	var sub := ("cobre as %d corridas do ano" % left) if covers else "dá para %d de %d corridas" % [runway, left]
+	_poster_text(t, r, "US$ %d MI" % roundi(campaign.budget_musd), sub, UiStyle.G_TEXT, 40)
 	return t
 
 
@@ -360,24 +428,16 @@ func _table_tile(r: Rect2) -> Control:
 
 func _board_tile(r: Rect2) -> Control:
 	var t := _tile(r, Session.open_campaign_council)
+	_tint(t, UiStyle.SECTION["board"])
+	_tile_head(t, "target", UiStyle.SECTION["board"], "CONSELHO")
 	var goal := campaign.season_goal()
 	var pos := campaign.team_position(campaign.player_team)
 	var ok := pos <= goal
-	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 8)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ring := RingGauge.make(clampf(float(goal) / float(maxi(pos, 1)), 0.05, 1.0), 104, UiStyle.SECTION["board"] if ok else UiStyle.G_DOWN, "%dº" % pos, "meta %dº" % goal, "", 9.0)
-	ring.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(ring)
-	var h := HBoxContainer.new()
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 6)
-	h.add_child(ScreenKit.icon("smile", 18, UiStyle.G_UP if campaign.trust >= 40.0 else UiStyle.G_DOWN))
-	h.add_child(UiStyle.g_label(campaign.trust_label().to_upper(), 13, UiStyle.G_TEXT, "black"))
-	v.add_child(h)
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	t.add_child(v)
+	var ring := RingGauge.make(clampf(campaign.trust / 100.0, 0.05, 1.0), 92, UiStyle.SECTION["board"] if campaign.trust >= 40.0 else UiStyle.G_DOWN, "", "", "smile")
+	ring.position = Vector2(r.size.x - 20 - 92, 56)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.add_child(ring)
+	_poster_text(t, r, "%dº" % pos, "meta %dº · %s" % [goal, campaign.trust_label()], UiStyle.G_TEXT if ok else UiStyle.G_DOWN)
 	return t
 
 

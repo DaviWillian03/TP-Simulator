@@ -1733,6 +1733,39 @@ func season_goal() -> int:
 	return maxi(1, rating_rank(player_team) + goal_shift)
 
 
+## Nota geral do carro (média das áreas: reta, lentas, rápidas, confiabilidade) — o número grande das telas v44.
+func car_score(team_id: String) -> float:
+	var a := area_ratings(team_id)
+	if a.is_empty():
+		return 0.0
+	var s := 0.0
+	for k: String in a:
+		s += float(a[k])
+	return s / a.size()
+
+
+## Posição do carro no grid pela nota geral (1 = melhor carro) e a nota do rival logo à frente (ou do 2º, se for o 1º).
+func car_grid() -> Dictionary:
+	var rows: Array = []
+	for t: Dictionary in _teams:
+		rows.append([String(t["id"]), car_score(String(t["id"]))])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
+	for i in rows.size():
+		if rows[i][0] == player_team:
+			var other: Array = rows[i - 1] if i > 0 else (rows[1] if rows.size() > 1 else rows[0])
+			return {"rank": i + 1, "score": rows[i][1], "rival": other[0], "rival_score": other[1]}
+	return {"rank": rows.size(), "score": 0.0, "rival": "", "rival_score": 0.0}
+
+
+## Fôlego do caixa: quantas corridas o dinheiro aguenta no ritmo atual (gasto por corrida − patrocínio fixo).
+## -1 = o patrocínio já cobre o gasto (o caixa não cai).
+func cash_runway() -> int:
+	var burn := cost_per_race() - sponsors.per_race_total()
+	if burn <= 0.01:
+		return -1
+	return maxi(0, int(floor(budget_musd / burn)))
+
+
 func cost_per_race() -> float:
 	var f: Dictionary = origins_data()["finance"]
 	return float(f["cost_base"]) + dev.upkeep_per_race() + personnel.payroll_per_race(self)

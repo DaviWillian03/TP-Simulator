@@ -70,7 +70,7 @@ static func show_pending(host: Control, camp: Campaign, on_done: Callable) -> vo
 	if camp == null or camp.my_parts() == null or not is_instance_valid(host):
 		return
 	var cp := camp.my_parts()
-	if cp.done_research.is_empty():
+	if cp.done_research.is_empty() or Session.debug_ui == "clean":  # --ui=clean: captura sem o aviso por cima
 		return
 	cp.done_research.clear()
 	var fresh: Array = cp.deliveries.filter(func(e: Dictionary) -> bool: return int(e.get("season", 0)) == camp.season).slice(0, 4)

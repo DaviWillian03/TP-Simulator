@@ -71,6 +71,7 @@ var category := "F1"  ## categoria escolhida (F1/F2/F3) para o Grande Prêmio (e
 var team_select_mode := "gp"  ## escolha de equipe: "campaign" | "gp" | "world"
 var chaos_cfg: Dictionary = {}  ## Corrida Caótica em andamento: {variant, events, interval}; vazio = corrida normal
 var press_mode := "campaign"  ## de quem são as manchetes e a retrospectiva (v43): "campaign" | "world"
+var project_area := ""  ## área pré-escolhida no Novo projeto (v44)
 var debug_ui := ""  ## --ui=team (abre a folha na tela inicial) · --ui=gallery (estados dos componentes)
 var debug_view_only := false  ## --view-only: só o cenário 3D em tela cheia (base para mockups)
 var debug_camera: Dictionary = {}  ## --yaw --pitch --dist --cam=<n> (capturas da vista 3D)
@@ -521,7 +522,8 @@ func open_campaign_studio() -> void:
 	_go(CAMPAIGN_STUDIO_SCENE)
 
 
-func open_campaign_project() -> void:
+func open_campaign_project(area := "") -> void:
+	project_area = area  ## v44: tocar numa peça do carro já abre o projeto daquela área
 	_go(CAMPAIGN_PROJECT_SCENE)
 
 
