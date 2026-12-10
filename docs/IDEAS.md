@@ -792,3 +792,13 @@ preparação automática e confirmação; (9) simplicidade no Android; (10) entr
   das telas antigas (Pessoal, Caixa, Regras) no mesmo layout das telas v42/v43.
 - **Tela de corrida:** reorganizar a barra do topo (nome do GP sobre a bandeira fica apertado), destacar a posição do
   jogador na tabela e animar as trocas de posição.
+
+## 2026-12-10 — Campanha mais visual (skill impeccable)
+- Pedido: menus mais bonitos e com design próprio; campanha mais fácil de entender, com mais imagens, interfaces
+  interativas e menos texto. Respostas: as 4 áreas (Sede/painel, Carro e fábrica, Pessoal, Finanças e patrocínio),
+  evoluir a Garagem (sem trocar a identidade), 2–3 opções por tela.
+- Mockup v44 (`design/mockups/build_v44.py` → `v44-campanha-visual.html`), aguardando a escolha de uma opção por área:
+  Sede A pôsteres / B pit wall / C fila de decisões; Carro A placas de box / B antes × depois / C fábrica isométrica;
+  Pessoal A escalação / B cartões com atributos / C cartas colecionáveis; Finanças A carteira / B pista de metas /
+  C linha do tempo do caixa. Ideia fora do sorteio: patrocinadores mostrados nos espaços da pintura do carro.
+- Contexto do produto para a skill: `PRODUCT.md` (raiz).
