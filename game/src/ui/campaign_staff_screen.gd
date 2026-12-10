@@ -4,10 +4,8 @@ extends Control
 ## Tocar numa pessoa abre a negociação: salário e anos → a pessoa aceita, contrapropõe ou recusa.
 ## A troca só vale na virada de temporada (contratos assinados ficam "para o próximo ano").
 
-const ROLE_SHORT := {"director": "DIRETOR\nTÉCNICO", "aero": "CHEFE DE\nAERODINÂMICA", "designer": "PROJETISTA-\nCHEFE",
-	"trackside": "ENGENHARIA\nDE PISTA", "race1": "ENG. CORRIDA\nCARRO 1", "race2": "ENG. CORRIDA\nCARRO 2"}
-const ROLE_COLOR := {"director": Color("#ffd24a"), "aero": Color("#5c93ea"), "designer": Color("#3c9d5d"), "trackside": Color("#ff6a5a"),
-	"race1": Color("#5c93ea"), "race2": Color("#5c93ea")}
+const ROLE_SHORT := {"director": "DIRETOR\nTÉCNICO", "design": "CHEFE DE PROJETO\nE AERODINÂMICA", "strategy": "CHEFE DE ESTRATÉGIA\nE PISTA"}
+const ROLE_COLOR := {"director": Color("#ffd24a"), "design": Color("#5c93ea"), "strategy": Color("#ff6a5a")}
 
 var campaign: Campaign
 var pe: Personnel
@@ -299,34 +297,31 @@ func _tag(text: String, kind: String) -> PanelContainer:
 	return p
 
 
+## Efeito do técnico em frase (mercado, negociação e legenda do cartão). Cargos de 2026-12-10: 3 em vez de 6.
 func _effect_text(role: String, skill: float) -> String:
-	var days := 0.0
-	var success := 0.0
-	if role == "trackside":
-		return "35% do acerto sorteado nos treinos (os dois carros)"
-	if role.begins_with("race"):
-		return "30%% do acerto sorteado nos treinos (carro %s)" % role.substr(4)
-	if role == "director":
-		days = maxf(skill - 50.0, 0.0) / 600.0
-		success = maxf(skill - 50.0, 0.0) * 0.05
-		return "−%d%% nos dias de todos os projetos" % roundi(days * 100.0)
-	days = maxf(skill - 50.0, 0.0) / 500.0
-	success = maxf(skill - 50.0, 0.0) * 0.13
-	return "+%d pts de acerto · −%d%% dias" % [roundi(success), roundi(days * 100.0)]
+	match Personnel.campaign_role(role):
+		"strategy":
+			return "65%% do acerto sorteado nos treinos (os dois carros) · ganho dos treinos ×%s" % ProjectNotes.num(Personnel.practice_mult(skill), 2)
+		"director":
+			return "−%d%% nos dias de todos os projetos" % roundi(maxf(skill - 50.0, 0.0) / 600.0 * 100.0)
+	return "+%d pts de acerto · −%d%% dias em todos os projetos" % [roundi(maxf(skill - 50.0, 0.0) * 0.13), roundi(maxf(skill - 50.0, 0.0) / 500.0 * 100.0)]
 
 
-const ROLE_ICON := {"director": "clock", "aero": "wind", "designer": "wrench", "trackside": "gear", "race1": "headset", "race2": "headset"}
+## O que cada cargo faz, em uma linha (os 3 cargos de 2026-12-10 juntam os 6 de antes).
+const ROLE_WHAT := {"director": "Acelera todos os projetos da fábrica.",
+	"design": "Projeta as peças: aerodinâmica, chassi, motor e confiabilidade.",
+	"strategy": "Acerta os dois carros nos treinos e comanda a estratégia no box."}
+const ROLE_ICON := {"director": "clock", "design": "wind", "strategy": "headset"}
 
 
-## Selo curto do efeito do técnico (a frase longa fica no mercado e na negociação).
+## Selo curto do efeito do técnico (a frase longa fica embaixo, no mercado e na negociação).
 func _effect_badge(role: String, skill: float) -> String:
-	if role == "trackside":
-		return "35% do acerto"
-	if role.begins_with("race"):
-		return "30% do acerto"
-	if role == "director":
-		return "−%d%% dias" % roundi(maxf(skill - 50.0, 0.0) / 600.0 * 100.0)
-	return "+%d acerto" % roundi(maxf(skill - 50.0, 0.0) * 0.13)
+	match Personnel.campaign_role(role):
+		"strategy":
+			return "65% do acerto"
+		"director":
+			return "−%d%% dias" % roundi(maxf(skill - 50.0, 0.0) / 600.0 * 100.0)
+	return "+%d acerto · −%d%% dias" % [roundi(maxf(skill - 50.0, 0.0) * 0.13), roundi(maxf(skill - 50.0, 0.0) / 500.0 * 100.0)]
 
 
 func _staff_card(role: String) -> Control:
@@ -368,8 +363,7 @@ func _staff_card(role: String) -> Control:
 		sk.add_theme_font_override("font", UiStyle.italic_black())
 		h.add_child(sk)
 		v.add_child(h)
-		var parts := String(p["name"]).split(" ", false, 1)
-		var nm := UiStyle.g_label(parts[parts.size() - 1], 15, UiStyle.G_TEXT, "black")
+		var nm := UiStyle.g_label(String(p["name"]), 16, UiStyle.G_TEXT, "black")
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		v.add_child(nm)
 		var badge := PanelContainer.new()
@@ -382,6 +376,10 @@ func _staff_card(role: String) -> Control:
 		bh.add_child(UiStyle.g_label(_effect_badge(role, float(p["skill"])).to_upper(), 12, col.lightened(0.4), "black"))
 		badge.add_child(bh)
 		v.add_child(badge)
+		var what := UiStyle.g_label(String(ROLE_WHAT[role]), 12, UiStyle.G_TEXT_3, "bold")
+		what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		what.custom_minimum_size = Vector2(300, 0)
+		v.add_child(what)
 		for pid: String in pe.pending:
 			if pe.person(pid).get("role", "") == role:
 				v.add_child(_tag("→ %s" % pe.person(pid)["name"], "ok"))
@@ -391,7 +389,7 @@ func _staff_card(role: String) -> Control:
 
 func _on_swap(role: String) -> void:
 	_kind = "staff"
-	_role = role.substr(0, 4) if role.begins_with("race") else role
+	_role = role
 	_filter = "all"
 	_build_market()
 	_open_market()
@@ -415,7 +413,7 @@ func _build_market() -> void:
 	if _kind == "driver":
 		opts = [["all", "Todos"], ["free", "Livres"], ["feeder", "F2/F3 e outras"], ["teams", "Outras equipes"]]
 	else:
-		opts = [["", "Todos"], ["director", "Diretor"], ["aero", "Aero"], ["designer", "Projeto"], ["trackside", "Pista"], ["race", "Eng. corrida"]]
+		opts = [["", "Todos"], ["director", "Diretor"], ["design", "Projeto e aero"], ["strategy", "Estratégia e pista"]]
 	for o: Array in opts:
 		var on: bool = (_role == o[0]) if _kind == "staff" else (_filter == o[0])
 		var b := Button.new()
@@ -482,7 +480,7 @@ func _market_row(e: Dictionary) -> Control:
 	nv.add_child(nm)
 	var where := ""
 	if e["kind"] == "staff":
-		where = "%s · %s" % [String(Personnel.ROLE_NAMES[e["role"]]).replace("Diretor de engenharia de pista", "Eng. de pista"), _team_label(team_id, e)]
+		where = "%s · %s" % [String(Personnel.ROLE_NAMES[e["role"]]), _team_label(team_id, e)]
 	else:
 		where = "%s · %s" % [_team_label(team_id, e), e["nationality"]]
 	var sub := UiStyle.g_label(where, 11, UiStyle.G_TEXT_2, "bold")

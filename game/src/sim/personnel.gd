@@ -7,13 +7,18 @@ extends RefCounted
 ## a IA também renova, dispensa e contrata na virada, e quem sobra vira agente livre.
 ## Valores PROVISÓRIOS. Técnicos e engenheiros são FICTÍCIOS (data/staff_pool.json).
 
-## Os 4 cargos técnicos de cada equipe (decisão do usuário, 2026-11-04; nomes reais em data/staff_2026.json).
-const ROLES := ["director", "aero", "designer", "trackside", "race1", "race2"]
-const ROLE_NAMES := {"director": "Diretor técnico", "aero": "Chefe de aerodinâmica", "designer": "Projetista-chefe",
-	"race1": "Engenheiro de corrida · carro 1", "race2": "Engenheiro de corrida · carro 2",
-	"trackside": "Diretor de engenharia de pista"}
-## Efeitos (PROVISÓRIO): diretor = todos os departamentos de P&D; aerodinâmica = depto. aero; projetista = chassi,
-## durabilidade e motor; engenharia de pista = ganho dos treinos livres (acerto).
+## Os 3 cargos técnicos da campanha (decisão do usuário, 2026-12-10: menos contratos, menos burocracia na virada).
+## Antes eram 6 (diretor, aerodinâmica, projetista, engenharia de pista e 2 engenheiros de corrida); os dados de 2026
+## continuam com os cargos reais (o Grande Prêmio usa) e a campanha os converte por ROLE_OF.
+const ROLES := ["director", "design", "strategy"]
+const ROLE_OF := {"director": "director", "aero": "design", "designer": "design", "trackside": "strategy",
+	"race1": "strategy", "race2": "strategy", "design": "design", "strategy": "strategy"}
+const ROLE_NAMES := {"director": "Diretor técnico", "design": "Chefe de projeto e aerodinâmica", "strategy": "Chefe de estratégia e pista",
+	"aero": "Chefe de aerodinâmica", "designer": "Projetista-chefe", "race1": "Engenheiro de corrida · carro 1",
+	"race2": "Engenheiro de corrida · carro 2", "trackside": "Diretor de engenharia de pista"}
+## Efeitos (PROVISÓRIO): diretor = todos os departamentos de P&D; projeto e aerodinâmica = os 4 departamentos (antes
+## aerodinâmica e projetista); estratégia e pista = ganho dos treinos e o acerto dos dois carros (antes engenharia de
+## pista + engenheiro de corrida de cada carro).
 const DESIGNER_DEPTS := ["chassis", "durability", "engine"]
 const PRACTICE_PER_POINT := 0.012  ## ganho dos treinos por ponto de nota da engenharia de pista acima de 75
 const AI_STAFF_DEV_K := 0.015  ## equipes da IA: desenvolvimento por ponto de nota média do corpo técnico acima de 82
@@ -42,11 +47,32 @@ static var _free_agents: Array = []
 
 # --- dados ---------------------------------------------------------------------------------
 
-## Todos os técnicos: os 44 das equipes de 2026 (reais ou genéricos) + os do mercado (fictícios).
+## Todos os técnicos da campanha: os das equipes de 2026 (reais ou genéricos) + os do mercado (fictícios), já com o
+## cargo da campanha ("role"; o cargo real fica em "orig_role").
 static func staff_pool() -> Array:
 	if _staff_pool.is_empty():
-		_staff_pool = team_staff_data() + GameData.load_json(GameData.DATA_DIR + "staff_pool.json")["people"] + _race_engineers(false)
+		for p: Dictionary in team_staff_data() + GameData.load_json(GameData.DATA_DIR + "staff_pool.json")["people"] + _race_engineers(false):
+			var q := p.duplicate()
+			q["orig_role"] = String(p["role"])
+			q["role"] = campaign_role(String(p["role"]))
+			_staff_pool.append(q)
 	return _staff_pool
+
+
+static func campaign_role(role: String) -> String:
+	return String(ROLE_OF.get(role, role))
+
+
+## Corpo técnico de uma equipe na campanha (início de 2026): para cada cargo novo, o melhor dos cargos que ele junta.
+static func campaign_team_staff(team_id: String) -> Dictionary:
+	var out := {}
+	for p: Dictionary in staff_pool():
+		if String(p.get("team", "")) != team_id:
+			continue
+		var r := String(p["role"])
+		if not out.has(r) or int(p["skill"]) > int(out[r]["skill"]):
+			out[r] = p
+	return out
 
 
 static func team_staff_data() -> Array:
@@ -227,15 +253,14 @@ func setup(camp: Campaign) -> void:
 
 func _assign_staff(camp: Campaign) -> void:
 	var taken: Dictionary = {}
-	# equipes do grid: os técnicos de 2026 (inclusive os da sua equipe, se for uma equipe real)
-	for p: Dictionary in team_staff_data():
-		if GameData.team_by_id(camp.teams(), p["team"]).is_empty():
-			continue
-		contracts[p["id"]] = {"team": p["team"], "salary": staff_ask(float(p["skill"])), "until": camp.season + 1 + (_h(p["id"]) % 3)}
-		taken[p["id"]] = true
+	# equipes do grid: o melhor técnico de 2026 em cada cargo da campanha; quem sobra vai para o mercado
+	for t: Dictionary in camp.teams():
+		for p: Dictionary in campaign_team_staff(String(t["id"])).values():
+			contracts[p["id"]] = {"team": p["team"], "salary": staff_ask(float(p["skill"])), "until": camp.season + 1 + (_h(p["id"]) % 3)}
+			taken[p["id"]] = true
 	for role: String in ROLES:
 		staff[role] = ""
-	var own := team_staff(camp.player_team)
+	var own := campaign_team_staff(camp.player_team)
 	if not own.is_empty():
 		for role: String in ROLES:
 			if own.has(role):
@@ -255,7 +280,7 @@ func _hire_market_for(camp: Campaign, role: String, taken: Dictionary) -> void:
 	var best := ""
 	var best_gap := 999.0
 	for p: Dictionary in staff_pool():
-		if p["role"] != role or taken.has(p["id"]) or p.has("team"):
+		if p["role"] != role or taken.has(p["id"]):
 			continue
 		if String(contracts.get(p["id"], {}).get("team", "")) != "":
 			continue
@@ -271,6 +296,7 @@ func _hire_market_for(camp: Campaign, role: String, taken: Dictionary) -> void:
 
 ## Técnico de uma equipe num cargo (quem tem contrato com ela), ou {}.
 func staff_of(camp: Campaign, team_id: String, role: String) -> Dictionary:
+	role = campaign_role(role)  # cargos antigos (engenharia de pista, engenheiro de corrida...) caem no cargo novo
 	if team_id == camp.player_team:
 		var id: String = staff.get(role, "")
 		return person(id) if id != "" else {}
@@ -280,11 +306,9 @@ func staff_of(camp: Campaign, team_id: String, role: String) -> Dictionary:
 	return {}
 
 
-## Nota média de diretor, aerodinâmica e projetista (vaga conta 60).
+## Nota média do corpo técnico de projeto: diretor + 2 × projeto e aerodinâmica (o cargo que juntou dois; vaga conta 60).
 func tech_staff_avg(camp: Campaign, team_id: String) -> float:
-	var total := 0.0
-	for role: String in ["director", "aero", "designer"]:
-		total += float(staff_of(camp, team_id, role).get("skill", 60))
+	var total := float(staff_of(camp, team_id, "director").get("skill", 60)) + 2.0 * float(staff_of(camp, team_id, "design").get("skill", 60))
 	return total / 3.0
 
 
@@ -295,16 +319,18 @@ func ai_dev_factor(camp: Campaign, team_id: String) -> float:
 
 ## Ganho dos treinos de uma equipe pela engenharia de pista.
 func team_practice_mult(camp: Campaign, team_id: String) -> float:
-	return practice_mult(float(staff_of(camp, team_id, "trackside").get("skill", 0)))
+	return practice_mult(float(staff_of(camp, team_id, "strategy").get("skill", 0)))
 
 
-## Engenheiro de corrida de um carro (slot 0 = carro 1).
-func race_engineer_of(camp: Campaign, team_id: String, slot: int) -> Dictionary:
-	return staff_of(camp, team_id, "race1" if slot == 0 else "race2")
+## Engenheiro de corrida de um carro: na campanha, o chefe de estratégia e pista cuida dos dois.
+func race_engineer_of(camp: Campaign, team_id: String, _slot: int) -> Dictionary:
+	return staff_of(camp, team_id, "strategy")
 
 
 ## Saves antigos (cargos de antes de 2026-11-04 ou técnicos que não existem mais): refaz o corpo técnico.
 func repair_staff(camp: Campaign) -> void:
+	if staff.keys().any(func(r: String) -> bool: return not ROLES.has(r) and ROLE_OF.has(r)):
+		_merge_old_roles(camp)  # save de antes de 2026-12-10 (6 cargos)
 	var ok := not staff.is_empty()
 	for role: String in staff:
 		var id: String = staff[role]
@@ -321,7 +347,7 @@ func repair_staff(camp: Campaign) -> void:
 	for p: Dictionary in staff_pool():
 		if not contracts.has(p["id"]):
 			contracts[p["id"]] = {"team": "", "salary": staff_ask(float(p["skill"])), "until": camp.season}
-	var own := team_staff(camp.player_team)
+	var own := campaign_team_staff(camp.player_team)
 	for role: String in ROLES:
 		if staff.has(role):
 			continue
@@ -330,7 +356,54 @@ func repair_staff(camp: Campaign) -> void:
 			staff[role] = own[role]["id"]
 		else:
 			_hire_market_for(camp, role, {})
+	_dedupe_ai_staff(camp)
 
+
+## Save com os 6 cargos antigos: cada cargo novo fica com o melhor dos que ele junta; os outros saem livres (sem multa).
+func _merge_old_roles(camp: Campaign) -> void:
+	var merged := {}
+	for old: String in staff.keys():
+		var id: String = staff[old]
+		var role := campaign_role(old)
+		if id == "" or person(id).is_empty():
+			if not merged.has(role):
+				merged[role] = ""
+			continue
+		var cur: String = merged.get(role, "")
+		if cur == "" or int(person(id)["skill"]) > int(person(cur)["skill"]):
+			if cur != "":
+				_free_staff(camp, cur)
+			merged[role] = id
+		else:
+			_free_staff(camp, id)
+	staff = merged
+	for id: String in pending.keys():  # contratados para o ano seguinte num cargo antigo: o cargo novo
+		if pending[id].has("role") and ROLE_OF.has(String(pending[id]["role"])) and String(pending[id]["role"]) != "driver":
+			pending[id]["role"] = campaign_role(String(pending[id]["role"]))
+	_log("A equipe técnica foi reorganizada em 3 cargos: diretor técnico, projeto e aerodinâmica, estratégia e pista.")
+
+
+func _free_staff(camp: Campaign, id: String) -> void:
+	var c: Dictionary = contracts.get(id, {})
+	contracts[id] = {"team": "", "salary": float(c.get("salary", staff_ask(float(person(id).get("skill", 60))))), "until": camp.season}
+	dismissed.erase(id)
+
+
+## Equipes da IA com mais de um técnico no mesmo cargo (saves antigos): fica o melhor, os outros vão para o mercado.
+func _dedupe_ai_staff(camp: Campaign) -> void:
+	var best := {}
+	for p: Dictionary in staff_pool():
+		var team := String(contracts.get(p["id"], {}).get("team", ""))
+		if team == "" or team == camp.player_team or GameData.team_by_id(camp.teams(), team).is_empty():
+			continue
+		var key := team + "|" + String(p["role"])
+		if not best.has(key):
+			best[key] = p["id"]
+		elif int(p["skill"]) > int(person(best[key])["skill"]):
+			_free_staff(camp, best[key])
+			best[key] = p["id"]
+		else:
+			_free_staff(camp, p["id"])
 
 # --- pessoas --------------------------------------------------------------------------------
 
@@ -411,7 +484,7 @@ func market(camp: Campaign, kind: String, filter: String = "all", role: String =
 		var p := person(id, camp)
 		if p.is_empty() or p["kind"] != kind:
 			continue
-		if kind == "staff" and role != "" and not String(p["role"]).begins_with(role):  # "race" = engenheiros dos dois carros
+		if kind == "staff" and role != "" and String(p["role"]) != campaign_role(role):
 			continue
 		var c := contract_of(id)
 		var team: String = c.get("team", "")
@@ -593,22 +666,21 @@ func payroll_per_race(camp: Campaign) -> float:
 func staff_effects(_camp: Campaign) -> Dictionary:
 	var out := {}
 	var director := _skill_of("director")
-	var aero := _skill_of("aero")
-	var designer := _skill_of("designer")
+	var design := _skill_of("design")
 	for dept: String in ["engine", "aero", "chassis", "durability"]:
 		var days := maxf(director - 50.0, 0.0) / 600.0
 		var success := maxf(director - 50.0, 0.0) * 0.05
-		var s2 := aero if dept == "aero" else designer
+		var s2 := design
 		days += maxf(s2 - 50.0, 0.0) / 500.0
 		success += maxf(s2 - 50.0, 0.0) * 0.13
 		out[dept + ".days"] = days
 		out[dept + ".success"] = success
-	out["practice"] = practice_mult(_skill_of("trackside"))
+	out["practice"] = practice_mult(_skill_of("strategy"))
 	return out
 
 
 func _skill_of(role: String) -> float:
-	var id: String = staff.get(role, "")
+	var id: String = staff.get(campaign_role(role), "")
 	return float(person(id).get("skill", 0)) if id != "" else 0.0
 
 

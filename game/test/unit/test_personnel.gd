@@ -25,12 +25,14 @@ func test_montagem_cria_contratos_e_equipe_tecnica() -> void:
 	for d: Dictionary in camp.drivers():
 		assert_true(camp.personnel.contracts.has(d["id"]), d["id"])
 		assert_gt(float(camp.personnel.contracts[d["id"]]["salary"]), 0.0)
-	assert_eq(Personnel.ROLES.size(), 6, "4 técnicos + 2 engenheiros de corrida (2026-11-08) além do chefe de equipe e dos pilotos")
+	assert_eq(Personnel.ROLES.size(), 3, "2026-12-10: diretor, projeto e aerodinâmica, estratégia e pista")
 	for role: String in Personnel.ROLES:
 		assert_ne(camp.personnel.staff[role], "", role)
 	assert_eq(camp.personnel.person(camp.personnel.staff["director"])["name"], "Pat Fry", "equipe real: técnicos reais de 2026")
 	var ferrari := Campaign.new_real("ferrari")
-	assert_eq(ferrari.personnel.person(ferrari.personnel.staff["aero"])["name"], "Diego Tondi")
+	var real := Personnel.team_staff("ferrari")
+	var best: Dictionary = real["aero"] if int(real["aero"]["skill"]) >= int(real["designer"]["skill"]) else real["designer"]
+	assert_eq(ferrari.personnel.staff["design"], String(best["id"]), "o melhor entre aerodinâmica e projetista")
 
 
 func test_salario_pedido_cresce_com_a_nota() -> void:
@@ -62,9 +64,9 @@ func test_mercado_filtra_livres_e_equipes() -> void:
 		assert_false(e["mine"])
 	for e in camp.personnel.market(camp, "driver", "teams"):
 		assert_ne(e["team"], "")
-	assert_gt(camp.personnel.market(camp, "staff", "all", "aero").size(), 3)
-	for e in camp.personnel.market(camp, "staff", "all", "aero"):
-		assert_eq(e["role"], "aero")
+	assert_gt(camp.personnel.market(camp, "staff", "all", "design").size(), 3)
+	for e in camp.personnel.market(camp, "staff", "all", "design"):
+		assert_eq(e["role"], "design")
 
 
 func test_multa_so_existe_com_contrato_ainda_valido() -> void:
@@ -142,26 +144,26 @@ func test_contrato_vencido_sem_renovar_libera_o_piloto() -> void:
 
 
 func test_contratar_tecnico_troca_a_funcao_na_virada() -> void:
-	var old: String = camp.personnel.staff["aero"]
-	var best := camp.personnel.market(camp, "staff", "free", "aero")
+	var old: String = camp.personnel.staff["design"]
+	var best := camp.personnel.market(camp, "staff", "free", "design")
 	assert_gt(best.size(), 0)
 	var e: Dictionary = best[0]
 	var res := camp.personnel.sign(camp, e["id"], float(e["ask"]) * 1.5, 3)
 	assert_true(res["ok"], str(res))
-	assert_eq(camp.personnel.staff["aero"], old, "antes da virada continua o antigo")
+	assert_eq(camp.personnel.staff["design"], old, "antes da virada continua o antigo")
 	camp.start_next_season()
-	assert_eq(camp.personnel.staff["aero"], e["id"])
+	assert_eq(camp.personnel.staff["design"], e["id"])
 	assert_eq(camp.personnel.contracts[old]["team"], "", "o antigo vira agente livre")
 
 
 func test_tecnicos_melhoram_prazo_e_acerto_dos_projetos() -> void:
 	camp.personnel.staff["director"] = ""
-	camp.personnel.staff["aero"] = ""
+	camp.personnel.staff["design"] = ""
 	camp.refresh_rating()
 	var days0 := camp.dev.days_mult("aero")
 	var ok0 := camp.dev.narrow("aero")
-	var best: Dictionary = camp.personnel.market(camp, "staff", "all", "aero")[0]
-	camp.personnel.staff["aero"] = best["id"]
+	var best: Dictionary = camp.personnel.market(camp, "staff", "all", "design")[0]
+	camp.personnel.staff["design"] = best["id"]
 	camp.refresh_rating()
 	assert_lt(camp.dev.days_mult("aero"), days0)
 	assert_gt(camp.dev.narrow("aero"), ok0, "técnico melhor aperta a faixa do ganho")

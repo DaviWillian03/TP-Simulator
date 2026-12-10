@@ -2,10 +2,10 @@ extends GutTest
 ## Corpo técnico: 4 cargos em todas as equipes, nomes reais com fonte, efeito nos treinos e no desenvolvimento.
 
 
-func test_every_team_has_the_four_roles() -> void:
+func test_every_team_has_the_six_real_roles() -> void:
 	for t: Dictionary in GameData.teams():
-		var st := Personnel.team_staff(String(t["id"]))
-		for role: String in Personnel.ROLES:
+		var st := Personnel.team_staff(String(t["id"]))  # dados de 2026 (o Grande Prêmio usa os cargos reais)
+		for role: String in ["director", "aero", "designer", "trackside", "race1", "race2"]:
 			assert_true(st.has(role), "%s sem %s" % [t["id"], role])
 			assert_between(int(st[role]["skill"]), 60, 99)
 
@@ -25,10 +25,13 @@ func test_trackside_engineering_changes_practice_skills() -> void:
 	var camp := Campaign.new_real("williams")
 	var albon: Dictionary = camp.team()["practice_skills"]["albon"]
 	var before := float(albon["director"])
-	camp.personnel.staff["trackside"] = Personnel.team_staff("mercedes")["trackside"]["id"]  # Shovlin
+	var merc: Dictionary = Personnel.campaign_team_staff("mercedes")["strategy"]
+	camp.personnel.staff["strategy"] = merc["id"]
 	camp.refresh_rating()
-	assert_ne(float(camp.team()["practice_skills"]["albon"]["director"]), before)
-	assert_eq(String(camp.team()["practice_skills"]["albon"]["engineer_name"]), "James Urwin")
+	var now: Dictionary = camp.team()["practice_skills"]["albon"]
+	assert_ne(float(now["director"]), before)
+	assert_eq(String(now["engineer_name"]), String(merc["name"]), "o mesmo chefe acerta os dois carros")
+	assert_eq(String(camp.team()["practice_skills"]["sainz"]["engineer_name"]), String(merc["name"]))
 
 
 func test_better_ai_staff_develops_faster() -> void:

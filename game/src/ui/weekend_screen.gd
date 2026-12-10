@@ -368,7 +368,7 @@ func _practice_tiles() -> Control:
 	var sk := _skills_of(_my_drivers()[0]["id"]) if not _my_drivers().is_empty() else {}
 	var dname := String(sk.get("director_name", ""))
 	var p: float = float(weekend.team_forecast(weekend.player_team)[weekend.day_of(weekend.session_id())]["chance"])
-	for t: Array in [["shield", str(roundi(float(sk.get("director", 0)))), "Diretor de engenharia de pista" + (" · " + dname if dname != "" else "")],
+	for t: Array in [["shield", str(roundi(float(sk.get("director", 0)))), ("Chefe de estratégia e pista" if weekend.campaign else "Diretor de engenharia de pista") + (" · " + dname if dname != "" else "")],
 			["rain", "%d%%" % roundi(p * 100), "chance de chuva · %s" % String(WeekendSim.DAYS[weekend.day_of(weekend.session_id())]).to_lower()]]:
 		var tile := PanelContainer.new()
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL

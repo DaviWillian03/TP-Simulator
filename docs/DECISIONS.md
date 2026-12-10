@@ -1107,3 +1107,15 @@ Respostas do usuário:
     quadro na chegada). Embaixo, as 4 vagas: assinada (marca + valor por corrida → contrato) ou livre tracejada (→ 3
     ofertas).
   - Dev: `--ui=clean` (captura sem o aviso de projeto entregue), `--ui=market` (abre o mercado).
+
+- **2026-12-10 — Campanha com 3 técnicos em vez de 6 (pedido do usuário: menos contratos e menos negociação repetida na
+  virada):** escolha do usuário entre 3 e 4 cargos: **3**.
+  - Cargos: **Diretor técnico** (igual), **Chefe de projeto e aerodinâmica** (junta Chefe de aerodinâmica + Projetista-chefe:
+    o efeito vale para os 4 departamentos) e **Chefe de estratégia e pista** (junta Diretor de engenharia de pista + os 2
+    engenheiros de corrida: acerta os dois carros nos treinos, 35% + 30% = 65% do acerto sorteado). Com os 2 pilotos, a
+    equipe tem 5 contratos em vez de 8.
+  - Os dados de 2026 continuam com os cargos reais (o Grande Prêmio avulso e o Mundial usam); a campanha converte por
+    `Personnel.ROLE_OF`. Cada equipe fica com o melhor técnico de 2026 em cada cargo novo; quem sobra vai para o mercado.
+  - Save antigo: cada cargo novo fica com o melhor dos que ele junta; os outros saem livres, sem multa, e as equipes da IA
+    passam pela mesma limpeza. O nível de desenvolvimento da IA usa diretor + 2 × projeto (mesma escala de antes).
+  - A F2/F3 da campanha (chefe de engenharia + engenheiros) não mudou.

@@ -31,7 +31,7 @@ func _free_driver() -> Dictionary:
 
 func test_tela_mostra_pilotos_tecnicos_e_mercado() -> void:
 	var screen: Control = await _open()
-	assert_gt(screen._left.get_child_count(), 6)
+	assert_eq(screen._left.get_child_count(), 6, "2 pilotos + mercado + 3 técnicos (2026-12-10)")
 	assert_gt(screen._list.get_child_count(), 10, "mercado de pilotos")
 	screen._on_kind("staff")
 	assert_gt(screen._list.get_child_count(), 10, "mercado de técnicos")
@@ -90,9 +90,9 @@ func test_dispensar_pela_folha_marca_o_piloto() -> void:
 
 func test_trocar_tecnico_filtra_o_mercado_pela_funcao() -> void:
 	var screen: Control = await _open()
-	screen._on_swap("aero")
+	screen._on_swap("design")
 	assert_eq(screen._kind, "staff")
-	assert_eq(screen._role, "aero")
+	assert_eq(screen._role, "design")
 	for c in screen._list.get_children():
 		assert_string_contains(((c as Button).get_child(0).get_child(1).get_child(1) as Label).text.to_lower(), "aerodin")
 

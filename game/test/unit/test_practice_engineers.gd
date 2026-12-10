@@ -9,7 +9,7 @@ func test_engenheiros_de_2026_viram_cargos_race1_race2() -> void:
 	assert_eq(String(st["race1"]["name"]), "Gianpiero Lambiase", "carro 1 = primeiro piloto da equipe nos dados")
 	var williams := Personnel.team_staff("williams")
 	assert_true(williams.has("race1") and williams.has("race2"))
-	var free := Personnel.staff_pool().filter(func(p: Dictionary) -> bool: return String(p["role"]) in ["race1", "race2"] and not p.has("team"))
+	var free := Personnel.staff_pool().filter(func(p: Dictionary) -> bool: return String(p["orig_role"]) in ["race1", "race2"] and not p.has("team"))
 	assert_gt(free.size(), 6, "engenheiros genéricos no mercado")
 
 
@@ -61,19 +61,19 @@ func test_resumo_do_treino_tem_antes_depois_e_nota() -> void:
 
 func test_campanha_engenheiro_no_pessoal_e_mercado() -> void:
 	var camp := Campaign.new_real("williams")
-	assert_eq(String(camp.personnel.staff_of(camp, "williams", "race1").get("name", "")), "James Urwin")
-	assert_eq(String(camp.personnel.staff_of(camp, "mclaren", "race1").get("name", "")), "Will Joseph")
-	var market := camp.personnel.market(camp, "staff", "all", "race2")
+	var chief := camp.personnel.staff_of(camp, "williams", "strategy")
+	assert_false(chief.is_empty())
+	assert_eq(camp.personnel.staff_of(camp, "williams", "race1"), chief, "2026-12-10: o chefe de estratégia e pista cuida dos dois carros")
+	assert_eq(camp.personnel.staff_of(camp, "williams", "race2"), chief)
+	var market := camp.personnel.market(camp, "staff", "all", "strategy")
 	assert_gt(market.size(), 0)
 	assert_true(camp.team()["practice_skills"].has("albon"))
 
 
-func test_save_antigo_sem_engenheiros_so_completa() -> void:
+func test_save_sem_um_cargo_so_completa() -> void:
 	var camp := Campaign.new_real("williams")
 	var director: String = camp.personnel.staff["director"]
-	camp.personnel.staff.erase("race1")
-	camp.personnel.staff.erase("race2")
+	camp.personnel.staff.erase("strategy")
 	camp.personnel.repair_staff(camp)
 	assert_eq(camp.personnel.staff["director"], director, "não mexe no resto")
-	assert_ne(String(camp.personnel.staff.get("race1", "")), "")
-	assert_ne(String(camp.personnel.staff.get("race2", "")), "")
+	assert_ne(String(camp.personnel.staff.get("strategy", "")), "")
