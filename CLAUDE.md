@@ -110,6 +110,10 @@ Testes de regras usam `{"weather": "dry", "incident_rate": 0.0}` salvo quando te
 - Traçados de circuitos: `bacinger/f1-circuits` (MIT) via git; converter com `tools/geojson_to_track.py`.
 - Na nuvem, godotengine.org, wikipedia, formula1.com e fia.com estão bloqueados; WebSearch funciona.
 
+## Skills do projeto (`.claude/skills/`)
+- `game-developer` (MIT, de terceiros, origem em `docs/THIRD_PARTY.md`): padrões gerais de jogo, mas os exemplos são de Unity/Unreal.
+  Aqui a engine é Godot + GDScript: aproveitar as ideias (máquina de estados, pool, perfil de desempenho), nunca copiar o código C#.
+
 ## Regras do repositório
 - Nomes reais de pilotos/equipes no jogo (decisão do usuário). **Nunca** incluir fotos oficiais,
   logos oficiais de equipes/F1/marcas, nem retratos realistas imitando pessoas reais.

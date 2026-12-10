@@ -57,3 +57,10 @@ símbolos, 02/11/2026) para uso no **próprio celular**. As imagens ficam em `ga
 - **Poly Haven** (https://polyhaven.com, licença **CC0 1.0** — domínio público, sem atribuição obrigatória; creditado por
   cortesia): `asphalt_track` (asfalto e relevo), `asphalt_pit_lane`, `leafy_grass`, `sandy_gravel`, `concrete_floor_02`.
   Baixadas e reduzidas a 512 px por `tools/prepare_textures.py`; grama, brita e concreto viram "grão" em cinza.
+
+## Skills do Claude (.claude/skills/)
+- **game-developer** (MIT, © Jeffallan / Synergetic Solutions): https://github.com/Jeffallan/claude-skills, pasta
+  `plugin/skills/game-developer` (versão 1.1.0, commit 14dd644), copiada sem alterações em 2026-12-10. Lida por inteiro
+  antes de instalar (sem comandos, links de download nem instruções suspeitas). **Atenção:** é focada em Unity e Unreal
+  (C#, MonoBehaviour, Blueprints); o jogo usa Godot e GDScript. Vale pelas ideias gerais (máquina de estados, pool de
+  objetos, perfil de desempenho, dados fora do código), não pelo código de exemplo.
