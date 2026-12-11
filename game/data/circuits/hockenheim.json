@@ -14,9 +14,10 @@
  "laps": 67,
  "base_lap_time_s": 76.5,
  "pit_lane_loss_s": 19.0,
- "pit_entry_frac": 0.951,
+ "pit_entry_frac": 0.917,
  "pit_box_frac": 0.0,
- "pit_exit_frac": 0.047,
+ "pit_exit_frac": 0.117,
+ "pit_side": "right",
  "tyre_wear_factor": 0.95,
  "overtaking_difficulty": 0.4,
  "overtaking_zones": [
@@ -87,7 +88,7 @@
   "tracado": "bacinger/f1-circuits de-1932.geojson (MIT), escalado para 4574 m",
   "provisorio": "base_lap_time_s, pit_lane_loss_s, overtaking_difficulty, rain_probability, desgaste e relevo são PROVISÓRIOS",
   "zonas": "pontos de freada ao fim das 3 maiores retas, calculados pela geometria",
-  "box": "entrada/saída do pit lane calculadas pela geometria; PROVISÓRIO",
+  "box": "lado, entrada e saída: pit lane real do OpenStreetMap (tools/osm_pit_lanes.py)",
   "temporada": "pista extra (temporada 2012); no Grande Prêmio fica disponível para qualquer temporada/categoria"
  },
  "points": [

@@ -14,9 +14,10 @@
  "laps": 55,
  "base_lap_time_s": 100.5,
  "pit_lane_loss_s": 20.0,
- "pit_entry_frac": 0.906,
+ "pit_entry_frac": 0.904,
  "pit_box_frac": 0.0,
- "pit_exit_frac": 0.028,
+ "pit_exit_frac": 0.063,
+ "pit_side": "right",
  "tyre_wear_factor": 1.05,
  "overtaking_difficulty": 0.4,
  "overtaking_zones": [
@@ -82,7 +83,7 @@
   "tracado": "OpenStreetMap (© colaboradores do OSM, ODbL 1.0) via tools/osm_tracks/yeongam.geojson, escalado para 5615 m",
   "provisorio": "base_lap_time_s, pit_lane_loss_s, overtaking_difficulty, rain_probability, desgaste e relevo são PROVISÓRIOS",
   "zonas": "pontos de freada ao fim das 3 maiores retas, calculados pela geometria",
-  "box": "entrada/saída do pit lane calculadas pela geometria; PROVISÓRIO",
+  "box": "lado, entrada e saída: pit lane real do OpenStreetMap (tools/osm_pit_lanes.py)",
   "temporada": "pista extra (temporada 2012); no Grande Prêmio fica disponível para qualquer temporada/categoria"
  },
  "points": [

@@ -14,9 +14,10 @@
  "laps": 56,
  "base_lap_time_s": 96.5,
  "pit_lane_loss_s": 20.0,
- "pit_entry_frac": 0.924,
+ "pit_entry_frac": 0.873,
  "pit_box_frac": 0.0,
- "pit_exit_frac": 0.046,
+ "pit_exit_frac": 0.056,
+ "pit_side": "left",
  "tyre_wear_factor": 1.12,
  "overtaking_difficulty": 0.4,
  "overtaking_zones": [
@@ -118,7 +119,7 @@
   "provisorio": "base_lap_time_s, pit_lane_loss_s, overtaking_difficulty, rain_probability e posição do box são PROVISÓRIOS",
   "zonas": "pontos de freada ao fim das 3 maiores retas, calculados pela geometria",
   "relevo": "elevation = [fração, metros] APROXIMADO, modelado à mão pelo perfil conhecido da pista; vazio = plana",
-  "box": "entrada/saída do pit lane calculadas pela geometria (fim da última curva / antes da primeira); PROVISÓRIO"
+  "box": "lado, entrada e saída: pit lane real do OpenStreetMap (tools/osm_pit_lanes.py)"
  },
  "points": [
   [

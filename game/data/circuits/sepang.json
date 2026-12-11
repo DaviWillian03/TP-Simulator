@@ -14,25 +14,26 @@
  "laps": 56,
  "base_lap_time_s": 98.0,
  "pit_lane_loss_s": 21.0,
- "pit_entry_frac": 0.892,
+ "pit_entry_frac": 0.931,
  "pit_box_frac": 0.0,
- "pit_exit_frac": 0.044,
+ "pit_exit_frac": 0.099,
+ "pit_side": "right",
  "tyre_wear_factor": 1.15,
  "overtaking_difficulty": 0.35,
  "overtaking_zones": [
   {
    "name": "Reta principal",
-   "braking_frac": 0.057,
+   "braking_frac": 0.111,
    "strength": 1.0
   },
   {
    "name": "Segunda reta",
-   "braking_frac": 0.87,
+   "braking_frac": 0.924,
    "strength": 0.8
   },
   {
    "name": "Terceira reta",
-   "braking_frac": 0.517,
+   "braking_frac": 0.571,
    "strength": 0.4
   }
  ],
@@ -97,10 +98,14 @@
   "tracado": "bacinger/f1-circuits my-1999.geojson (MIT), escalado para 5543 m",
   "provisorio": "base_lap_time_s, pit_lane_loss_s, overtaking_difficulty, rain_probability, desgaste e relevo são PROVISÓRIOS",
   "zonas": "pontos de freada ao fim das 3 maiores retas, calculados pela geometria",
-  "box": "entrada/saída do pit lane calculadas pela geometria; PROVISÓRIO",
+  "box": "lado, entrada e saída: pit lane real do OpenStreetMap (tools/osm_pit_lanes.py); largada no marcador start-finish do OSM",
   "temporada": "pista de 2012 que também entra em 2026 como GP da Malásia (na data do Bahrein cancelado, escolha do usuário em 2026-11-14)"
  },
  "points": [
+  [
+   154.1,
+   1.0
+  ],
   [
    -146.8,
    24.1

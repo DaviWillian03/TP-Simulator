@@ -1119,3 +1119,19 @@ Respostas do usuário:
   - Save antigo: cada cargo novo fica com o melhor dos que ele junta; os outros saem livres, sem multa, e as equipes da IA
     passam pela mesma limpeza. O nível de desenvolvimento da IA usa diretor + 2 × projeto (mesma escala de antes).
   - A F2/F3 da campanha (chefe de engenharia + engenheiros) não mudou.
+
+### Box de todas as pistas pelo pit lane real (2026-12-11)
+- Pedido do usuário: "conserte o lugar em que o box está localizado… inclusive o lado da pista". Diagnóstico: o campo
+  `pit_side` nunca tinha sido preenchido, então as 28 pistas tinham o box à **esquerda**; entrada/saída eram estimadas pela
+  geometria (fim da última curva / antes da primeira).
+- Fonte: pit lane desenhado no **OpenStreetMap** (ODbL), projetado sobre o traçado com a mesma conta do
+  `tools/geojson_to_track.py`; ferramenta `tools/osm_pit_lanes.py` (trechos escolhidos à mão para cada pista, documentados no
+  arquivo — fora ficam pit lanes de MotoGP, "National", "Support"). Resultado: 22 pistas com box à direita, 6 à esquerda
+  (Austin, Baku, Interlagos, Las Vegas, Montreal); entrada e saída reais (ex.: Barcelona e Lusail com entrada própria antes da
+  reta, Interlagos com a saída longa por dentro do S do Senna, Yas Marina com a saída pelo túnel).
+- **Largada no lugar real** pelo marcador `raceway=start-finish` do OSM onde o ponto 0 estava longe: **Mônaco** (estava a
+  ~900 m, perto do Cassino), **Silverstone** (estava na reta antiga "National"; agora na reta Hamilton, junto ao Wing) e
+  **Sepang** (300 m). As zonas de ultrapassagem acompanham o giro; relevo e trechos de cenário (túnel de Mônaco, teto do Wing)
+  já estavam nas frações da volta real e agora batem com o traçado.
+- Sem pit lane no OSM (Albert Park, Valência) ou sem traçado claro (Xangai): lado pela regra "pit lane do lado de dentro"
+  (acerta 22 de 26 com dado real; em Xangai confirmado pelo prédio dos boxes); entrada/saída mantidas (PROVISÓRIO).

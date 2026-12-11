@@ -175,6 +175,13 @@ func test_oleo_atrasa_quem_passa_por_cima() -> void:
 	var c := _chaos(sim, {"variant": "custom", "events": ["invasion"], "interval": 50})
 	_run_laps(sim, c, 2)
 	var leader: CarState = sim.standings()[0]
+	# mancha no meio da volta, longe do pit lane (quem está no box não passa por ela; em Interlagos o pit lane real vai de
+	# 0,898 até 0,23 da volta)
+	var n := 0
+	while absf(fposmod(leader.distance, sim.track.length_m) / sim.track.length_m - 0.5) > 0.05 and n < 200000:
+		sim.step()
+		c.update()
+		n += 1
 	c.hands[String(leader.team["id"])] = ["oil"]
 	c.use_card(String(leader.team["id"]), 0, leader)
 	var hits := [0]

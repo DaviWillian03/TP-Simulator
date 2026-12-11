@@ -17,6 +17,7 @@
  "pit_entry_frac": 0.97,
  "pit_box_frac": 0.0,
  "pit_exit_frac": 0.025,
+ "pit_side": "right",
  "tyre_wear_factor": 0.95,
  "overtaking_difficulty": 0.8,
  "overtaking_zones": [
@@ -89,7 +90,7 @@
   "tracado": "OpenStreetMap (© colaboradores do OSM, ODbL 1.0) via tools/osm_tracks/valencia.geojson, escalado para 5419 m",
   "provisorio": "base_lap_time_s, pit_lane_loss_s, overtaking_difficulty, rain_probability, desgaste e relevo são PROVISÓRIOS",
   "zonas": "pontos de freada ao fim das 3 maiores retas, calculados pela geometria",
-  "box": "entrada/saída do pit lane calculadas pela geometria; PROVISÓRIO",
+  "box": "lado, entrada e saída: lado pela regra 'pit lane do lado de dentro' (sem pit lane no OSM); entrada/saída estimadas (tools/osm_pit_lanes.py)",
   "temporada": "pista extra (temporada 2012); no Grande Prêmio fica disponível para qualquer temporada/categoria"
  },
  "points": [
