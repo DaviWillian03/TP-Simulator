@@ -56,8 +56,8 @@ func safety_car_out() -> bool:
 ## Segunda informação da etiqueta do piloto na pista (v46): na corrida, BOX, LÍDER ou a distância para o carro da
 ## frente ("+1,2"); na classificação, vazio (só posição e nome).
 func tag_line(car: CarState) -> String:
-	if _race == null:
-		return ""
+	if _race == null or _race.time_s <= 0.0:
+		return ""  # classificação ou grid antes das luzes: só posição e nome
 	if car.retired:
 		return "FORA"
 	if car.in_pit:

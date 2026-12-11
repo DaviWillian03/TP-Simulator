@@ -102,6 +102,7 @@ func _ready() -> void:
 		for c in get_children():
 			if c != _track_view and c is CanvasItem:
 				c.visible = false
+		_track_view._tags.visible = false
 	if Session.debug_open_data:
 		_drawer.open_tab(Session.debug_data_tab)
 		_drawer.move_to_front()
