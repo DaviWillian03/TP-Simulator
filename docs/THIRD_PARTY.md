@@ -48,6 +48,8 @@ símbolos, 02/11/2026) para uso no **próprio celular**. As imagens ficam em `ga
   atribuição acima e em cada arquivo é obrigatória). Escalados ao comprimento oficial em `game/data/circuits/{valencia,yeongam,buddh}.json`.
 - **flag-icons** 7.2.3 (MIT): bandeiras da Malásia (`my.svg`) e do Bahrein (`bh.svg`) adicionadas em 2026-11-12 (pacote npm).
 
+- **OpenStreetMap — pit lanes e linhas de largada** (© colaboradores do OpenStreetMap, **ODbL 1.0**): lado, entrada e saída do
+  box e marcador `raceway=start-finish` de cada pista, lidos por `tools/osm_pit_lanes.py` (só os números derivados vão para os JSON).
 - **OpenStreetMap — uso do solo em volta das pistas** (© colaboradores do OpenStreetMap, **ODbL 1.0**): florestas, campos,
   áreas urbanas, estacionamentos, água, ruas e plantas/alturas de prédios, baixados pela API do OSM (2026-11-13) por
   `tools/make_landuse.py` e convertidos em `game/assets/ground/<id>.jpg`, `<id>_mask.png` e `game/data/scenery/<id>.json`
