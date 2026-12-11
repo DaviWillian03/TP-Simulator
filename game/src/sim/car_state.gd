@@ -80,6 +80,11 @@ var pit_defer_laps := -1  ## volta (voltas completas) em que o pedido de box vol
 # ordens de equipe e rádio
 var team_order := TeamOrder.FREE
 var let_by_cooldown_lap := -1  ## não defender: só abre de novo depois desta volta (evita troca sem fim)
+# ultrapassagem em andamento (RaceSim._start_pass): o atacante passa pelo lado em ~2,5 s, sem teletransporte
+var pass_idx := -1  ## índice do carro que está passando agora; -1 = nenhum
+var pass_elapsed := 0.0  ## segundos desde o início da ultrapassagem
+var pass_zone := ""  ## zona onde começou ("" = abertura de ordem de equipe: não conta nem avisa)
+var pass_slow_s := 0.0  ## tempo que o carro passado ainda perde (tira o pé um pouco durante a manobra)
 var defend_hard := false  ## resposta "defender forte" no rádio: mais difícil passar, mais risco
 var confidence := 0  ## +1 confiante / -1 irritado (efeito no ritmo por algumas voltas)
 var confidence_until_lap := 0
@@ -92,7 +97,7 @@ var damage_rear := 0.0  ## asa traseira
 var damage_floor := 0.0  ## assoalho
 var damage_susp := 0.0  ## suspensão
 var damage_pu := 0.0  ## motor/câmbio (dano de batida; as quebras parciais entram em `power_loss_s`)
-var punctured := false  ## pneu estourado: volta lenta até o box (troca obrigatória)
+var punctured := false  ## pneu estourado: volta lenta até o box (troca obrigatória); anda fora do traçado e não segura ninguém
 var power_loss_s := 0.0  ## quebra parcial: segundos por volta perdidos até o fim da corrida
 var repair_wing := false  ## trocar a asa na próxima parada
 var penalty_pending_s := 0.0  ## punição de tempo ainda não cumprida

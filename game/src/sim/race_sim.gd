@@ -40,6 +40,11 @@ const START_CONTACT_K := 5.0  ## toque nos cruzamentos da largada: 5x a chance d
 const GRID_LATERAL_M := 4.2  ## quanto cada fila se afasta do eixo da pista (pole à esquerda, 2º à direita)
 const MIN_GAP_M := 9.0  ## sem ultrapassar, um carro não chega mais perto que isso do da frente
 const ATTACK_WINDOW_S := 1.0  ## a menos de 1 s do carro da frente: pode tentar ultrapassar
+const PASS_TARGET_S := 2.5  ## a ultrapassagem dura ~2,5 s: o atacante sai do vácuo e passa ao lado
+const PASS_LEAD_M := 6.0  ## termina alguns metros à frente do passado
+const PASS_MIN_REL := 0.12  ## o atacante anda pelo menos 12% mais rápido que o passado durante a manobra
+const PASS_MAX_S := 6.0  ## se não completar nesse tempo (tráfego, box), desiste
+const PASS_SLOW_K := 0.1  ## o passado anda 10% mais devagar enquanto perde o tempo da manobra
 const DRS_BONUS_S := 0.45  ## F2/F3: asa móvel aberta na zona (a menos de 1 s) vale essa vantagem na tentativa
 const DRS_FROM_LAP := 2  ## DRS só a partir da 3ª volta
 const DIRTY_AIR_S := 0.25  ## perda máxima por volta andando colado (ar turbulento)
@@ -590,15 +595,21 @@ func step() -> void:
 
 	for i in order.size():
 		var car: CarState = order[i]
+		_pass_speed(car)
 		var prev := car.distance
 		var target := prev + car.speed * DT
 		if car.lane() == 0 and not _start_active:
 			var ahead := _same_lane_ahead(order, i)
+			var gap := MIN_GAP_M
+			if ahead != null and ahead.index == car.pass_idx:  # passando: o carro passado não segura, o próximo sim
+				ahead = _same_lane_ahead(order, order.find(ahead))
+				gap = MIN_GAP_M * 0.5
 			if ahead != null:
-				target = minf(target, ahead.distance - MIN_GAP_M)
+				target = minf(target, ahead.distance - gap)
 		target = maxf(target, prev)  # nunca anda para trás
 		car.distance = target
 		_after_move(car, prev, target)
+	_update_passes()
 	if _start_active:
 		_emit_start_passes(order)
 
@@ -687,6 +698,8 @@ func _resolve_overtakes(order: Array[CarState]) -> void:
 			continue
 		if att.team["id"] == def.team["id"] and att.team_order == CarState.TeamOrder.NO_ATTACK:
 			continue  # "não atacar o companheiro"
+		if att.pass_idx >= 0:
+			continue  # já está passando alguém
 		var gap_m := def.distance - att.distance
 		if gap_m > att.speed * ATTACK_WINDOW_S:
 			continue
@@ -696,9 +709,7 @@ func _resolve_overtakes(order: Array[CarState]) -> void:
 				if control.check_contact(att, def):
 					break
 				if _try_overtake(att, def, zone):
-					_swap(att, def, 0.25)
-					overtakes_count += 1
-					overtake.emit(att, def, zone["name"])
+					_start_pass(att, def, 0.25, String(zone["name"]))  # o sinal sai quando ele de fato passar
 				break
 
 
@@ -796,11 +807,45 @@ func _try_overtake(att: CarState, def: CarState, zone: Dictionary) -> bool:
 	return rng.randf() < clampf(p, 0.0, OVERTAKE_MAX_CHANCE)
 
 
-## Troca de posição: quem estava atrás passa à frente; quem foi passado perde `loss_s`.
-func _swap(behind: CarState, ahead: CarState, loss_s: float) -> void:
-	var ahead_d := ahead.distance
-	ahead.distance = behind.distance - ahead.speed * loss_s
-	behind.distance = ahead_d
+## Começa uma ultrapassagem: quem está atrás (`behind`) acelera pelo lado até ficar à frente de `ahead`, em
+## ~PASS_TARGET_S; quem é passado perde `loss_s` tirando o pé. Antes os dois trocavam de distância de uma vez
+## (teletransporte): o passado caía até 1 s para trás e às vezes perdia mais posições do que devia.
+func _start_pass(behind: CarState, ahead: CarState, loss_s: float, zone: String) -> void:
+	behind.pass_idx = ahead.index
+	behind.pass_elapsed = 0.0
+	behind.pass_zone = zone
+	ahead.pass_slow_s = maxf(ahead.pass_slow_s, loss_s)
+
+
+## Velocidade durante a manobra (chamado no movimento, depois da velocidade normal de cada carro).
+func _pass_speed(car: CarState) -> void:
+	if car.pass_slow_s > 0.0:
+		car.speed *= 1.0 - PASS_SLOW_K
+		car.pass_slow_s = maxf(0.0, car.pass_slow_s - DT * PASS_SLOW_K)
+	if car.pass_idx < 0:
+		return
+	var def: CarState = cars[car.pass_idx]
+	var need := def.distance + PASS_LEAD_M - car.distance
+	var rel := maxf(def.speed * PASS_MIN_REL, need / maxf(PASS_TARGET_S - car.pass_elapsed, 0.5))
+	car.speed = maxf(car.speed, def.speed + rel)
+
+
+## Fim das ultrapassagens: passou de fato (avisa e conta) ou desistiu (bandeira, box, tempo esgotado).
+func _update_passes() -> void:
+	for car in cars:
+		if car.pass_idx < 0:
+			continue
+		var def: CarState = cars[car.pass_idx]
+		car.pass_elapsed += DT
+		if car.distance > def.distance and car.lane() == 0:
+			var zone := car.pass_zone
+			car.pass_idx = -1
+			if zone != "":
+				overtakes_count += 1
+				overtake.emit(car, def, zone)
+		elif car.pass_elapsed > PASS_MAX_S or car.lane() != 0 or def.lane() != 0 or def.retired or def.finished \
+				or car.finished or car.retired or control.flag != RaceControl.Flag.GREEN:
+			car.pass_idx = -1
 
 
 ## "Não defender do companheiro": quando o companheiro encosta atrás, o carro abre a posição (vale até mudar a ordem;
@@ -816,7 +861,7 @@ func _apply_let_by(order: Array[CarState]) -> void:
 		var gap := (car.distance - mate.distance) / maxf(mate.speed, 1.0)
 		var j := order.find(mate)
 		if j == i + 1 and gap > 0.0 and gap < LET_BY_WINDOW_S:
-			_swap(mate, car, 0.4)
+			_start_pass(mate, car, 0.4, "")
 			car.let_by_cooldown_lap = car.laps_done + 1
 			team_order_result.emit(car, true, "%s abre para %s." % [car.code(), mate.code()])
 
@@ -1084,8 +1129,8 @@ func _same_lane_ahead(order: Array[CarState], i: int) -> CarState:
 		return null  # fora do traçado não disputa nada
 	for j in range(i - 1, -1, -1):
 		var other := order[j]
-		if other.lane() == lane:
-			return other
+		if other.lane() == lane and (lane != 0 or not other.punctured or car.punctured):
+			return other  # pneu estourado anda fora do traçado: quem vem atrás passa direto, sem disputa
 	return null
 
 

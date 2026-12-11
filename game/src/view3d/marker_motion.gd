@@ -1,13 +1,17 @@
 class_name MarkerMotion
 extends RefCounted
 ## Animações dos marcadores na pista 3D (só apresentação; a simulação não muda):
-## - ULTRAPASSAGEM: a simulação troca os carros de lugar de uma vez; aqui o de trás desliza por dentro do
-##   outro (desvio lateral em arco) e os dois "correm" até a nova posição em ~1,2 s, como no Motorsport Manager.
+## - ULTRAPASSAGEM: a simulação faz o atacante acelerar até passar (RaceSim._start_pass, ~2,5 s); aqui ele abre
+##   para o lado enquanto passa e volta ao traçado depois, e o passado segue no seu lugar.
+## - PNEU ESTOURADO: o carro anda encostado num lado da pista, fora do traçado (os outros passam direto).
+## - LARGADA: as trocas da primeira reta (só distância) balançam o carro para o lado.
 ## - RODADA / ESCAPADA: o carro sai da pista, fica parado fora (enquanto perde tempo na simulação) e volta.
 ## - BATIDA / QUEBRA: o carro desliza para fora da pista e fica parado ali, apagado, por alguns segundos.
 
-const PASS_TIME := 1.2  ## segundos (reais) da animação da ultrapassagem
+const PASS_TIME := 1.2  ## segundos (reais) da animação das trocas da largada
 const PASS_SIDE_M := 6.0  ## quanto o carro que ataca vai para o lado
+const PUNCTURE_SIDE_M := 5.0  ## o carro com pneu estourado anda encostado deste tanto para o lado
+const LANE_RATE := 5.0  ## rapidez com que o carro muda de lado (por segundo)
 const WRECK_TIME := 14.0  ## quanto tempo (real) o carro batido/quebrado fica visível parado fora da pista
 
 var _dist_off: Dictionary = {}  ## CarState -> metros de atraso/adiantamento a recuperar (some aos poucos)
@@ -16,9 +20,12 @@ var _stall_max: Dictionary = {}  ## CarState -> maior perda de tempo registrada 
 var _stall_out: Dictionary = {}  ## CarState -> quanto sai da pista (m) nesta rodada
 var _wreck: Dictionary = {}  ## CarState -> [distância onde parou, tempo decorrido, quanto sai (m)]
 var _rng := RandomNumberGenerator.new()
+var _side: Dictionary = {}  ## CarState -> lado da manobra atual (+1/-1)
+var _lane_off: Dictionary = {}  ## CarState -> desvio lateral suavizado (ultrapassagem/pneu estourado)
+var _delta := 0.0
 
 
-## Chamado no sinal de ultrapassagem (os carros já trocaram de lugar na simulação).
+## Chamado nas trocas da largada (os carros já trocaram de lugar na simulação).
 func on_overtake(att: CarState, def: CarState) -> void:
 	var gap := att.distance - def.distance  # depois da troca: quanto o atacante "pulou" à frente
 	if gap <= 0.0 or gap > 300.0:
@@ -57,6 +64,7 @@ func wreck_alpha(car: CarState) -> float:
 
 
 func step(delta: float) -> void:
+	_delta = delta
 	for car: CarState in _dist_off.keys():
 		var v: float = _dist_off[car] * pow(0.08, delta / PASS_TIME)  # recupera ~92% em PASS_TIME
 		if absf(v) < 0.3:
@@ -78,7 +86,7 @@ func distance_offset(car: CarState) -> float:
 
 ## Deslocamento lateral (m, + = direita da pista) neste quadro.
 func lateral(car: CarState) -> float:
-	var out := 0.0
+	var out := _lane_shift(car)
 	if _pass.has(car):
 		var p: Array = _pass[car]
 		out += float(p[1]) * PASS_SIDE_M * sin(PI * float(p[0]) / float(p[2]))
@@ -107,3 +115,23 @@ func wreck_lateral(car: CarState) -> float:
 ## O carro está fora da pista agora (rodada/escapada): o marcador mostra um aviso.
 func is_off_track(car: CarState) -> bool:
 	return car.stall_s > 0.0 and _stall_out.has(car)
+
+
+## Desvio de faixa: quem está ultrapassando abre para um lado; o pneu estourado anda encostado.
+func _lane_shift(car: CarState) -> float:
+	var target := 0.0
+	if car.punctured and not car.in_pit:
+		target = PUNCTURE_SIDE_M
+	elif car.pass_idx >= 0:
+		if not _side.has(car):
+			_side[car] = 1.0 if _rng.randf() < 0.5 else -1.0
+		target = float(_side[car]) * PASS_SIDE_M
+	else:
+		_side.erase(car)
+	var v := float(_lane_off.get(car, 0.0))
+	v += (target - v) * (1.0 - exp(-_delta * LANE_RATE))
+	if absf(v) < 0.05 and target == 0.0:
+		_lane_off.erase(car)
+		return 0.0
+	_lane_off[car] = v
+	return v

@@ -4,8 +4,9 @@ extends GutTest
 const DRY := {"weather": "dry", "incident_rate": 0.0, "seed": 7, "duration_pct": 0.3, "radio": false}
 
 
-func _race(tech: Dictionary, circuit: String = "interlagos") -> RaceSim:
+func _race(tech: Dictionary, circuit: String = "interlagos", seed: int = 7) -> RaceSim:
 	var o := DRY.duplicate()
+	o["seed"] = seed
 	o["tech"] = tech
 	return RaceSim.new(TrackModel.new(GameData.circuit(circuit)), TyreModel.new(GameData.tyres()), GameData.teams(), GameData.drivers(), o)
 
@@ -33,18 +34,19 @@ func test_heavy_chassis_wears_tyres_more() -> void:
 
 
 func test_refuelling_forces_extra_stops() -> void:
-	var a := _race({})
-	var b := _race({"refuel": true})
-	a.run_to_end()
-	b.run_to_end()
 	var stops_a := 0
 	var stops_b := 0
-	for c in a.cars:
-		stops_a += c.pit_stops
-	for c in b.cars:
-		if not c.retired:
-			assert_gte(c.pit_stops, 2, "%s: com reabastecimento são ao menos 2 paradas" % c.code())
-		stops_b += c.pit_stops
+	for seed in [7, 8, 9]:  # soma de 3 corridas: numa só, a diferença some no ruído da estratégia
+		var a := _race({}, "interlagos", seed)
+		var b := _race({"refuel": true}, "interlagos", seed)
+		a.run_to_end()
+		b.run_to_end()
+		for c in a.cars:
+			stops_a += c.pit_stops
+		for c in b.cars:
+			if not c.retired:
+				assert_gte(c.pit_stops, 2, "%s: com reabastecimento são ao menos 2 paradas" % c.code())
+			stops_b += c.pit_stops
 	assert_gt(stops_b, stops_a)
 
 

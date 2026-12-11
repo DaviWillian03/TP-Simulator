@@ -68,7 +68,6 @@ func setup(source: Variant) -> void:
 	else:
 		sim = source
 	if source is RaceSim:  # animações de ultrapassagem, rodada e batida
-		(source as RaceSim).overtake.connect(func(att: CarState, def: CarState, _z: String) -> void: _motion.on_overtake(att, def))
 		(source as RaceSim).start_pass.connect(func(att: CarState, def: CarState) -> void: _motion.on_overtake(att, def))
 		(source as RaceSim).incident.connect(func(car: CarState, kind: String, _t: String) -> void:
 			_motion.on_incident(car, kind, Track3D.WIDTH, (source as RaceSim).render_distance(car)))
