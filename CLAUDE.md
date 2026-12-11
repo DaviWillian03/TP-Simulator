@@ -83,7 +83,7 @@ godot --headless -s tools/race_report.gd -- --pct=1.0 --seeds=1,2,3    # balance
 DISPLAY=:99 godot --resolution 1280x720 -- --race --team=williams --advance=420 --screenshot=/caminho/x.png --frames=60
 ```
 Opções de desenvolvimento (depois de `--`): `--rain-at=<s> --rain=<0..1>`, `--weather=dry`,
-`--incidents=<mult>`, `--sc` (aciona safety car), `--data` (abre o menu DADOS), `--seed`, `--pct`,
+`--incidents=<mult>`, `--sc` (aciona safety car), `--data[=0|1|2]` (abre o menu DADOS na aba Classificação/Pit wall/Gráficos; peças desenhadas em `RaceDataViews`), `--seed`, `--pct`,
 `--pause` (começa pausado: grid parado), `--circuit=<id>`, câmera 3D `--cam=<n> --yaw --pitch --dist`
 (a câmera vai direto ao alvo nas capturas). Grande Prêmio: `--gp` (configuração), `--weekend`
 (painel) e `--play` (sessão atual ao vivo; num treino, simula e abre a folha de resultado), com `--skip=<n>` para simular as n primeiras sessões

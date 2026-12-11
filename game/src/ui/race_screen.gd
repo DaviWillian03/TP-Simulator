@@ -104,6 +104,7 @@ func _ready() -> void:
 				c.visible = false
 	if Session.debug_open_data:
 		_drawer.open_tab(Session.debug_data_tab)
+		_drawer.move_to_front()
 	_connect_sim_signals()
 	_refresh_ui()
 	if Session.debug_pit or Session.debug_tap:
@@ -227,12 +228,12 @@ func _build_ui() -> void:
 		sim.radio.answer(id, option)
 		_refresh_ui())
 
-	# DADOS: painel sobre a área livre (não cobre os seus pilotos nem a torre)
+	# DADOS (v45): folha sobre a pista toda, abaixo da barra do topo (cobre cartões e torre enquanto aberta)
 	_drawer = DataDrawer.new()
 	_layer.add_child(_drawer)
 	_drawer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_drawer.offset_left = LEFT_W
-	_drawer.offset_right = -(TOWER_W + 24.0)
+	_drawer.offset_left = 12
+	_drawer.offset_right = -12
 	_drawer.offset_top = SIDE_TOP
 	_drawer.offset_bottom = -12
 	_drawer.visible = false
@@ -322,6 +323,7 @@ func _build_top_bar() -> void:
 	var data := ScreenKit.glass_pill_button("Dados", 84)
 	data.pressed.connect(func() -> void:
 		_drawer.visible = not _drawer.visible
+		_drawer.move_to_front()
 		_drawer.refresh())
 	bar.add_child(data)
 
@@ -1226,7 +1228,10 @@ func _show_podium() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:  # botão "voltar" do Android
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:  # botão "voltar" do Android (e Esc no PC)
+		if _drawer != null and _drawer.visible:  # com o DADOS aberto, voltar só fecha a folha
+			_drawer.visible = false
+			return
 		Session.go_to_title()
 
 

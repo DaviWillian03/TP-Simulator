@@ -44,6 +44,8 @@ const PASS_TARGET_S := 2.5  ## a ultrapassagem dura ~2,5 s: o atacante sai do v�
 const PASS_LEAD_M := 6.0  ## termina alguns metros à frente do passado
 const PASS_MIN_REL := 0.12  ## o atacante anda pelo menos 12% mais rápido que o passado durante a manobra
 const PASS_MAX_S := 6.0  ## se não completar nesse tempo (tráfego, box), desiste
+const PASS_MAX_REL := 0.5  ## nunca mais que 50% mais rápido que o passado (a manobra não vira teletransporte)
+const PASS_FAR_M := 150.0  ## o passado ficou longe (ex.: grid embaralhado na Corrida Caótica): desiste
 const PASS_SLOW_K := 0.1  ## o passado anda 10% mais devagar enquanto perde o tempo da manobra
 const DRS_BONUS_S := 0.45  ## F2/F3: asa móvel aberta na zona (a menos de 1 s) vale essa vantagem na tentativa
 const DRS_FROM_LAP := 2  ## DRS só a partir da 3ª volta
@@ -826,7 +828,7 @@ func _pass_speed(car: CarState) -> void:
 		return
 	var def: CarState = cars[car.pass_idx]
 	var need := def.distance + PASS_LEAD_M - car.distance
-	var rel := maxf(def.speed * PASS_MIN_REL, need / maxf(PASS_TARGET_S - car.pass_elapsed, 0.5))
+	var rel := clampf(need / maxf(PASS_TARGET_S - car.pass_elapsed, 0.5), def.speed * PASS_MIN_REL, def.speed * PASS_MAX_REL)
 	car.speed = maxf(car.speed, def.speed + rel)
 
 
@@ -842,8 +844,10 @@ func _update_passes() -> void:
 			car.pass_idx = -1
 			if zone != "":
 				overtakes_count += 1
+				car.passes_made += 1
+				def.passes_lost += 1
 				overtake.emit(car, def, zone)
-		elif car.pass_elapsed > PASS_MAX_S or car.lane() != 0 or def.lane() != 0 or def.retired or def.finished \
+		elif car.pass_elapsed > PASS_MAX_S or def.distance - car.distance > PASS_FAR_M or car.lane() != 0 or def.lane() != 0 or def.retired or def.finished \
 				or car.finished or car.retired or control.flag != RaceControl.Flag.GREEN:
 			car.pass_idx = -1
 
@@ -1031,6 +1035,8 @@ func _complete_lap(car: CarState, lap_number: int, cross_time: float) -> void:
 	car.last_lap_time = cross_time - car.lap_start_time
 	car.lap_start_time = cross_time
 	car.lap_times.append(car.last_lap_time)
+	car.lap_positions.append(standings().find(car) + 1)
+	car.lap_gaps.append(gap_to_leader_s(car))
 	car.tyre_laps += 1
 	car.lap_noise = rng.randfn(0.0, LAP_NOISE_SIGMA)
 	if lap_number > _leader_laps:

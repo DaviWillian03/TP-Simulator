@@ -1135,3 +1135,23 @@ Respostas do usuário:
   já estavam nas frações da volta real e agora batem com o traçado.
 - Sem pit lane no OSM (Albert Park, Valência) ou sem traçado claro (Xangai): lado pela regra "pit lane do lado de dentro"
   (acerta 22 de 26 com dado real; em Xangai confirmado pelo prédio dos boxes); entrada/saída mantidas (PROVISÓRIO).
+
+### Corrida: ultrapassagem gradual, pneu estourado e novo menu DADOS (2026-12-11)
+- Pedido do usuário: (1) carros presos atrás de quem estourou o pneu; (2) "um piloto meio que troca de lugar com o outro" e o
+  passado às vezes perdia mais posições; (3) tela de dados "mais bonita, intuitiva e com mais informações".
+- **Pneu estourado:** o carro anda fora do traçado (`RaceSim._same_lane_ahead` o ignora para quem vem atrás): ninguém fica
+  preso nem precisa disputar a posição; na pista 3D ele anda encostado num lado.
+- **Ultrapassagem:** acabou a troca instantânea de distâncias. Quando a tentativa dá certo, o atacante acelera pelo lado até
+  ficar à frente (~2,5 s, `RaceSim._start_pass`); o passado perde só o tempo da manobra (0,25 s; 0,4 s ao abrir para o
+  companheiro) e fica logo atrás, perdendo **uma** posição. O aviso `overtake` sai quando a passagem termina de fato.
+  Número de ultrapassagens por corrida ficou na mesma faixa.
+- **Menu DADOS (mockup v45 aprovado: as 3 abas):** a folha ocupa a tela toda abaixo da barra do topo.
+  - **Classificação:** números da prova (volta mais rápida, ultrapassagens, paradas, safety car, abandonos) e tabela completa
+    (ganho desde o grid, intervalo, diferença para o líder, última volta roxa/verde, melhor, pneu com desgaste, estratégia
+    em barras, paradas, estado); filtro Todos / Perto de mim (3 à frente e 3 atrás) / Meus.
+  - **Pit wall:** torre tocável + ficha do piloto (posição e ganho, rival à frente e atrás com a tendência por volta, ritmo
+    volta a volta, pneus da corrida com o plano do engenheiro tracejado, melhor volta, ultrapassagens feitas/sofridas,
+    paradas, punições, dano). Tocar num piloto da tabela abre a ficha dele.
+  - **Gráficos:** estratégias de todos e linhas volta a volta (posições / distância para o líder / ritmo) do top 8 + os seus.
+  - A simulação guarda por volta a posição e a distância para o líder (`CarState.lap_positions`, `lap_gaps`) e conta
+    ultrapassagens feitas/sofridas. Esc/voltar com a folha aberta só fecha a folha.

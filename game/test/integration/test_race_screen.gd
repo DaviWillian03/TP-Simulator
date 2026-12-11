@@ -286,17 +286,47 @@ func test_cartao_do_radio_responde_e_chama_para_o_box() -> void:
 
 
 func test_menu_dados_abre_e_atualiza_as_tres_abas() -> void:
-	for i in 600:
+	for i in 1200:
 		screen.sim.step()
-	screen._drawer.visible = true
+	var d: DataDrawer = screen._drawer
+	d.visible = true
 	for tab in 3:
-		screen._drawer._select(tab)
-		screen._drawer.refresh()
-	screen._drawer._select(0)
-	screen._drawer.refresh()
-	var cells: Array = screen._drawer._table._rows[0]["cells"]
-	assert_eq((cells[0].get_child(0) as Label).text, "1", "posição no quadrado da equipe")
-	assert_ne((cells[1] as Label).text, "", "nome do piloto")
+		d._select(tab)
+		d.refresh()
+	d._select(0)
+	d.refresh()
+	var table: RaceDataViews.Table = d._refs["table"]
+	assert_eq(table.rows.size(), screen.sim.cars.size(), "classificação com todos os carros")
+	assert_eq(table.rows[0], screen.sim.leader())
+	assert_ne((d._refs["passes"] as Label).text, "—", "números da prova no topo")
+	# tocar num piloto abre a ficha dele no pit wall
+	var rival: CarState = screen.sim.standings()[3]
+	table.picked.emit(rival)
+	assert_eq(d._tab, 1, "foi para o pit wall")
+	assert_eq(d._selected, rival)
+	assert_string_contains((d._refs["who"] as Label).text, RaceDataViews.surname(rival))
+	assert_eq((d._refs["pos"] as Label).text, "P4")
+	# filtro "meus": só os carros do jogador
+	d._select(0)
+	(d._refs["table"] as RaceDataViews.Table).filter = "mine"
+	d.refresh()
+	for car: CarState in (d._refs["table"] as RaceDataViews.Table).rows:
+		assert_true(car.is_player)
+
+
+func test_historico_volta_a_volta_para_os_graficos() -> void:
+	for i in 1500:
+		screen.sim.step()
+	var lead: CarState = screen.sim.leader()
+	assert_gt(lead.lap_positions.size(), 0)
+	assert_eq(lead.lap_positions.size(), lead.lap_times.size(), "uma posição por volta")
+	assert_eq(lead.lap_gaps.size(), lead.lap_times.size(), "uma distância por volta")
+
+
+func test_voltar_com_dados_aberto_so_fecha_a_folha() -> void:
+	screen._drawer.visible = true
+	screen._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_false(screen._drawer.visible)
 
 
 func test_selo_de_bandeira_mostra_safety_car() -> void:

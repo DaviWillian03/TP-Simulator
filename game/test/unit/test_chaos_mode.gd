@@ -124,7 +124,10 @@ func test_grid_embaralhado_mantem_as_voltas_certas() -> void:
 	var order_after: Array = sim.standings().map(func(x: CarState) -> int: return x.index)
 	assert_ne(order_after, order_before, "a ordem mudou")
 	for car: CarState in sim.cars:
-		assert_lte(absi(car.laps_done - int(laps_before[car.index])), 1, "ninguém pulou voltas")
+		# a volta contada bate com a distância (quem estava a metros da linha pode fechar 2 voltas no período)
+		if not car.in_pit and not car.retired:
+			assert_lte(absi(car.laps_done - floori(car.distance / sim.track.length_m)), 1, "ninguém pulou voltas")
+		assert_lte(absi(car.laps_done - int(laps_before[car.index])), 2, "no máximo as voltas do período")
 
 
 func test_volta_bonus_da_tempo_ao_lider() -> void:
@@ -184,11 +187,12 @@ func test_oleo_atrasa_quem_passa_por_cima() -> void:
 		n += 1
 	c.hands[String(leader.team["id"])] = ["oil"]
 	c.use_card(String(leader.team["id"]), 0, leader)
-	var hits := [0]
-	var behind: CarState = sim.standings()[1]
-	var d0 := behind.distance
+	# o carro logo atrás de quem largou a mancha (a IA também larga as dela: procura a nossa pelo dono)
+	var order := sim.standings()
+	var behind: CarState = order[order.find(leader) + 1]
 	_run_laps(sim, c, 1)
-	assert_true((c.oil[0].get("hit", {}) as Dictionary).has(behind.index) if not c.oil.is_empty() else true, "o de trás passou pela mancha")
+	var mine: Array = c.oil.filter(func(o: Dictionary) -> bool: return int(o["owner"]) == leader.index)
+	assert_true(mine.is_empty() or (mine[0].get("hit", {}) as Dictionary).has(behind.index), "o de trás passou pela mancha")
 
 
 func test_ia_usa_cartas_durante_a_corrida() -> void:

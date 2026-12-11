@@ -40,7 +40,16 @@ func _list() -> Array:
 		b.custom_minimum_size = Vector2(280, 50)
 		v.add_child(b)
 		buttons.append(b)
-	add_child_autofree(sc)
+	# camada própria por cima de tudo e o ponteiro sobre a lista: um controle "sob o mouse" deixado por outro teste da
+	# suíte não pode fingir que há uma janela por cima (DragScroll._pointer_inside)
+	var layer := CanvasLayer.new()
+	layer.layer = 128
+	layer.add_child(sc)
+	add_child_autofree(layer)
+	var hover := InputEventMouseMotion.new()
+	hover.position = Vector2(100, 150)
+	hover.global_position = hover.position
+	sc.get_viewport().push_input(hover)
 	return [sc, buttons]
 
 
