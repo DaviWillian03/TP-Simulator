@@ -13,7 +13,7 @@ func setup(camp: Campaign, id: String) -> void:
 	var p := pe.person(id, camp)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.025, 0.03, 0.72)
+	dim.color = Color(UiStyle.G_GLASS, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var center := CenterContainer.new()
@@ -21,7 +21,7 @@ func setup(camp: Campaign, id: String) -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var panel := PanelContainer.new()
-	var st := UiStyle.g_box(Color("#17191e"), 26, 30, 24)
+	var st := UiStyle.g_box(UiStyle.G_CARD_2, 26, 30, 24)
 	st.shadow_color = Color(0, 0, 0, 0.55)
 	st.shadow_size = 24
 	panel.add_theme_stylebox_override("panel", st)

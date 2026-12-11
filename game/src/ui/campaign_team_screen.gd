@@ -85,7 +85,7 @@ func _driver_card(id: String, color: Color, r: Rect2, rows: Array) -> Control:
 	b.size = r.size
 	for st: String in ["normal", "hover", "pressed", "hover_pressed"]:
 		var box := UiStyle.g_box(Color(color, 0.22) if st == "normal" else Color(color, 0.3), 22, 0, 0)
-		box.bg_color = Color("#171a21").lerp(color, 0.28 if st == "normal" else 0.36)
+		box.bg_color = UiStyle.G_CARD_2.lerp(color, 0.28 if st == "normal" else 0.36)
 		b.add_theme_stylebox_override(st, box)
 	b.pressed.connect(Session.open_campaign_staff)
 	ScreenKit.press_feedback(b)
@@ -140,7 +140,7 @@ func _driver_card(id: String, color: Color, r: Rect2, rows: Array) -> Control:
 
 func _legend(icon_name: String, col: Color, text: String) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiStyle.g_box(Color(0.06, 0.07, 0.09, 0.8), 15, 12, 4))
+	p.add_theme_stylebox_override("panel", UiStyle.g_box(Color(UiStyle.G_GLASS, 0.8), 15, 12, 4))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
 	h.add_child(ScreenKit.icon(icon_name, 16, col))

@@ -603,7 +603,7 @@ func _update_out_summary() -> void:
 ## diferença numa pílula verde (mais rápido) ou vermelha (mais lento).
 func _delta_box() -> Dictionary:
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", UiStyle.g_box(Color(0.02, 0.025, 0.035, 0.72), 12, 0, 0))
+	box.add_theme_stylebox_override("panel", UiStyle.g_box(Color(UiStyle.G_GLASS, 0.72), 12, 0, 0))
 	box.visible = false
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)

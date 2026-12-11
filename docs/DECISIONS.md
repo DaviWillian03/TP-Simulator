@@ -1180,3 +1180,15 @@ Respostas do usuário:
   uma haste até o disco.
 - **Carro 3D mais detalhado:** pneus torneados (banda reta, ombros arredondados, flanco abaulado, normais suaves) e aro
   metálico escuro no lugar do cilindro reto.
+
+### Cor do menu: azul-noite no lugar do preto (v47, 2026-12-11)
+- Pedido: "estou achando esse preto muito morto"; mockup v47 com 4 fundos (azul-noite, verde-box, ardósia, vinho) na tela
+  de Início. **Escolha: A · Azul-noite.**
+- `UiStyle`: `G_BG` #0c182b, novos `G_CARD` #0f1d33 (cartão sólido) e `G_CARD_2` #172a47 (cartão claro/folha); parede e
+  chão da garagem, vidro (`G_GLASS`), barras da campanha (`G_FRAME`) e fundo das estratégias em azul. Os cinzas/pretos
+  soltos das telas viraram essas constantes. Cores das equipes e das seções não mudam.
+
+### Cenas animadas (pedido de 2026-12-11, olhando o vídeo do Motorsport Manager)
+- O usuário escolheu 3 de 4: **abertura da sessão** (pista 3D como ilha flutuante + título), **carregamento com o carro
+  3D** no estúdio e **carro entrando nos menus** (escolha de equipe e vitrine). Ficou de fora o pódio animado.
+  Próximo passo: mockup v48 antes do Godot.

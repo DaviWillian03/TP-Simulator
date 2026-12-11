@@ -50,9 +50,9 @@ func _draw() -> void:
 		if r.end.y < a.y - LIFT - 1.0:
 			draw_line(Vector2(a.x, r.end.y), Vector2(a.x, a.y - 12.0), Color(1, 1, 1, 0.5), 1.5, true)
 		var tip := PackedVector2Array([Vector2(a.x - 6, r.end.y - 1), Vector2(a.x + 6, r.end.y - 1), Vector2(a.x, r.end.y + 6)])
-		draw_colored_polygon(tip, Color(0.04, 0.05, 0.07, 0.92))
+		draw_colored_polygon(tip, Color(UiStyle.G_GLASS, 0.92))
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color(0.04, 0.05, 0.07, 0.92)
+		box.bg_color = Color(UiStyle.G_GLASS, 0.92)
 		box.set_corner_radius_all(9)
 		box.set_border_width_all(1)
 		box.border_color = Color(1, 1, 1, 0.16)

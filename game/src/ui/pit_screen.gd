@@ -174,7 +174,7 @@ func _build() -> void:
 	_mini.custom_minimum_size = Vector2(360, 210)
 	_col_left.add_child(_mini)
 	var chip := PanelContainer.new()
-	chip.add_theme_stylebox_override("panel", UiStyle.g_box(Color(0.05, 0.06, 0.08, 0.88), 12, 10, 5))
+	chip.add_theme_stylebox_override("panel", UiStyle.g_box(Color(UiStyle.G_GLASS, 0.88), 12, 10, 5))
 	chip.add_child(UiStyle.g_label("A corrida continua", 13, UiStyle.G_TEXT, "bold"))
 	ScreenKit.place(chip, _mini, Control.PRESET_BOTTOM_LEFT, Vector2(10, -10))
 	_col_left.add_child(Control.new())  # (a parada dupla entra no _refresh)

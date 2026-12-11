@@ -70,7 +70,7 @@ func _card(rd: Dictionary, is_next: bool) -> Control:
 	var card := PanelContainer.new()
 	card.clip_contents = true
 	card.custom_minimum_size = Vector2(CARD_W, CampaignFrame.CONTENT.size.y - 6)
-	var box := UiStyle.g_box(Color("#171a21"), 22, 0, 0)
+	var box := UiStyle.g_box(UiStyle.G_CARD_2, 22, 0, 0)
 	if is_next:
 		box.border_color = Color.WHITE
 		box.set_border_width_all(4)
@@ -102,11 +102,11 @@ func _card(rd: Dictionary, is_next: bool) -> Control:
 	var chips := HBoxContainer.new()
 	chips.add_theme_constant_override("separation", 6)
 	chips.position = Vector2(12, 12)
-	chips.add_child(_chip(str(int(rd["round"])), Color(0.06, 0.07, 0.09, 0.82)))
+	chips.add_child(_chip(str(int(rd["round"])), Color(UiStyle.G_GLASS, 0.82)))
 	if campaign.regs.is_sprint(rd["id"]):
 		chips.add_child(_chip("SPRINT", UiStyle.SECTION["staff"]))
 	if bool(rd.get("night", false)):
-		chips.add_child(_chip("NOITE", Color(0.06, 0.07, 0.09, 0.82)))
+		chips.add_child(_chip("NOITE", Color(UiStyle.G_GLASS, 0.82)))
 	root.add_child(chips)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)

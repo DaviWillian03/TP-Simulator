@@ -40,7 +40,7 @@ func _ready() -> void:
 	_campus.mouse_filter = Control.MOUSE_FILTER_STOP
 	_campus.fit(_campus.size)
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiStyle.g_box(Color(0.07, 0.08, 0.105, 0.94), 22, 20, 18))
+	card.add_theme_stylebox_override("panel", UiStyle.g_box(Color(UiStyle.G_GLASS, 0.94), 22, 20, 18))
 	card.position = Vector2(R.end.x - 400, R.position.y)
 	card.size = Vector2(400, R.size.y)
 	layer.add_child(card)
@@ -211,7 +211,7 @@ func _head(icon_name: String, col: Color, cap: String, title: String) -> Control
 
 func _chip(text: String, icon_name: String, col: Color) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiStyle.g_box(Color(0.06, 0.07, 0.09, 0.85), 15, 12, 5))
+	p.add_theme_stylebox_override("panel", UiStyle.g_box(Color(UiStyle.G_GLASS, 0.85), 15, 12, 5))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
 	h.add_child(ScreenKit.icon(icon_name, 16, col))

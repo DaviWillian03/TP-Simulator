@@ -141,7 +141,7 @@ func _pin(pd: Dictionary, value: float) -> Control:
 	var card := PanelContainer.new()
 	card.name = "Card"
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := UiStyle.g_box(Color(0.04, 0.05, 0.065, 0.9), 12, 12, 6)
+	var box := UiStyle.g_box(Color(UiStyle.G_GLASS, 0.9), 12, 12, 6)
 	box.set_border_width_all(1)
 	box.border_color = Color(1, 1, 1, 0.14)
 	card.add_theme_stylebox_override("panel", box)

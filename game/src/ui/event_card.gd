@@ -9,7 +9,7 @@ signal dismissed
 func setup(item: Dictionary) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.025, 0.03, 0.72)
+	dim.color = Color(UiStyle.G_GLASS, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var center := CenterContainer.new()

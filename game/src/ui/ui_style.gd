@@ -243,11 +243,13 @@ static func format_time(seconds: float) -> String:
 # Ambiente escuro de box, o carro da equipe sob a luz; a cor da equipe tinge os destaques.
 # Vermelho = marca e ação principal; cor da equipe = seleção; cinzas claros = conteúdo.
 
-const G_BG := Color("#0b0c0f")
-const G_WALL_TOP := Color("#1b1e24")
-const G_WALL_BOTTOM := Color("#111318")
-const G_FLOOR_TOP := Color("#181a1f")
-const G_FLOOR_BOTTOM := Color("#0a0b0d")
+const G_BG := Color("#0c182b")  ## v47 (2026-12-11): azul-noite no lugar do preto ("preto muito morto")
+const G_CARD := Color("#0f1d33")  ## cartão sólido sobre o fundo (v47)
+const G_CARD_2 := Color("#172a47")  ## cartão mais claro / folha (v47)
+const G_WALL_TOP := Color("#1a2c48")
+const G_WALL_BOTTOM := Color("#10203a")
+const G_FLOOR_TOP := Color("#15263f")
+const G_FLOOR_BOTTOM := Color("#081221")
 const G_SURFACE := Color(1, 1, 1, 0.06)  ## peça sobre o fundo (botões secundários, cartões)
 const G_SURFACE_HOVER := Color(1, 1, 1, 0.10)
 const G_SURFACE_PRESS := Color(1, 1, 1, 0.16)
@@ -260,7 +262,7 @@ const G_TEXT_OFF := Color("#6c7380")  ## indisponível
 const G_INK := Color("#11141a")  ## texto sobre o claro
 const G_INK_2 := Color("#4b5260")
 const G_RED_PRESS := Color("#b30500")
-const G_GLASS := Color(0.043, 0.051, 0.071, 0.86)  ## painel escuro translúcido sobre a pista em tela cheia
+const G_GLASS := Color(0.039, 0.078, 0.149, 0.86)  ## painel escuro translúcido sobre a pista em tela cheia
 const G_ASPHALT_TOP := Color("#15181f")  ## fundo do grid de largada (asfalto), em cima
 const G_ASPHALT_BOTTOM := Color("#0b0d11")  ## ... e embaixo
 const G_KERB_RED := Color("#c8102e")  ## zebra
@@ -271,7 +273,7 @@ const G_RAIN_LIGHT := Color("#cfe6ff")  ## clima: ícones e números
 const G_SUN := Color("#F5C542")  ## clima: sol
 const G_WET_SCALE := [Color("#c9b27a"), Color("#7fa7d6"), Color("#2f6fd6"), Color("#163e8c")]  ## seca → encharcada
 const G_OFF := Color(1, 1, 1, 0.04)
-const G_STRAT_BG := Color("#0b0c10")  ## estratégias (v41): fundo escuro com listras diagonais e pontos
+const G_STRAT_BG := Color("#0b1628")  ## estratégias (v41): fundo escuro com listras diagonais e pontos
 const G_STRAT_STRIPE := Color(1, 1, 1, 0.025)
 const G_STRAT_DOT := Color(1, 1, 1, 0.07)
 const G_STRAT_RULE := Color(1, 1, 1, 0.18)  ## fios que separam cabeçalho, linhas e legenda
@@ -280,7 +282,7 @@ const G_DELTA_FAST := Color("#1e9e57")  ## comparativo da classificação: mais 
 const G_DELTA_SLOW := Color("#d42a1e")  ## ... mais lento
 const G_PIT_GOOD := Color("#2a6b3f")  ## mini-jogo do box: texto do verde (sobre fundo claro)
 const G_GLASS_TILE := Color(1, 1, 1, 0.07)  ## ladrilho dentro de um painel de vidro (v40)
-const G_FRAME := Color(0.039, 0.047, 0.063, 0.82)  ## barra do topo e barra de ícones da campanha (v26)
+const G_FRAME := Color(0.039, 0.078, 0.149, 0.84)  ## barra do topo e barra de ícones da campanha (v26)
 ## Cor de destaque de cada seção da campanha (v26): o ícone e o título da seção usam a mesma cor.
 const SECTION := {"home": Color("#f3f4f6"), "champ": Color("#E10600"), "drivers": Color("#4C8DFF"), "car": Color("#FF8A1F"),
 	"hq": Color("#2FD38A"), "cal": Color("#ff4d4d"), "staff": Color("#A66BFF"), "spons": Color("#22C7E8"),
@@ -423,7 +425,7 @@ static func team_glass(accent: Color, alpha: float = 0.78) -> Color:
 
 ## Fundo opaco das folhas e telas na cor da equipe (o painel cinza fixo era "feio e igual para todos").
 static func team_sheet(accent: Color) -> Color:
-	return Color("#111318").lerp(accent.darkened(0.55), 0.38)
+	return G_WALL_BOTTOM.lerp(accent.darkened(0.55), 0.38)
 
 
 ## Texto legível sobre uma cor (escuro sobre cor clara, branco sobre escura).

@@ -78,7 +78,7 @@ func _ready() -> void:
 		lab.position = Vector2(c.x - FOOT.x + 4, c.y + FOOT.y + 10 if below else top_y - (88.0 if not work.is_empty() else 56.0))
 		area.add_child(lab)
 	_side = PanelContainer.new()
-	var sb := UiStyle.g_box(Color("#0e1118"), 22, 22, 20)
+	var sb := UiStyle.g_box(UiStyle.G_CARD, 22, 22, 20)
 	sb.set_border_width_all(2)
 	_side.add_theme_stylebox_override("panel", sb)
 	_side.position = Vector2(R.end.x - 388, R.position.y)

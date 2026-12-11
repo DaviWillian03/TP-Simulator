@@ -11,7 +11,7 @@ func _ready() -> void:
 			Session.go_to_title()
 		return
 	var bg := ColorRect.new()
-	bg.color = Color("#07090c")
+	bg.color = UiStyle.G_BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var logo := TextureRect.new()

@@ -31,7 +31,7 @@ func setup(p_sim: RaceSim, p_car: CarState) -> void:
 	car = p_car
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.025, 0.03, 0.78)
+	dim.color = Color(UiStyle.G_GLASS, 0.78)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var center := CenterContainer.new()

@@ -52,7 +52,7 @@ func _ready() -> void:
 
 func _glass(pos: Vector2, w: float) -> Array:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiStyle.g_box(Color(0.03, 0.035, 0.047, 0.78), 22, 16, 14))
+	p.add_theme_stylebox_override("panel", UiStyle.g_box(Color(UiStyle.G_GLASS, 0.78), 22, 16, 14))
 	p.position = pos
 	p.custom_minimum_size = Vector2(w, 0)
 	var v := VBoxContainer.new()
@@ -176,7 +176,7 @@ func _bottom() -> void:
 	row.add_theme_constant_override("separation", UiStyle.SP_M)
 	var info := PanelContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_stylebox_override("panel", UiStyle.g_box(Color(0.03, 0.035, 0.047, 0.78), 18, 16, 10))
+	info.add_theme_stylebox_override("panel", UiStyle.g_box(Color(UiStyle.G_GLASS, 0.78), 18, 16, 10))
 	var ih := HBoxContainer.new()
 	ih.add_theme_constant_override("separation", 12)
 	ih.add_child(ScreenKit.icon("flag", 22, UiStyle.G_TEXT))

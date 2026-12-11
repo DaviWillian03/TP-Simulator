@@ -39,7 +39,7 @@ func _card(r: Rect2) -> VBoxContainer:
 	var p := Panel.new()
 	p.position = r.position
 	p.size = r.size
-	p.add_theme_stylebox_override("panel", UiStyle.g_box(Color("#171a21"), 22, 0, 0))
+	p.add_theme_stylebox_override("panel", UiStyle.g_box(UiStyle.G_CARD_2, 22, 0, 0))
 	_stage.add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)

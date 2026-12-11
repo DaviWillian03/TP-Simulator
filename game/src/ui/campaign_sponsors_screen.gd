@@ -196,7 +196,7 @@ func _slot_card(slot_id: String) -> Button:
 	b.focus_mode = Control.FOCUS_ALL
 	b.clip_contents = true
 	for st_name: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		var st := UiStyle.g_box(Color(0, 0, 0, 0) if free else Color("#12151c"), 18, 0, 0)
+		var st := UiStyle.g_box(Color(0, 0, 0, 0) if free else UiStyle.G_CARD, 18, 0, 0)
 		if st_name.begins_with("hover"):
 			st.bg_color = Color(1, 1, 1, 0.06)
 		st.set_border_width_all(0 if free and st_name != "focus" else 2)

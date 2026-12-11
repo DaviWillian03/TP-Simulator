@@ -97,7 +97,7 @@ func _tile_head(t: Control, icon_name: String, col: Color, text: String, ink := 
 	t.add_child(h)
 
 
-func _pill_chip(text: String, icon_name := "", fill := Color(0.06, 0.07, 0.09, 0.78), fg := UiStyle.G_TEXT) -> PanelContainer:
+func _pill_chip(text: String, icon_name := "", fill := Color(UiStyle.G_GLASS, 0.78), fg := UiStyle.G_TEXT) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UiStyle.g_box(fill, 15, 12, 4))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,7 +112,7 @@ func _pill_chip(text: String, icon_name := "", fill := Color(0.06, 0.07, 0.09, 0
 
 func _shade(t: Control, from := 0.3) -> void:
 	var grad := Gradient.new()
-	grad.colors = PackedColorArray([Color(0.03, 0.04, 0.055, 0.0), Color(0.03, 0.04, 0.055, 0.92)])
+	grad.colors = PackedColorArray([Color(UiStyle.G_GLASS, 0.0), Color(UiStyle.G_GLASS, 0.92)])
 	grad.offsets = PackedFloat32Array([from, 1.0])
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
@@ -183,7 +183,7 @@ func _gp_tile(r: Rect2) -> Control:
 		one.focus_mode = Control.FOCUS_NONE
 		one.custom_minimum_size = Vector2(0, 32)
 		for st: String in ["normal", "hover", "pressed", "hover_pressed"]:
-			one.add_theme_stylebox_override(st, UiStyle.g_box(Color(0.06, 0.07, 0.09, 0.78), 16, 12, 0))
+			one.add_theme_stylebox_override(st, UiStyle.g_box(Color(UiStyle.G_GLASS, 0.78), 16, 12, 0))
 		one.add_theme_font_size_override("font_size", UiStyle.fs(13))
 		one.pressed.connect(_on_one_day)
 		top.add_child(one)

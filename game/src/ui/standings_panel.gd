@@ -293,8 +293,8 @@ class StatusIcon:
 				draw_line(c + Vector2(-2, -6.5), c + Vector2(2, -6.5), Color("#c77dff"), 1.8, true)
 			"investigation":  # triângulo amarelo com "!"
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7), c + Vector2(7.5, 6), c + Vector2(-7.5, 6)]), Color("#ffd24a"))
-				draw_line(c + Vector2(0, -2.5), c + Vector2(0, 1.5), Color("#11141a"), 1.8, true)
-				draw_circle(c + Vector2(0, 3.8), 1.0, Color("#11141a"))
+				draw_line(c + Vector2(0, -2.5), c + Vector2(0, 1.5), UiStyle.G_CARD, 1.8, true)
+				draw_circle(c + Vector2(0, 3.8), 1.0, UiStyle.G_CARD)
 			"penalty":  # círculo vermelho com "!"
 				draw_circle(c, 7.0, Color("#E10600"), true, -1.0, true)
 				draw_line(c + Vector2(0, -3.5), c + Vector2(0, 1.0), Color.WHITE, 1.8, true)
@@ -305,7 +305,7 @@ class StatusIcon:
 				for row in 3:
 					for col in 4:
 						var on := (row + col) % 2 == 0
-						draw_rect(Rect2(c + Vector2(-5.2 + col * cell, -7 + row * cell), Vector2(cell, cell)), Color.WHITE if on else Color("#11141a"))
+						draw_rect(Rect2(c + Vector2(-5.2 + col * cell, -7 + row * cell), Vector2(cell, cell)), Color.WHITE if on else UiStyle.G_CARD)
 				draw_rect(Rect2(c + Vector2(-5.2, -7), Vector2(4 * cell, 3 * cell)), Color(UiStyle.G_LIGHT), false, 1.0)
 			"up":  # ganhou posição: triângulo verde
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -5), c + Vector2(5, 3), c + Vector2(-5, 3)]), Color("#39d36b"))

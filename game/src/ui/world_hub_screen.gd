@@ -104,15 +104,15 @@ func _gp_card(r: Rect2) -> Control:
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(art)
 	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.035, 0.05, 0.42)
+	shade.color = Color(UiStyle.G_GLASS, 0.42)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(shade)
 	var chips := HBoxContainer.new()
 	chips.add_theme_constant_override("separation", 8)
 	chips.add_child(_chip("Próximo GP", "flag", UiStyle.RED, Color.WHITE))
-	chips.add_child(_chip(_date_text(String(rd["date"])), "cal", Color(0.04, 0.05, 0.07, 0.8), UiStyle.G_TEXT))
-	chips.add_child(_chip("%d%%" % roundi(float(circuit.get("rain_probability", 0)) * 100.0), "rain", Color(0.04, 0.05, 0.07, 0.8), UiStyle.G_TEXT))
+	chips.add_child(_chip(_date_text(String(rd["date"])), "cal", Color(UiStyle.G_GLASS, 0.8), UiStyle.G_TEXT))
+	chips.add_child(_chip("%d%%" % roundi(float(circuit.get("rain_probability", 0)) * 100.0), "rain", Color(UiStyle.G_GLASS, 0.8), UiStyle.G_TEXT))
 	if bool(rd.get("sprint", false)):
 		chips.add_child(_chip("Sprint", "", UiStyle.SECTION["staff"], Color.WHITE))
 	chips.position = Vector2(20, 16)
@@ -391,7 +391,7 @@ func _card(r: Rect2) -> Control:
 	c.custom_minimum_size = r.size
 	c.size = r.size
 	c.clip_contents = true
-	var st := UiStyle.g_box(Color("#171a21"), 22, 0, 0)
+	var st := UiStyle.g_box(UiStyle.G_CARD_2, 22, 0, 0)
 	st.shadow_color = Color(0, 0, 0, 0.35)
 	st.shadow_size = 10
 	c.add_theme_stylebox_override("panel", st)

@@ -54,7 +54,7 @@ func _slot_card(slot: int, r: Rect2) -> Control:
 		return _empty_card(p, slot)
 	var team: Dictionary = sm.get("team_data", {})
 	var col := Color(team.get("color", UiStyle.team_color(String(sm["team"]))))
-	var st := UiStyle.g_box(Color("#0e1118"), 22, 0, 0)
+	var st := UiStyle.g_box(UiStyle.G_CARD, 22, 0, 0)
 	p.add_theme_stylebox_override("panel", st)
 	p.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW  # o topo colorido respeita os cantos arredondados
 	var hero := _Hero.new()
@@ -89,7 +89,7 @@ func _slot_card(slot: int, r: Rect2) -> Control:
 	var surnames: Array[String] = []
 	for d: Dictionary in drivers.slice(0, 2):
 		var ring := PanelContainer.new()
-		ring.add_theme_stylebox_override("panel", UiStyle.g_box(Color("#0e1118"), 30, 3, 3))
+		ring.add_theme_stylebox_override("panel", UiStyle.g_box(UiStyle.G_CARD, 30, 3, 3))
 		ring.add_child(DriverPhotos.make_avatar(d, col, 54))
 		avs.add_child(ring)
 		var nm := String(d.get("name", ""))
@@ -158,7 +158,7 @@ func _empty_card(p: Panel, slot: int) -> Control:
 	var dash := _Dashed.new()
 	dash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", UiStyle.g_box(Color("#0b0d12"), 22, 0, 0))
+	p.add_theme_stylebox_override("panel", UiStyle.g_box(Color(UiStyle.G_CARD, 0.7), 22, 0, 0))
 	p.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	p.add_child(dash)
 	var ghost := CarShowcase.make(GameData.team_by_id(GameData.teams(), "mclaren"))
@@ -277,7 +277,7 @@ class _Hero:
 	func _draw() -> void:
 		var w := size.x
 		var h := size.y
-		var bg := Color("#0e1118")
+		var bg := UiStyle.G_CARD
 		var mid := color.lerp(bg, 0.55)
 		draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]),
 			PackedColorArray([color, color.lerp(mid, 0.6), bg, mid]))

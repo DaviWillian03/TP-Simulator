@@ -14,7 +14,7 @@ func setup(camp: Campaign, d: Dictionary) -> void:
 	decision = d
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.027, 0.04, 0.74)
+	dim.color = Color(UiStyle.G_GLASS, 0.74)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var center := CenterContainer.new()
@@ -22,7 +22,7 @@ func setup(camp: Campaign, d: Dictionary) -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var panel := PanelContainer.new()
-	var st := UiStyle.g_box(Color("#171a21"), 24, 24, 20)
+	var st := UiStyle.g_box(UiStyle.G_CARD_2, 24, 24, 20)
 	st.shadow_color = Color(0, 0, 0, 0.6)
 	st.shadow_size = 24
 	panel.add_theme_stylebox_override("panel", st)

@@ -96,7 +96,7 @@ func _hero(r: Rect2, team: Dictionary) -> Control:
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(art)
 	var grad := Gradient.new()
-	grad.colors = PackedColorArray([Color(0.03, 0.04, 0.055, 0.35), Color(0.03, 0.04, 0.055, 0.92)])
+	grad.colors = PackedColorArray([Color(UiStyle.G_GLASS, 0.35), Color(UiStyle.G_GLASS, 0.92)])
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
 	gt.fill_to = Vector2(0, 1)
@@ -134,7 +134,7 @@ func _hero(r: Rect2, team: Dictionary) -> Control:
 	for d in 3:
 		var pr: float = float(tf[d]["chance"])
 		var box := PanelContainer.new()
-		var st := UiStyle.g_box(Color(0.04, 0.05, 0.07, 0.8), 14, 10, 6)
+		var st := UiStyle.g_box(Color(UiStyle.G_GLASS, 0.8), 14, 10, 6)
 		if d == today:
 			st.border_color = UiStyle.RED
 			st.set_border_width_all(2)

@@ -106,7 +106,7 @@ func _ready() -> void:
 		add_child(ui_sound)
 		ui_sound.install(get_tree())
 	SafeArea.install(get_tree())
-	RenderingServer.set_default_clear_color(Color(0.043, 0.051, 0.071))  # faixas da área segura: mesmo tom escuro da interface
+	RenderingServer.set_default_clear_color(UiStyle.G_BG)  # faixas da área segura: mesmo tom escuro da interface
 	var args := {}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)

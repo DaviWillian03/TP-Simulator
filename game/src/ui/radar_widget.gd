@@ -19,7 +19,7 @@ func setup(p_sim: RaceSim, embedded: bool = false) -> void:
 	_embedded = embedded
 	custom_minimum_size = Vector2(240, 0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override("panel", StyleBoxEmpty.new() if embedded else UiStyle.g_box(Color(0.05, 0.06, 0.08, 0.88), 16, 14, 10))
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new() if embedded else UiStyle.g_box(Color(UiStyle.G_GLASS, 0.88), 16, 14, 10))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
 	add_child(v)

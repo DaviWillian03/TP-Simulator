@@ -21,7 +21,7 @@ func _build(sim: QualiSim, seg: int, order: Array, out: Array, gp: String, last:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.027, 0.04, 0.68)
+	dim.color = Color(UiStyle.G_GLASS, 0.68)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var panel := PanelContainer.new()
@@ -168,7 +168,7 @@ func _pole_body(body: HBoxContainer, sim: QualiSim, seg: int, order: Array) -> v
 	var t0: float = sim.best[pole][seg]
 	var hero := PanelContainer.new()
 	hero.custom_minimum_size = Vector2(470, 0)
-	var hs := UiStyle.g_box(Color(accent, 0.55).lerp(Color(0.06, 0.07, 0.09), 0.35), 24, 22, 20)
+	var hs := UiStyle.g_box(Color(accent, 0.55).lerp(UiStyle.G_CARD, 0.35), 24, 22, 20)
 	hero.add_theme_stylebox_override("panel", hs)
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 8)

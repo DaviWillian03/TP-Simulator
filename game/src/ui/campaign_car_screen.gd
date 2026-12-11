@@ -578,7 +578,7 @@ class _TopCar:
 		var line := Color(1, 1, 1, 0.18)
 		# assoalho (sombra larga)
 		draw_colored_polygon(PackedVector2Array([Vector2(w * 0.22, cy - h * 0.30), Vector2(w * 0.80, cy - h * 0.28),
-			Vector2(w * 0.80, cy + h * 0.28), Vector2(w * 0.22, cy + h * 0.30)]), Color("#171a21"))
+			Vector2(w * 0.80, cy + h * 0.28), Vector2(w * 0.22, cy + h * 0.30)]), UiStyle.G_CARD_2)
 		# rodas
 		for x: float in [0.17, 0.80]:
 			for s: float in [-1.0, 1.0]:

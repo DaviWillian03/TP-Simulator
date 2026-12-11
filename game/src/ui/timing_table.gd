@@ -240,5 +240,5 @@ class ChequeredMark:
 		var cell := 3.0
 		for row in 3:
 			for col in 4:
-				draw_rect(Rect2(c + Vector2(-5.2 + col * cell, -7 + row * cell), Vector2(cell, cell)), Color.WHITE if (row + col) % 2 == 0 else Color("#11141a"))
+				draw_rect(Rect2(c + Vector2(-5.2 + col * cell, -7 + row * cell), Vector2(cell, cell)), Color.WHITE if (row + col) % 2 == 0 else UiStyle.G_CARD)
 		draw_rect(Rect2(c + Vector2(-5.2, -7), Vector2(4 * cell, 3 * cell)), Color(UiStyle.G_LIGHT), false, 1.0)

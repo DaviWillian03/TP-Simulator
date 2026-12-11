@@ -98,7 +98,7 @@ func _refresh() -> void:
 
 
 func _panel(pos: Vector2, w: float) -> VBoxContainer:
-	var card := ScreenKit.g_card(Color(0.03, 0.035, 0.047, 0.74), 20, 12, 12)
+	var card := ScreenKit.g_card(Color(UiStyle.G_GLASS, 0.74), 20, 12, 12)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
 	card.add_child(v)
@@ -364,7 +364,7 @@ func _build_sponsors() -> void:
 		var has: bool = campaign.sponsors.contracts.has(z["id"])
 		var chip := PanelContainer.new()
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip.add_theme_stylebox_override("panel", UiStyle.g_box(Color(0.03, 0.035, 0.047, 0.9), 16, 10, 4))
+		chip.add_theme_stylebox_override("panel", UiStyle.g_box(Color(UiStyle.G_GLASS, 0.9), 16, 10, 4))
 		var ch := HBoxContainer.new()
 		ch.add_theme_constant_override("separation", 6)
 		var dot := Panel.new()

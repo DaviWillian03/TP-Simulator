@@ -131,7 +131,7 @@ func _avatar(id: String, size: int, ring_color := Color(0, 0, 0, 0)) -> Control:
 	return av
 
 
-func _card(r: Rect2, fill := Color("#171a21")) -> Panel:
+func _card(r: Rect2, fill := UiStyle.G_CARD_2) -> Panel:
 	var c := Panel.new()
 	c.position = r.position
 	c.size = r.size
@@ -211,7 +211,7 @@ func _result_tab() -> void:
 	var gains: Dictionary = h.get("gains", {})
 	var pts: Dictionary = h.get("points", {})
 	var cir := GameData.circuit(String(h["circuit"]))
-	var hero := _card(Rect2(30, 140, 640, 480), Color("#171a21").lerp(_team_color(world.team_of(String(res[0]))) if not res.is_empty() else Color.BLACK, 0.18))
+	var hero := _card(Rect2(30, 140, 640, 480), UiStyle.G_CARD_2.lerp(_team_color(world.team_of(String(res[0]))) if not res.is_empty() else Color.BLACK, 0.18))
 	var chips := HBoxContainer.new()
 	chips.add_theme_constant_override("separation", 8)
 	chips.position = Vector2(18, 14)

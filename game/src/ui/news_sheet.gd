@@ -15,7 +15,7 @@ func setup(camp: Campaign, tab := "all") -> void:
 	_tab = tab
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.025, 0.03, 0.72)
+	dim.color = Color(UiStyle.G_GLASS, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var center := CenterContainer.new()
@@ -23,7 +23,7 @@ func setup(camp: Campaign, tab := "all") -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var panel := PanelContainer.new()
-	var st := UiStyle.g_box(Color("#17191e"), 24, 26, 20)
+	var st := UiStyle.g_box(UiStyle.G_CARD_2, 24, 26, 20)
 	st.shadow_color = Color(0, 0, 0, 0.55)
 	st.shadow_size = 22
 	panel.add_theme_stylebox_override("panel", st)

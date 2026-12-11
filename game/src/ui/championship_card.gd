@@ -17,7 +17,7 @@ var _tween: Tween
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(500, 0)
-	var st := UiStyle.g_box(Color(0.03, 0.035, 0.047, 0.92), 18, 0, 0)
+	var st := UiStyle.g_box(Color(UiStyle.G_GLASS, 0.92), 18, 0, 0)
 	st.set_border_width_all(1)
 	st.border_color = Color(1, 1, 1, 0.1)
 	st.shadow_color = Color(0, 0, 0, 0.5)

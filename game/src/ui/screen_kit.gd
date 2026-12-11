@@ -208,7 +208,7 @@ static func _stagger_run(nodes: Array, start: float, step: float) -> void:
 ## Degradê escuro no topo de uma tela com pista/cenário claro atrás: a barra de topo continua legível.
 static func top_shade(layer: Control, height: float = 96.0) -> void:
 	var grad := Gradient.new()
-	grad.colors = PackedColorArray([Color(0.03, 0.04, 0.055, 0.95), Color(0.03, 0.04, 0.055, 0.82), Color(0.03, 0.04, 0.055, 0.0)])
+	grad.colors = PackedColorArray([Color(UiStyle.G_GLASS, 0.95), Color(UiStyle.G_GLASS, 0.82), Color(UiStyle.G_GLASS, 0.0)])
 	grad.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
@@ -577,7 +577,7 @@ static func sheet(title: String, width: float = 860.0, accent: Color = Color(0, 
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.add_child(center)
 	var panel := PanelContainer.new()
-	var st := UiStyle.g_box(Color("#17191e") if accent.a <= 0.0 else UiStyle.team_sheet(accent), 22, 28, 22)
+	var st := UiStyle.g_box(UiStyle.G_CARD_2 if accent.a <= 0.0 else UiStyle.team_sheet(accent), 22, 28, 22)
 	if accent.a > 0.0:  # folha da equipe: faixa na cor dela, como o cartão do piloto
 		st.border_width_left = 6
 		st.border_color = accent

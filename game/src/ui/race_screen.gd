@@ -1253,7 +1253,7 @@ func _build_results() -> Control:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.add_child(center)
 	var panel := PanelContainer.new()
-	var st := UiStyle.g_box(Color("#17191e"), 22, 26, 20)
+	var st := UiStyle.g_box(UiStyle.G_CARD_2, 22, 26, 20)
 	st.shadow_color = Color(0, 0, 0, 0.45)
 	st.shadow_size = 18
 	panel.add_theme_stylebox_override("panel", st)

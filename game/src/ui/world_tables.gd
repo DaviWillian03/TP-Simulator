@@ -22,7 +22,7 @@ func setup(p_world: WorldChampionship, p_modes: Array, p_mode: String, p_stat: S
 	modes = p_modes
 	mode = p_mode if p_modes.has(p_mode) else String(p_modes[0])
 	stat = p_stat if mode == "stats" else ""
-	add_theme_stylebox_override("panel", UiStyle.g_box(Color("#171a21"), 22, 24, 16))
+	add_theme_stylebox_override("panel", UiStyle.g_box(UiStyle.G_CARD_2, 22, 24, 16))
 	_col = VBoxContainer.new()
 	_col.add_theme_constant_override("separation", 8)
 	add_child(_col)

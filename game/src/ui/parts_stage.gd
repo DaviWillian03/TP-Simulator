@@ -95,7 +95,7 @@ func _make_callout(pid: String) -> Button:
 func _fill_callout(b: Button, r: Dictionary) -> void:
 	var on: bool = r["id"] == selected
 	var panel: PanelContainer = b.get_node("Panel")
-	var st := UiStyle.g_box(UiStyle.G_LIGHT if on else Color(0.04, 0.047, 0.063, 0.92), 14, 8, 6)
+	var st := UiStyle.g_box(UiStyle.G_LIGHT if on else Color(UiStyle.G_GLASS, 0.92), 14, 8, 6)
 	st.content_margin_right = 12
 	st.set_border_width_all(3 if on else 1)
 	st.border_color = c1 if on else Color(1, 1, 1, 0.1)
@@ -209,7 +209,7 @@ func _draw_car(o: Vector2) -> void:
 	var floor_pts := PackedVector2Array([Vector2(176, 60), Vector2(430, 72), Vector2(470, 96), Vector2(470, 164), Vector2(430, 188),
 		Vector2(176, 200), Vector2(160, 180), Vector2(160, 80)])
 	_poly(o, floor_pts, Color("#15171b"))
-	_rrect(o, Rect2(56, 112, 60, 36), 6, Color("#1d2026"))
+	_rrect(o, Rect2(56, 112, 60, 36), 6, UiStyle.G_CARD_2)
 	# carroceria com luz em cima e sombra embaixo
 	var body := _body()
 	_poly(o, body, c1)
@@ -222,13 +222,13 @@ func _draw_car(o: Vector2) -> void:
 	for side: float in [1.0, -1.0]:  # entradas de ar dos sidepods
 		var y0 := 130.0 - 50.0 * side
 		var y1 := 130.0 - 32.0 * side
-		_poly(o, PackedVector2Array([Vector2(380, y0), Vector2(428, y1), Vector2(396, y1)]), Color("#0d0e11"))
+		_poly(o, PackedVector2Array([Vector2(380, y0), Vector2(428, y1), Vector2(396, y1)]), UiStyle.G_CARD)
 	# cockpit, piloto e halo
 	var ck := PackedVector2Array()
 	for i in 24:
 		var a := TAU * i / 24.0
 		ck.append(Vector2(478 + cos(a) * 34, 130 + sin(a) * 15))
-	_poly(o, ck, Color("#0d0e11"))
+	_poly(o, ck, UiStyle.G_CARD)
 	draw_circle(o + Vector2(470, 130), 9.0, c2)
 	var halo := PackedVector2Array([o + Vector2(444, 130)])
 	for p in _q(Vector2(444, 130), Vector2(476, 100), Vector2(510, 130), 10):
@@ -238,11 +238,11 @@ func _draw_car(o: Vector2) -> void:
 	# asa traseira
 	_rrect(o, Rect2(20, 70, 44, 120), 5, c1)
 	_rrect(o, Rect2(26, 70, 10, 120), 0, Color(c2, 0.85))
-	_rrect(o, Rect2(16, 64, 52, 8), 3, Color("#1d2026"))
-	_rrect(o, Rect2(16, 188, 52, 8), 3, Color("#1d2026"))
+	_rrect(o, Rect2(16, 64, 52, 8), 3, UiStyle.G_CARD_2)
+	_rrect(o, Rect2(16, 188, 52, 8), 3, UiStyle.G_CARD_2)
 	# asa dianteira (três elementos)
 	_rrect(o, Rect2(632, 30, 10, 200), 4, c1)
 	_rrect(o, Rect2(645, 36, 8, 188), 4, c2)
 	_rrect(o, Rect2(656, 44, 6, 172), 3, c1)
-	_rrect(o, Rect2(628, 24, 38, 8), 3, Color("#1d2026"))
-	_rrect(o, Rect2(628, 228, 38, 8), 3, Color("#1d2026"))
+	_rrect(o, Rect2(628, 24, 38, 8), 3, UiStyle.G_CARD_2)
+	_rrect(o, Rect2(628, 228, 38, 8), 3, UiStyle.G_CARD_2)

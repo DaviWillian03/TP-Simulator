@@ -148,7 +148,7 @@ func _set_category(cat: String) -> void:
 
 func _glass(content: Control) -> PanelContainer:
 	var p := PanelContainer.new()
-	var st := UiStyle.g_box(Color(0.03, 0.035, 0.047, 0.74), 20, 14, 12)
+	var st := UiStyle.g_box(Color(UiStyle.G_GLASS, 0.74), 20, 14, 12)
 	st.set_border_width_all(1)
 	st.border_color = Color(1, 1, 1, 0.08)
 	p.add_theme_stylebox_override("panel", st)

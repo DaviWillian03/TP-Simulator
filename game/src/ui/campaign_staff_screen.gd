@@ -208,7 +208,7 @@ func _driver_card(d: Dictionary) -> Control:
 	b.focus_mode = Control.FOCUS_ALL
 	b.clip_contents = true
 	for s: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		var st := UiStyle.g_box(Color("#12151c") if not s.begins_with("hover") else Color("#181c25"), 22, 0, 0)
+		var st := UiStyle.g_box(UiStyle.G_CARD if not s.begins_with("hover") else UiStyle.G_CARD_2, 22, 0, 0)
 		st.set_border_width_all(2)
 		st.border_color = Color(1, 1, 1, 0.5) if s == "focus" else Color(col, 0.35)
 		b.add_theme_stylebox_override(s, st)
@@ -332,7 +332,7 @@ func _staff_card(role: String) -> Control:
 	b.clip_contents = true
 	b.tooltip_text = "%s · %s" % [String(Personnel.ROLE_NAMES[role]), "" if id == "" else _effect_text(role, float(pe.person(id)["skill"]))]
 	for s: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		var st := UiStyle.g_box(Color("#12151c") if not s.begins_with("hover") else Color("#181c25"), 18, 0, 0)
+		var st := UiStyle.g_box(UiStyle.G_CARD if not s.begins_with("hover") else UiStyle.G_CARD_2, 18, 0, 0)
 		st.set_border_width_all(2)
 		st.border_color = Color(1, 1, 1, 0.5) if s == "focus" else (Color(UiStyle.G_WARN, 0.6) if id == "" else Color(1, 1, 1, 0.06))
 		b.add_theme_stylebox_override(s, st)
@@ -608,7 +608,7 @@ class NegotiationSheet:
 		salary = maxf(pe.ask_for(id, camp), 0.3)
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 		var dim := ColorRect.new()
-		dim.color = Color(0.02, 0.025, 0.03, 0.72)
+		dim.color = Color(UiStyle.G_GLASS, 0.72)
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(dim)
 		var center := CenterContainer.new()
@@ -616,7 +616,7 @@ class NegotiationSheet:
 		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(center)
 		var panel := PanelContainer.new()
-		var st := UiStyle.g_box(Color("#17191e"), 24, 28, 22)
+		var st := UiStyle.g_box(UiStyle.G_CARD_2, 24, 28, 22)
 		st.shadow_color = Color(0, 0, 0, 0.55)
 		st.shadow_size = 24
 		panel.add_theme_stylebox_override("panel", st)

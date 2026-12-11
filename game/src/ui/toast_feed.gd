@@ -21,7 +21,7 @@ func push(text: String, kind: String = "note") -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.add_child(l)
 	else:  # informativo: cartão escuro
-		p.add_theme_stylebox_override("panel", UiStyle.g_box(Color(0.05, 0.06, 0.08, 0.9), 12, 14, 7))
+		p.add_theme_stylebox_override("panel", UiStyle.g_box(Color(UiStyle.G_GLASS, 0.9), 12, 14, 7))
 		var l := UiStyle.g_label(text, 14, UiStyle.G_TEXT, "bold")
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.add_child(l)

@@ -18,7 +18,7 @@ var _out := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override("panel", UiStyle.g_box(Color(0.02, 0.025, 0.03, 0.92), 18, 16, 12))
+	add_theme_stylebox_override("panel", UiStyle.g_box(Color(UiStyle.G_GLASS, 0.92), 18, 16, 12))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE

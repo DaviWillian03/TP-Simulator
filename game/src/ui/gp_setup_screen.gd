@@ -237,8 +237,8 @@ func _card(r: Dictionary) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.clip_contents = true
 	b.custom_minimum_size = CARD
-	var off := UiStyle.g_box(Color("#171a21"), 22, 0, 0)
-	var on := UiStyle.g_box(Color("#171a21"), 22, 0, 0)
+	var off := UiStyle.g_box(UiStyle.G_CARD_2, 22, 0, 0)
+	var on := UiStyle.g_box(UiStyle.G_CARD_2, 22, 0, 0)
 	on.border_color = Color.WHITE
 	on.set_border_width_all(4)
 	b.add_theme_stylebox_override("normal", off)
@@ -253,7 +253,7 @@ func _card(r: Dictionary) -> Button:
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(art)
 	var grad := Gradient.new()
-	grad.colors = PackedColorArray([Color(0.03, 0.04, 0.055, 0.0), Color(0.03, 0.04, 0.055, 0.94)])
+	grad.colors = PackedColorArray([Color(UiStyle.G_GLASS, 0.0), Color(UiStyle.G_GLASS, 0.94)])
 	grad.offsets = PackedFloat32Array([0.35, 1.0])
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
@@ -269,7 +269,7 @@ func _card(r: Dictionary) -> Button:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var date: String = r["date"]
 	var cap := ("%s · %d" % [_cat, int(r["stage"])]) if r.has("stage") else "%s %s" % [date.substr(8, 2), MONTHS[int(date.substr(5, 2))]]
-	top.add_child(_chip(cap, Color(0.06, 0.07, 0.09, 0.82), Color.WHITE))
+	top.add_child(_chip(cap, Color(UiStyle.G_GLASS, 0.82), Color.WHITE))
 	if r.get("sprint", false) and _cat == "F1":
 		top.add_child(_chip("Sprint", UiStyle.SECTION["staff"], Color.WHITE))
 	if r.get("night", false):

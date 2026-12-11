@@ -802,3 +802,8 @@ preparação automática e confirmação; (9) simplicidade no Android; (10) entr
   Pessoal A escalação / B cartões com atributos / C cartas colecionáveis; Finanças A carteira / B pista de metas /
   C linha do tempo do caixa. Ideia fora do sorteio: patrocinadores mostrados nos espaços da pintura do carro.
 - Contexto do produto para a skill: `PRODUCT.md` (raiz).
+
+## 2026-12-11 — Cenas animadas e cor do menu
+- "verifique como o jogo deles tem mais cenas animadas também, gostaria disso no meu" — escolhidas: abertura da sessão
+  (ilha da pista + título), carregamento com carro 3D, carro entrando nos menus.
+- "estou achando esse preto muito morto" — escolhido o fundo azul-noite (v47).

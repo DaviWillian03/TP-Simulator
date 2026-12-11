@@ -50,7 +50,7 @@ func _ready() -> void:
 	create_tween().tween_property(layer, "modulate:a", 1.0, 0.2)
 
 
-func _card(r: Rect2, fill := Color("#171a21")) -> PanelContainer:
+func _card(r: Rect2, fill := UiStyle.G_CARD_2) -> PanelContainer:
 	var c := PanelContainer.new()
 	c.position = r.position
 	c.custom_minimum_size = r.size
@@ -61,7 +61,7 @@ func _card(r: Rect2, fill := Color("#171a21")) -> PanelContainer:
 
 func _champ_card(r: Rect2, caption: String, id: String, pts: int, driver: bool) -> Control:
 	var gold := Color("#F5C542")
-	var c := _card(r, Color("#171a21").lerp(gold, 0.12))
+	var c := _card(r, UiStyle.G_CARD_2.lerp(gold, 0.12))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 16)
 	c.add_child(h)
