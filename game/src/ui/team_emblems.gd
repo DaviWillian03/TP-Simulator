@@ -64,13 +64,15 @@ static func _series_texture(team_id: String) -> Texture2D:
 	return null
 
 
-## Logo pessoal da F2/F3 sobre o quadrado na cor da equipe (as logos são brancas ou coloridas).
+## Logo pessoal da F2/F3 sobre o quadrado com a MESMA cor de fundo do botão da equipe (`_frame_color`: cor escura da
+## equipe ou `emblem_bg`). Com a cor principal crua, equipes claras (Hitech prata, MP e Van Amersfoort laranja, Rodin
+## azul-claro) ficavam com um quadrado dentro de outro de cor diferente, e o logo branco da Hitech sumia no prata.
 static func _framed_series(team_id: String, tex: Texture2D) -> Texture2D:
 	var base := team_id.substr(3)
 	for c: String in ["F2", "F3"]:
 		for t: Dictionary in Series.data()["series"][c]["teams"]:
 			if t["base_id"] == base:
-				return _framed_with(Color(t["color"]), tex)
+				return _framed_with(_frame_color(t), tex)
 	return tex
 
 

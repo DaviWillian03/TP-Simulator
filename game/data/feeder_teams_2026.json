@@ -72,7 +72,8 @@
      "color2": "#11141A",
      "shape": "hex",
      "short_name": "MM",
-     "car_rating": 60.6
+     "car_rating": 60.6,
+     "emblem_bg": "#FF8000"
     },
     {
      "id": "f2_premaracing",
@@ -92,7 +93,8 @@
      "color2": "#FFFFFF",
      "shape": "circle",
      "short_name": "RM",
-     "car_rating": 60.4
+     "car_rating": 60.4,
+     "emblem_bg": "#00A3E0"
     },
     {
      "id": "f2_trident",
@@ -112,7 +114,8 @@
      "color2": "#0B0C0F",
      "shape": "hex",
      "short_name": "VA",
-     "car_rating": 59.4
+     "car_rating": 59.4,
+     "emblem_bg": "#FF6A00"
     }
    ],
    "rounds": [
@@ -215,7 +218,8 @@
      "color2": "#11141A",
      "shape": "hex",
      "short_name": "MM",
-     "car_rating": 55.6
+     "car_rating": 55.6,
+     "emblem_bg": "#FF8000"
     },
     {
      "id": "f3_premaracing",
@@ -235,7 +239,8 @@
      "color2": "#FFFFFF",
      "shape": "circle",
      "short_name": "RM",
-     "car_rating": 55.4
+     "car_rating": 55.4,
+     "emblem_bg": "#00A3E0"
     },
     {
      "id": "f3_trident",
@@ -255,7 +260,8 @@
      "color2": "#0B0C0F",
      "shape": "hex",
      "short_name": "VA",
-     "car_rating": 54.4
+     "car_rating": 54.4,
+     "emblem_bg": "#FF6A00"
     }
    ],
    "rounds": [
