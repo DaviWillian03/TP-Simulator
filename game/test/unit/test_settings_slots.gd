@@ -39,6 +39,11 @@ func test_campanha_e_mundial_em_slots_diferentes() -> void:
 	assert_true(SaveSlots.has_campaign(2))
 	assert_true(SaveSlots.has_world(3))
 	assert_eq(String(SaveSlots.summary(3)["kind"]), "world")
+	for sl in [2, 3]:  # v46: o cartão de carreira mostra os pilotos e os 3 números
+		var sm := SaveSlots.summary(sl)
+		assert_eq((sm["drivers"] as Array).size(), 2, "pilotos do slot %d" % sl)
+		assert_eq((sm["stats"] as Array).size(), 3, "números do slot %d" % sl)
+		assert_false((sm["team_data"] as Dictionary).is_empty())
 	assert_not_null(WorldChampionship.load_saved())
 	SaveSlots.current = 2
 	assert_not_null(Campaign.load_saved())

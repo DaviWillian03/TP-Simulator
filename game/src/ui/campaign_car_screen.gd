@@ -56,6 +56,9 @@ func _ready() -> void:
 	_layer.add_child(hist)
 	CampaignFrame.apply(_layer, "car", true)
 	ProjectNotes.show_pending.call_deferred(self, campaign, func() -> void: Session.open_campaign_car.call_deferred())
+	if Session.car_area != "" and MAP_PINS.has(Session.car_area):  # v46: pino da vitrine abre a área direto
+		_open_area.call_deferred(Session.car_area)
+	Session.car_area = ""
 
 
 func _panel(r: Rect2, content: Control) -> void:
@@ -468,7 +471,7 @@ func _deliveries(width: float) -> Control:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		Session.open_campaign_hub()
+		Session.open_campaign_showcase()  # v46: a vitrine é a entrada do menu CARRO
 
 
 ## Barra da nota (escala 50..100) com o risco branco do melhor rival.

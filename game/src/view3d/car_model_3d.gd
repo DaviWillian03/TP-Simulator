@@ -39,7 +39,9 @@ static func build(team: Dictionary, tyre_color := Color("#F5C400")) -> Node3D:
 	var accent := _paint(c2)
 	var carbon := _mat(Color("#121316"), 0.7, 0.0)
 	carbon.metallic_specular = 0.05
-	var rubber := _mat(Color("#0d0d0e"), 0.85, 0.0)
+	var rubber := _mat(Color("#111113"), 0.82, 0.0)
+	rubber.metallic_specular = 0.2
+	var rim := _mat(Color("#2b2e34"), 0.35, 0.75)
 	_add(root, _loft(BODY, 0.0), paint)
 	for side in [-1.0, 1.0]:
 		_add(root, _loft(SIDEPOD, SIDE_Z * side), paint)
@@ -64,7 +66,8 @@ static func build(team: Dictionary, tyre_color := Color("#F5C400")) -> Node3D:
 		for side in [-1.0, 1.0]:
 			var w := 0.36 if x > 0 else 0.42
 			var center := Vector3(x, WHEEL_R, TRACK_Z * side)
-			_add(root, _cyl(center, WHEEL_R, w), rubber)
+			_add(root, _tyre(center, WHEEL_R, w), rubber)
+			_add(root, _cyl(center, WHEEL_R * 0.64, w * 0.82), rim)  # aro escuro metálico dentro do pneu
 			_add(root, _cyl(center + Vector3(0, 0, (w * 0.5 + 0.002) * side), WHEEL_R * 0.78, 0.01), _mat(tyre_color, 0.6, 0.0))
 			_add(root, _cyl(center + Vector3(0, 0, (w * 0.5 + 0.004) * side), WHEEL_R * 0.66, 0.012), carbon)
 			for dy in [0.12, -0.06]:
@@ -236,6 +239,47 @@ static func _cyl(center: Vector3, r: float, w: float) -> ArrayMesh:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
+
+
+## Pneu de verdade (torneado em volta do eixo Z): banda de rodagem reta, ombros arredondados e flanco levemente
+## abaulado, com normais suaves calculadas do perfil (o cilindro reto deixava a roda com cara de lata).
+static func _tyre(center: Vector3, r: float, w: float) -> ArrayMesh:
+	var h := w * 0.5
+	var s := minf(w, r) * 0.32  # raio do ombro
+	var ri := r * 0.66  # onde o pneu encontra o aro
+	var prof: Array[Vector2] = [Vector2(ri, -h + 0.01), Vector2(r * 0.8, -h - 0.012), Vector2(r - s, -h)]  # (raio, z)
+	for k in range(1, 6):  # ombro de um lado
+		var a := -PI * 0.5 + PI * 0.5 * k / 5.0
+		prof.append(Vector2(r - s + cos(a) * s, -h + s + sin(a) * s))
+	for k in range(1, 6):  # ombro do outro lado
+		var a := PI * 0.5 * k / 5.0
+		prof.append(Vector2(r - s + cos(a) * s, h - s + sin(a) * s))
+	prof.append_array([Vector2(r * 0.8, h + 0.012), Vector2(ri, h - 0.01)])
+	var n2: Array[Vector2] = []  # normal de cada ponto do perfil: média das normais dos dois segmentos vizinhos
+	for i in prof.size():
+		var t := prof[mini(i + 1, prof.size() - 1)] - prof[maxi(i - 1, 0)]
+		n2.append(Vector2(t.y, -t.x).normalized())
+	var seg := 32
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in seg + 1:
+		var a := TAU * j / seg
+		var cs := Vector2(cos(a), sin(a))
+		for i in prof.size():
+			st.set_normal(Vector3(n2[i].x * cs.x, n2[i].x * cs.y, n2[i].y))
+			st.add_vertex(center + Vector3(prof[i].x * cs.x, prof[i].x * cs.y, prof[i].y))
+	var np := prof.size()
+	for j in seg:
+		for i in np - 1:
+			var a0 := j * np + i
+			var b0 := (j + 1) * np + i
+			st.add_index(a0)
+			st.add_index(a0 + 1)
+			st.add_index(b0)
+			st.add_index(b0)
+			st.add_index(a0 + 1)
+			st.add_index(b0 + 1)
+	return st.commit()
 
 
 ## Braço fino entre dois pontos (suspensão).

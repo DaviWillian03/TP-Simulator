@@ -278,7 +278,7 @@ static func open_section(key: String) -> void:
 		"drivers":
 			Session.open_campaign_team()
 		"car":
-			Session.open_campaign_car()
+			Session.open_campaign_showcase()
 		"hq":
 			Session.open_campaign_hq()
 		"cal":

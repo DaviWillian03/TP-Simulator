@@ -1155,3 +1155,28 @@ Respostas do usuário:
   - **Gráficos:** estratégias de todos e linhas volta a volta (posições / distância para o líder / ritmo) do top 8 + os seus.
   - A simulação guarda por volta a posição e a distância para o líder (`CarState.lap_positions`, `lap_gaps`) e conta
     ultrapassagens feitas/sofridas. Esc/voltar com a folha aberta só fecha a folha.
+
+### Menus com o carro 3D e etiquetas na pista (v46, 2026-12-11)
+- Pedido do usuário (comparando com o vídeo do Motorsport Manager): "deixar o jogo pelo menos perto desse nível de
+  qualidade"; escolheu começar pelos **menus com imagens**; aprovou os 3 mockups v46 e pediu também as **etiquetas na pista**.
+  Na pista os carros continuam **discos** (o usuário corrigiu: no MM também são círculos).
+- **`CarShowcase`** (`src/ui/car_showcase.gd`): o `CarModel3D` da equipe num SubViewport com mundo próprio, fundo
+  transparente, luz de estúdio e sombra no chão (`shadow_to_opacity`). Enquadramento medido pela projeção real da caixa do
+  carro (cabe inteiro em qualquer proporção). Parado = desenha **uma vez** (`UPDATE_ONCE`, sem gastar bateria); na vitrine
+  gira por arrasto, roda do mouse e ← →. No celular: sem MSAA no alvo (mesma cautela da pista) e FXAA.
+- **Carreiras (slots):** cartão com topo na cor da equipe + carro 3D, pilotos (fotos), 3 números (posição, rodada, caixa ou
+  pontos), quando foi salvo, CONTINUAR + lixeira; vazio = silhueta cinza do carro + NOVA CARREIRA.
+  `SaveSlots.summary` ganhou `team_data`, `mode`, `drivers` e `stats`.
+- **Início da campanha:** o bloco CARRO virou o bloco grande ao lado do próximo GP, com o carro 3D e o selo "N PEÇAS NA
+  FÁBRICA"; a fileira de baixo tem 4 blocos (Pilotos com fotos grandes, posição e pontos · Sede · Caixa · Conselho).
+- **Carro em vitrine 3D** (`campaign_showcase_screen`, dev `--showcase`): é a entrada do menu CARRO (barra lateral e bloco
+  do Início). Pinos com as **notas reais** do carro presas na peça que mais mexe em cada uma: Reta → motor, Curvas rápidas →
+  assoalho, Curvas lentas → asa dianteira, Confiabilidade → câmbio (o mockup dizia "Aerodinâmica/Chassi/Motor", mas o jogo
+  mede as 4 características). Tocar no pino abre a área na tela de peças (`Session.open_campaign_car(area)`); GIRAR, ZOOM,
+  PINTURA e PEÇAS. Pino do lado de trás do carro fica apagado. Esc na tela de peças volta para a vitrine.
+- **Etiquetas na pista** (`TrackTags`): pílula acima do disco com a posição na cor da equipe, o sobrenome e, na corrida, a
+  distância para o carro da frente (ou LÍDER / BOX); nos carros do jogador e no carro escolhido na torre. Desenhadas em 2D
+  por cima do 3D (fonte e escala da letra da interface, nítidas a qualquer distância); se duas se cobrem, a de trás sobe com
+  uma haste até o disco.
+- **Carro 3D mais detalhado:** pneus torneados (banda reta, ombros arredondados, flanco abaulado, normais suaves) e aro
+  metálico escuro no lugar do cilindro reto.

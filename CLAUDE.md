@@ -48,7 +48,7 @@ enviar o APK (`scripts/build-apk.sh`) e o zip do Windows (`scripts/build-exe.sh`
 - `src/ui/` — telas montadas em código (os `.tscn` só apontam para o script). **Todas** as
   cores/fontes/raios/espaços vêm de `UiStyle` — nada de cor solta nas telas. Direção atual:
   **Garagem** (seção "Garagem" do UiStyle + peças em `ScreenKit`, `GarageBackdrop`, `CutButton`,
-  `CarHero`, `CarDiagram`: carro visto de cima com o estado das 5 peças e do pneu; no cartão do piloto e na folha do carro); migradas: tudo (tela inicial, GP, fim de semana, treino, classificação, corrida, box e campanha)
+  `CarHero`, `CarShowcase` (v46: carro 3D `CarModel3D` em SubViewport; parado desenha 1 vez, vitrine gira; usado em Carreiras, Início e na vitrine `campaign_showcase_screen`, entrada do menu CARRO, dev `--showcase`), `CarDiagram`: carro visto de cima com o estado das 5 peças e do pneu; no cartão do piloto e na folha do carro); migradas: tudo (tela inicial, GP, fim de semana, treino, classificação, corrida, box e campanha)
   (`TimingTable` com estilo "garage"). Todas as telas jogáveis já são Garagem (corrida, box, classificação, resultados e campanha).
   Fonte: **Kanit** e tudo em **caixa alta** (`AllCaps` no `Session`; meta `keep_case` para exceção). Cartão do piloto: cores via
   `UiStyle.team_accent/team_glass/ink_on`, nome + bandeira via `NameFlag`.
@@ -60,7 +60,7 @@ enviar o APK (`scripts/build-apk.sh`) e o zip do Windows (`scripts/build-exe.sh`
   `TeamEmblems` (prioridade: `user://import/emblems/`, depois `game/local/emblems/` — ignorada
   pelo git, para logos pessoais —, depois os originais).
 - `src/audio/race_audio.gd` — som da corrida (sons originais de `tools/make_sounds.py` em `assets/audio/`).
-  Na pista 3D cada carro é um disco plano na cor da equipe com o número do piloto (`CarMarker3D`; do jogador: maior, com anel);
+  Na pista 3D cada carro é um disco plano na cor da equipe com o número do piloto (`CarMarker3D`; do jogador: maior, com anel; etiqueta com posição, nome e distância em `TrackTags`, v46);
   zoom só por pinça. A pista mostra corrida ou classificação via `TrackFeed` (adaptador). Corrida e classificação usam a pista em
   tela cheia com painéis de vidro (`UiStyle.G_GLASS`, `ScreenKit.top_shade`/`glass_*`); clima fica na `WeatherSheet` (selo do topo).
 - `src/core/session.gd` — autoload `Session` (escolhas do menu + opções de desenvolvimento).

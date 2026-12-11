@@ -51,3 +51,25 @@ func sim_time() -> float:
 
 func safety_car_out() -> bool:
 	return _race != null and _race.control.flag == RaceControl.Flag.SC
+
+
+## Segunda informação da etiqueta do piloto na pista (v46): na corrida, BOX, LÍDER ou a distância para o carro da
+## frente ("+1,2"); na classificação, vazio (só posição e nome).
+func tag_line(car: CarState) -> String:
+	if _race == null:
+		return ""
+	if car.retired:
+		return "FORA"
+	if car.in_pit:
+		return "BOX"
+	if _race.standings()[0] == car:
+		return "LÍDER"
+	var g := _race.gap_to_car_ahead_s(car)
+	if g < 0.0:
+		g = _race.gap_to_leader_s(car)
+	return ("+%.1f" % g).replace(".", ",")
+
+
+## Posição atual (1 = primeiro).
+func position_of(car: CarState) -> int:
+	return standings().find(car) + 1

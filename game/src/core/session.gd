@@ -38,6 +38,7 @@ const CAMPAIGN_SPONSORS_SCENE := "res://src/ui/campaign_sponsors_screen.tscn"
 const CAMPAIGN_COUNCIL_SCENE := "res://src/ui/campaign_council_screen.tscn"
 const CAMPAIGN_FINANCE_SCENE := "res://src/ui/campaign_finance_screen.tscn"
 const CAMPAIGN_STAFF_SCENE := "res://src/ui/campaign_staff_screen.tscn"
+const CAMPAIGN_SHOWCASE_SCENE := "res://src/ui/campaign_showcase_screen.tscn"  ## Carro em vitrine 3D (v46): a entrada do menu CARRO
 const CAMPAIGN_CAR_SCENE := "res://src/ui/campaign_car_screen.tscn"  ## Carro: notas por área, projetos, esforço, evolução (v42)
 const CAMPAIGN_PROJECT_SCENE := "res://src/ui/campaign_project_screen.tscn"  ## Novo projeto de peça (v42)
 const CAMPAIGN_STUDIO_SCENE := "res://src/ui/campaign_studio_screen.tscn"  ## estúdio de design
@@ -71,6 +72,7 @@ var category := "F1"  ## categoria escolhida (F1/F2/F3) para o Grande Prêmio (e
 var team_select_mode := "gp"  ## escolha de equipe: "campaign" | "gp" | "world"
 var chaos_cfg: Dictionary = {}  ## Corrida Caótica em andamento: {variant, events, interval}; vazio = corrida normal
 var press_mode := "campaign"  ## de quem são as manchetes e a retrospectiva (v43): "campaign" | "world"
+var car_area := ""  ## v46: área a abrir direto na tela de peças (pino da vitrine)
 var project_area := ""  ## área pré-escolhida no Novo projeto (v44)
 var debug_ui := ""  ## --ui=team (abre a folha na tela inicial) · --ui=gallery (estados dos componentes)
 var debug_view_only := false  ## --view-only: só o cenário 3D em tela cheia (base para mockups)
@@ -186,7 +188,7 @@ func _ready() -> void:
 			if c2.mode == "created":
 				TeamEmblems.register_custom(c2.team())
 			open_campaign_standings.call_deferred()
-	elif args.has("car") or args.has("project") or args.has("studio") or args.has("factory") or args.has("staff") or args.has("sponsors") or args.has("finance") or args.has("council") or args.has("calendar") or args.has("teamview") or args.has("hq"):  # (capturas) árvore de P&D / fábrica da campanha salva
+	elif args.has("car") or args.has("project") or args.has("studio") or args.has("factory") or args.has("staff") or args.has("sponsors") or args.has("finance") or args.has("council") or args.has("calendar") or args.has("teamview") or args.has("hq") or args.has("showcase"):  # (capturas) árvore de P&D / fábrica da campanha salva
 		var c4 := Campaign.load_saved()
 		if args.has("fresh"):  # (captura) campanha nova da equipe --team, com --demo = P&D e obras de exemplo
 			c4 = Campaign.new_real(player_team)
@@ -240,6 +242,8 @@ func _ready() -> void:
 				open_campaign_calendar.call_deferred()
 			elif args.has("teamview"):
 				open_campaign_team.call_deferred()
+			elif args.has("showcase"):
+				open_campaign_showcase.call_deferred()
 			elif args.has("hq"):
 				open_campaign_hq.call_deferred()
 			else:
@@ -514,8 +518,14 @@ func open_campaign_staff() -> void:
 	_go(CAMPAIGN_STAFF_SCENE)
 
 
-func open_campaign_car() -> void:
+func open_campaign_car(area := "") -> void:
+	car_area = area
 	_go(CAMPAIGN_CAR_SCENE)
+
+
+## Carro em vitrine 3D (v46): o carro gira no palco com as notas presas nas peças; PEÇAS abre open_campaign_car.
+func open_campaign_showcase() -> void:
+	_go(CAMPAIGN_SHOWCASE_SCENE)
 
 
 func open_campaign_studio() -> void:

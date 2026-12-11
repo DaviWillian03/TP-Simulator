@@ -141,18 +141,38 @@ static func summary(slot: int) -> Dictionary:
 	if has_world(slot):
 		var w := WorldChampionship.load_saved(world_path(slot))
 		if w != null:
-			return {"kind": "world", "team": w.player_team, "title": String(GameData.team_by_id(GameData.teams(), w.player_team).get("name", "")),
-				"line": "MUNDIAL F1 · RD %d/%d" % [mini(w.round + 1, 22), 22],
+			var team := GameData.team_by_id(w.teams(), w.player_team)
+			var rd := mini(w.round + 1, w.cal().size())
+			return {"kind": "world", "team": w.player_team, "title": String(team.get("name", "")), "team_data": team,
+				"line": "MUNDIAL F1 · RD %d/%d" % [rd, w.cal().size()], "mode": "Mundial F1 %d" % w.season,
 				"chips": ["%dº" % w.team_position(w.player_team), "%d PTS" % int(w.team_points.get(w.player_team, 0))],
+				"stats": [["Posição", "%dº" % w.team_position(w.player_team)], ["Rodada", "%d/%d" % [rd, w.cal().size()]],
+					["Pontos", str(int(w.team_points.get(w.player_team, 0)))]],
+				"drivers": _drivers_of(w.drivers(), w.driver_ids_of(w.player_team)),
 				"saved": _stamp(world_path(slot))}
 	if has_campaign(slot):
 		var c := Campaign.load_saved(campaign_path(slot))
 		if c != null:
-			return {"kind": "campaign", "team": c.player_team, "title": String(c.team().get("name", "")),
-				"line": "CAMPANHA · RD %d/%d" % [mini(c.round + 1, Campaign.calendar().size()), Campaign.calendar().size()],
+			var rd := mini(c.round + 1, Campaign.calendar().size())
+			return {"kind": "campaign", "team": c.player_team, "title": String(c.team().get("name", "")), "team_data": c.team(),
+				"line": "CAMPANHA · RD %d/%d" % [rd, Campaign.calendar().size()], "mode": "Campanha · F1 %d" % c.season,
 				"chips": ["%dº" % c.team_position(c.player_team), "US$ %d MI" % roundi(c.budget_musd)],
+				"stats": [["Posição", "%dº" % c.team_position(c.player_team)], ["Rodada", "%d/%d" % [rd, Campaign.calendar().size()]],
+					["Caixa", "%d MI" % roundi(c.budget_musd)]],
+				"drivers": _drivers_of(c.drivers(), c.team_driver_ids(c.player_team)),
 				"saved": _stamp(campaign_path(slot))}
 	return {"kind": ""}
+
+
+## Pilotos (dicionários) da equipe, na ordem dos ids.
+static func _drivers_of(all: Array, ids: Array) -> Array:
+	var out: Array = []
+	for id: Variant in ids:
+		for d: Dictionary in all:
+			if d.get("id", "") == id:
+				out.append(d)
+				break
+	return out
 
 
 static func _stamp(path: String) -> String:

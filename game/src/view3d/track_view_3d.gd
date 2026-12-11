@@ -46,6 +46,8 @@ var _rain: CPUParticles3D
 var _rank_timer := 0.0
 var _motion := MarkerMotion.new()
 var _cars: Dictionary = {}  # CarState -> CarMarker3D
+var _tags: TrackTags  ## etiquetas dos pilotos por cima do 3D (v46)
+var _tag_info: Dictionary = {}  # CarState -> [posição, linha], recalculado junto com a ordem de desenho
 var _sc: Node3D
 var _sc_lights: Array[StandardMaterial3D] = []
 var _sc_pit_d := -1.0  ## SC entrando no box: metros andados no pit lane (−1 = na pista)
@@ -88,6 +90,10 @@ func setup(source: Variant) -> void:
 	_build_track()
 	_world_root.add_child(Scenery3D.new().build(t3, _night))
 	_build_cars()
+	_tags = TrackTags.new()
+	_tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_tags)
+	_tags.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overview_target = t3.bounds_3d().get_center()
 	_target = _overview_target
 	distance = _overview_distance()
@@ -335,8 +341,11 @@ func _process(delta: float) -> void:
 	if _rank_timer <= 0.0:  # quem está à frente desenha por cima; os seus carros sempre na frente
 		_rank_timer = 0.3
 		var order := sim.standings()
+		_tag_info.clear()
 		for i in order.size():
 			(_cars[order[i]] as CarMarker3D).set_rank(i if not order[i].is_player else -1)
+			if order[i].is_player or order[i] == followed:
+				_tag_info[order[i]] = [i + 1, sim.tag_line(order[i])]
 	_motion.step(delta)
 	for car: CarState in _cars:
 		var mi: CarMarker3D = _cars[car]
@@ -366,6 +375,7 @@ func _process(delta: float) -> void:
 				pos += basis.x * _motion.lateral(car)
 		mi.set_alert(not wreck and _motion.is_off_track(car))
 		mi.position = pos + Vector3.UP * 3.0
+	_update_tags()
 	_update_safety_car(delta)
 	var w := sim.weather.wetness
 	var r := sim.weather.rain_now()
@@ -373,6 +383,21 @@ func _process(delta: float) -> void:
 		_last_wet = w
 		_apply_lighting(w, r)
 	_update_camera(delta)
+
+
+## Etiquetas (v46): seus carros e o escolhido na torre, presas acima do disco na tela.
+func _update_tags() -> void:
+	if _tags == null or _cam == null:
+		return
+	var entries: Array = []
+	var k := float(maxi(stretch_shrink, 1))
+	for car: CarState in _tag_info:
+		var mi: CarMarker3D = _cars.get(car)
+		if mi == null or not mi.visible or _cam.is_position_behind(mi.position):
+			continue
+		var info: Array = _tag_info[car]
+		entries.append({"car": car, "rank": info[0], "line": info[1], "pos": _cam.unproject_position(mi.position) * k})
+	_tags.set_entries(entries)
 
 
 ## Céu, sol e pista conforme chuva, umidade e noite.

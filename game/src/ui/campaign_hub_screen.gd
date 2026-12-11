@@ -38,10 +38,11 @@ func _ready() -> void:
 	var h1 := 300.0
 	var y2 := top + h1 + gap
 	var h2 := R.position.y + R.size.y - y2
-	var w3 := (R.size.x - gap * 2) / 3.0
+	# v46 (2026-12-11): o CARRO vira o bloco grande ao lado do GP, com o carro 3D; pilotos descem para a fileira de baixo
+	var w4 := (R.size.x - gap * 3) / 4.0
 	var tiles: Array[Control] = [_pending_row(Rect2(x0, y0, R.size.x, 44)), _gp_tile(Rect2(x0, top, 560, h1)),
-		_car_tile(Rect2(x0 + 560 + gap, top, 290, h1)), _drivers_tile(Rect2(x0 + 866 + gap, top, R.size.x - 866 - gap, h1), color),
-		_hq_tile(Rect2(x0, y2, w3, h2)), _cash_tile(Rect2(x0 + w3 + gap, y2, w3, h2)), _board_tile(Rect2(x0 + (w3 + gap) * 2, y2, w3, h2))]
+		_car_tile(Rect2(x0 + 560 + gap, top, R.size.x - 560 - gap, h1)), _drivers_tile(Rect2(x0, y2, w4, h2), color),
+		_hq_tile(Rect2(x0 + w4 + gap, y2, w4, h2)), _cash_tile(Rect2(x0 + (w4 + gap) * 2, y2, w4, h2)), _board_tile(Rect2(x0 + (w4 + gap) * 3, y2, w4, h2))]
 	for t in tiles:
 		layer.add_child(t)
 	CampaignFrame.apply(layer, "hub", true)
@@ -314,37 +315,58 @@ func _drivers_tile(r: Rect2, color: Color) -> Control:
 	var t := _tile(r, Session.open_campaign_team)
 	_tint(t, UiStyle.SECTION["drivers"])
 	_tile_head(t, "users", UiStyle.SECTION["drivers"], "PILOTOS")
+	# v46: fotos grandes lado a lado, com sobrenome e posição/pontos embaixo de cada uma
 	var ids := campaign.team_driver_ids(campaign.player_team)
-	var ratings: Array[String] = []
-	var names: Array[String] = []
-	for i in ids.size():
+	var rows := campaign.driver_standings()
+	var n := mini(ids.size(), 2)
+	var colw := (r.size.x - 24.0) / maxf(n, 1)
+	var av_size := int(minf(colw - 16.0, r.size.y - 150.0))
+	for i in n:
 		var d := _driver(ids[i])
-		var av := DriverPhotos.make_avatar(d, color, 92)
-		av.position = Vector2(r.size.x - 24 - 92 - (ids.size() - 1 - i) * 70, 62)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 2)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.position = Vector2(12 + colw * i, 56)
+		v.size = Vector2(colw, r.size.y - 60)
+		var av := DriverPhotos.make_avatar(d, color, av_size)
+		av.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		av.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		t.add_child(av)
-		ratings.append(str(int(d.get("rating", 0))))
+		v.add_child(av)
 		var nm := String(d.get("name", ""))
-		names.append(nm.get_slice(" ", nm.get_slice_count(" ") - 1))
-	_poster_text(t, r, " · ".join(ratings), " · ".join(names))
+		var sn := UiStyle.g_label(nm.get_slice(" ", nm.get_slice_count(" ") - 1), 16, UiStyle.G_TEXT, "black")
+		sn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sn.clip_text = true
+		sn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(sn)
+		var pos := 0
+		var pts := 0
+		for k in rows.size():
+			if String(rows[k][0]) == ids[i]:
+				pos = k + 1
+				pts = int(rows[k][1])
+		var info := UiStyle.g_label("P%d · %d pts" % [pos, pts], 12, UiStyle.G_TEXT_2, "black")
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(info)
+		t.add_child(v)
 	return t
 
 
 func _car_tile(r: Rect2) -> Control:
-	var t := _tile(r, Session.open_campaign_car, Color("#1d1813"))
+	var t := _tile(r, Session.open_campaign_showcase, Color("#1d1813"))
 	_tint(t, UiStyle.SECTION["car"])
 	_tile_head(t, "car", UiStyle.SECTION["car"], "CARRO", true)
 	var delivered := campaign.my_parts().done_research.size()
 	if delivered > 0:
 		ScreenKit.place(_pill_chip("%d NOVA%s" % [delivered, "" if delivered == 1 else "S"], "bell", UiStyle.G_WARN, UiStyle.G_INK), t, Control.PRESET_TOP_RIGHT, Vector2(-16, 14))
-	var car := TextureRect.new()
-	car.texture = CarArt.car_texture(campaign.team())
-	car.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	car.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	car.position = Vector2(16, 64)
-	car.size = Vector2(r.size.x - 32, 110)
-	car.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# v46: o carro 3D da equipe em vitrine (pintura atual); desenhado uma vez, não gasta bateria parado
+	var car := CarShowcase.make(campaign.team())
+	car.position = Vector2(110, 26)
+	car.size = Vector2(r.size.x - 120, 230)
 	t.add_child(car)
+	var busy := campaign.my_parts().research.size()
+	if busy > 0:
+		ScreenKit.place(_pill_chip("%d PEÇA%s NA FÁBRICA" % [busy, "" if busy == 1 else "S"], "wrench", UiStyle.SECTION["car"], UiStyle.G_INK),
+			t, Control.PRESET_BOTTOM_RIGHT, Vector2(-16, -16))
 	var g := campaign.car_grid()
 	_poster_text(t, r, str(roundi(float(g["score"]))), "%dº do grid · %s %d" % [int(g["rank"]), "rival" if int(g["rank"]) > 1 else "2º", roundi(float(g["rival_score"]))])
 	return t
