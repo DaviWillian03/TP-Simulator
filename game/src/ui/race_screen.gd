@@ -51,6 +51,7 @@ const CHAMP_EVERY := 3
 const CHAMP_TOP := 5
 var _plan_box: VBoxContainer  ## avisos "hora de parar" da estratégia do jogador
 var _plan_banners: Dictionary = {}  ## CarState -> {node, lap}
+var _intro: SessionIntro = null  ## abertura da sessão (v48) enquanto passa
 var _start_lights: StartLights = null  ## semáforo antes da largada (a corrida espera as luzes apagarem)
 
 
@@ -111,7 +112,10 @@ func _ready() -> void:
 	if Session.debug_pit or Session.debug_tap:
 		_debug_pit_state()
 	if sim.time_s < 0.5 and Session.debug_advance_s <= 0.0 and not sim.is_over():
-		_begin_start_lights()
+		# v48: abertura da sessão (ilha da pista + título) antes do semáforo; desligada: semáforo direto
+		_intro = SessionIntro.play(self, _track_view, sim.track.grand_prix.to_upper(), "%s · %s" % [sim.track.name, sim.track.short_name],
+			sim.track.country_code, "SPRINT" if sim.sprint else "CORRIDA", SessionIntro.session_chips(sim.track, sim.weather, sim.total_laps),
+			_begin_start_lights)
 	else:
 		_toasts.push("Luzes apagadas! %d voltas em %s." % [sim.total_laps, sim.track.short_name])
 	if sim.is_over():  # (só acontece quando a corrida foi avançada antes de abrir a tela)
@@ -1230,6 +1234,9 @@ func _show_podium() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:  # botão "voltar" do Android (e Esc no PC)
+		if is_instance_valid(_intro):  # durante a abertura, voltar só pula a abertura
+			_intro.skip()
+			return
 		if _drawer != null and _drawer.visible:  # com o DADOS aberto, voltar só fecha a folha
 			_drawer.visible = false
 			return

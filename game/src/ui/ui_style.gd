@@ -246,6 +246,10 @@ static func format_time(seconds: float) -> String:
 const G_BG := Color("#0c182b")  ## v47 (2026-12-11): azul-noite no lugar do preto ("preto muito morto")
 const G_CARD := Color("#0f1d33")  ## cartão sólido sobre o fundo (v47)
 const G_CARD_2 := Color("#172a47")  ## cartão mais claro / folha (v47)
+# fundo da abertura da sessão (v48). Entra no tonemap/ajuste da pista 3D, que muda a cor de forma diferente
+# em cada renderizador; estes valores saem na tela como ~#10234c nos dois.
+const G_INTRO_BG_PC := Color("#2a3248")
+const G_INTRO_BG_CEL := Color("#1a2840")  ## fundo sob a ilha da pista na abertura da sessão (v48)
 const G_WALL_TOP := Color("#1a2c48")
 const G_WALL_BOTTOM := Color("#10203a")
 const G_FLOOR_TOP := Color("#15263f")

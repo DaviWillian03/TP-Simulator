@@ -15,6 +15,7 @@ const SIDE_TOP := 78.0
 
 var weekend: WeekendSim
 var q: QualiSim
+var _intro: SessionIntro = null  ## abertura da sessão (v48) enquanto passa
 var _weather_btn: Button  ## selo do clima: abre a folha de clima, igual à corrida (2026-11-18)
 var time_scale := 4.0
 var _view: TrackView3D
@@ -146,6 +147,9 @@ func _ready() -> void:
 	_refresh_ui()
 	if q.waiting or q.is_over():  # (capturas com --advance chegam aqui já com a parte encerrada)
 		_show_result.call_deferred(q.segment)
+	elif q.total_time <= 0.0:  # v48: abertura da sessão antes do Q1 (a sessão espera)
+		_intro = SessionIntro.play(self, _view, q.track.grand_prix.to_upper(), "%s · %s" % [q.track.name, q.track.short_name],
+			q.track.country_code, "CLASSIF. SPRINT" if q.sprint else "CLASSIFICAÇÃO", SessionIntro.session_chips(q.track, q.weather, 0), func() -> void: pass)
 
 
 func _build_top_bar(layer: Control) -> void:
@@ -688,7 +692,7 @@ func _refresh_weather() -> void:
 func _process(delta: float) -> void:
 	if q == null:
 		return
-	if not q.is_over() and not q.waiting and _out_sheet == null:  # folha de saída aberta: a sessão espera a decisão
+	if not q.is_over() and not q.waiting and _out_sheet == null and not is_instance_valid(_intro):  # folha de saída aberta: a sessão espera a decisão
 		q.advance(delta * time_scale)
 	_refresh -= delta
 	if _refresh <= 0.0:
@@ -870,4 +874,7 @@ func _build_end_card() -> PanelContainer:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if is_instance_valid(_intro):  # durante a abertura, voltar só pula a abertura
+			_intro.skip()
+			return
 		Session.go_to_weekend()

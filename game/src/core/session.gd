@@ -74,6 +74,7 @@ var chaos_cfg: Dictionary = {}  ## Corrida Caótica em andamento: {variant, even
 var press_mode := "campaign"  ## de quem são as manchetes e a retrospectiva (v43): "campaign" | "world"
 var car_area := ""  ## v46: área a abrir direto na tela de peças (pino da vitrine)
 var project_area := ""  ## área pré-escolhida no Novo projeto (v44)
+var debug_intro_t := -1.0  ## --intro=<s>: abertura da sessão parada nesse instante (capturas, v48)
 var debug_ui := ""  ## --ui=team (abre a folha na tela inicial) · --ui=gallery (estados dos componentes)
 var debug_view_only := false  ## --view-only: só o cenário 3D em tela cheia (base para mockups)
 var debug_camera: Dictionary = {}  ## --yaw --pitch --dist --cam=<n> (capturas da vista 3D)
@@ -142,6 +143,7 @@ func _ready() -> void:
 	debug_tap = args.has("tap")
 	debug_view_only = args.has("view-only")
 	debug_ui = args.get("ui", "")
+	debug_intro_t = float(args["intro"]) if args.has("intro") else -1.0
 	if args.has("cutout"):  # --cutout=44 ou --cutout=esq,topo,dir,base: simula o furo da câmera no PC
 		var cv := String(args["cutout"]).split_floats(",")
 		SafeArea.debug = Vector4(cv[0], 0, 0, 0) if cv.size() == 1 else Vector4(cv[0], cv[1], cv[2], cv[3])

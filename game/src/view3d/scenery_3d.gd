@@ -147,6 +147,56 @@ func _terrain() -> void:
 				lm.albedo_color = Color(0.45, 0.48, 0.6)
 		mesh.material_override = lm
 	root.add_child(mesh)
+	_skirt(verts)
+
+
+## Laterais de terra na borda do mapa (v48): vista de longe, a pista vira uma "ilha" — bloco de chão com camada de grama,
+## terra e base escura (abertura da sessão). De perto ninguém vê a borda.
+func _skirt(verts: PackedVector3Array) -> void:
+	var low := INF
+	for v in verts:
+		low = minf(low, v.y)
+	var bottom := low - maxf(_box.size.x, _box.size.z) * 0.05
+	var ring: Array[int] = []  # índices da borda, dando a volta
+	for gx in GRID + 1:
+		ring.append(gx)
+	for gz in range(1, GRID + 1):
+		ring.append(gz * (GRID + 1) + GRID)
+	for gx in range(GRID - 1, -1, -1):
+		ring.append(GRID * (GRID + 1) + gx)
+	for gz in range(GRID - 1, 0, -1):
+		ring.append(gz * (GRID + 1))
+	var center := Vector3(_box.get_center().x, 0, _box.get_center().z)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var grass := Color("#56803a")
+	var dirt := Color("#5c3e24")
+	var base := Color("#25180d")
+	for k in ring.size():
+		var a := verts[ring[k]]
+		var b := verts[ring[(k + 1) % ring.size()]]
+		var out := ((a + b) * 0.5 - center)
+		out.y = 0.0
+		var n := out.normalized()
+		var a1 := Vector3(a.x, a.y - (a.y - bottom) * 0.1, a.z)
+		var b1 := Vector3(b.x, b.y - (b.y - bottom) * 0.1, b.z)
+		var a2 := Vector3(a.x, bottom, a.z)
+		var b2 := Vector3(b.x, bottom, b.z)
+		for q: Array in [[a, b, b1, a1, grass, grass], [a1, b1, b2, a2, dirt, base]]:
+			for i in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(n)
+				st.set_color(q[4] if i < 2 else q[5])
+				st.add_vertex(q[i])
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.name = "MapSkirt"
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
 
 
 func ground_height(p: Vector3) -> float:

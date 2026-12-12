@@ -350,7 +350,7 @@ func _process(delta: float) -> void:
 	for car: CarState in _cars:
 		var mi: CarMarker3D = _cars[car]
 		var wreck := not sim.marker_visible(car) and _motion.is_wreck_visible(car)
-		mi.visible = sim.marker_visible(car) or wreck
+		mi.visible = (sim.marker_visible(car) or wreck) and _pre_intro.is_empty()  # na abertura (v48) a ilha aparece limpa
 		if not mi.visible:
 			continue
 		var d := _motion.wreck_distance(car) if wreck else sim.render_distance(car) + _motion.distance_offset(car)
@@ -383,6 +383,63 @@ func _process(delta: float) -> void:
 		_last_wet = w
 		_apply_lighting(w, r)
 	_update_camera(delta)
+
+
+## --- abertura da sessão (v48) -----------------------------------------------------------------
+## A câmera sobe bem alto e gira em volta do mapa: com o céu azul-noite e as laterais de terra (Scenery3D._skirt), a pista
+## vira uma "ilha" flutuando. `intro_progress(k)` anda de 0 (longe, entrando pelas nuvens) a 1 (perto do enquadramento
+## geral); `end_intro()` devolve a câmera e o céu como estavam.
+var _pre_intro: Dictionary = {}
+
+
+func start_intro() -> void:
+	_pre_intro = {"yaw": yaw, "pitch": pitch, "distance": distance, "mode": cam_mode, "followed": followed}
+	cam_mode = CamMode.OVERVIEW
+	followed = null
+	_target = _overview_target
+	if _tags != null:
+		_tags.visible = false
+	_last_wet = sim.weather.wetness  # luz do clima já aplicada, para o céu da abertura não ser trocado no 1º quadro
+	_apply_lighting(_last_wet, sim.weather.rain_now())
+	# fundo da abertura: azul-noite sólido (o céu segue iluminando a ilha, então a luz é a mesma da corrida).
+	_env.background_mode = Environment.BG_COLOR
+	_env.background_color = UiStyle.G_INTRO_BG_CEL if RenderingServer.get_current_rendering_method() == "gl_compatibility" else UiStyle.G_INTRO_BG_PC
+	_env.fog_enabled = false
+	_cam.far = maxf(9000.0, intro_dist() * 4.0)  # a câmera começa bem longe: sem isso a ilha sai cortada
+	intro_progress(0.0)
+
+
+func intro_dist() -> float:
+	var b := t3.bounds_3d()
+	return maxf(b.size.x, b.size.z) * 2.6
+
+
+func intro_progress(k: float) -> void:
+	var e := 1.0 - pow(1.0 - clampf(k, 0.0, 1.0), 3.0)  # sai rápido e assenta devagar
+	distance = lerpf(intro_dist() * 2.4, intro_dist(), e)
+	pitch = lerpf(1.2, 0.78, e)
+	yaw = float(_pre_intro.get("yaw", yaw)) + 0.9 - 0.9 * e - 0.25 * k
+
+
+func end_intro() -> void:
+	if _pre_intro.is_empty():
+		return
+	yaw = _pre_intro["yaw"]
+	pitch = _pre_intro["pitch"]
+	distance = _pre_intro["distance"]
+	cam_mode = _pre_intro["mode"]
+	followed = _pre_intro["followed"]
+	_pre_intro = {}
+	if _tags != null:
+		_tags.visible = true
+	_env.background_mode = Environment.BG_SKY
+	_cam.far = 9000.0
+	_env.fog_enabled = true
+	_last_wet = -1.0  # o próximo quadro refaz céu e neblina pelo clima atual
+
+
+func in_intro() -> bool:
+	return not _pre_intro.is_empty()
 
 
 ## Etiquetas (v46): seus carros e o escolhido na torre, presas acima do disco na tela.

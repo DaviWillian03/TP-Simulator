@@ -169,6 +169,9 @@ func _right_card() -> void:
 	_row(v, "Dicas na primeira vez", "", _toggle(Settings.tips_on, func(x: bool) -> void:
 		Settings.tips_on = x
 		Settings.save_all()))
+	_row(v, "Cenas animadas", "", _toggle(Settings.scenes_on, func(x: bool) -> void:
+		Settings.scenes_on = x
+		Settings.save_all()))
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 8)
 	v.add_child(gap)

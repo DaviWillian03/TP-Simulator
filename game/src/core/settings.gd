@@ -14,6 +14,7 @@ static var text_size := "normal"
 static var start_speed := 2
 static var slow_on_decisions := true
 static var tips_on := true
+static var scenes_on := true  ## v48: abertura da sessão, carregamento com o carro e carro entrando nos menus
 static var tips_seen: Array = []
 static var fullscreen := false  ## PC: tela cheia (F11 alterna)
 static var graphics := "high"  ## PC: "high" (sombra suave, oclusão de ambiente, antisserrilhado) ou "low"
@@ -64,6 +65,7 @@ static func load_all() -> void:
 	start_speed = int(d.get("start_speed", start_speed)) if int(d.get("start_speed", 2)) in [1, 2, 4] else 2
 	slow_on_decisions = bool(d.get("slow_on_decisions", slow_on_decisions))
 	tips_on = bool(d.get("tips_on", tips_on))
+	scenes_on = bool(d.get("scenes_on", scenes_on))
 	tips_seen = d.get("tips_seen", [])
 	fullscreen = bool(d.get("fullscreen", fullscreen))
 	graphics = String(d.get("graphics", graphics)) if String(d.get("graphics", "")) in ["high", "low"] else "high"
@@ -74,7 +76,7 @@ static func save_all() -> void:
 	if f == null:
 		return
 	f.store_string(JSON.stringify({"master": master, "sfx": sfx, "music": music, "touch_sounds": touch_sounds, "text_size": text_size,
-		"start_speed": start_speed, "slow_on_decisions": slow_on_decisions, "tips_on": tips_on, "tips_seen": tips_seen,
+		"start_speed": start_speed, "slow_on_decisions": slow_on_decisions, "tips_on": tips_on, "scenes_on": scenes_on, "tips_seen": tips_seen,
 		"fullscreen": fullscreen, "graphics": graphics}, " "))
 
 
