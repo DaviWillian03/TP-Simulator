@@ -78,6 +78,38 @@ func screen_point(local: Vector3) -> Vector2:
 	return p * (size / Vector2(_vp.size)) if _vp.size.x > 0 else p
 
 
+## Reflexo no chão (carregamento v48): a MESMA imagem do SubViewport, espelhada e sumindo para baixo — não renderiza
+## o carro de novo. Ponha no mesmo pai, ANTES da vitrine, e chame `place_reflection` depois que ela tiver tamanho.
+func make_reflection(alpha := 0.22) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = _vp.get_texture()
+	r.flip_v = true
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\nuniform float alpha = 0.22;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n" \
+		+ "\t// UV.y aqui já é a imagem espelhada: a linha do chão fica no alto do retângulo\n" \
+		+ "\tCOLOR = vec4(c.rgb, c.a * alpha * clamp(1.0 - (UV.y - 0.45) * 2.4, 0.0, 1.0));\n}\n"
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("alpha", alpha)
+	r.material = m
+	return r
+
+
+## Encaixa o reflexo espelhando a imagem perto do ponto mais baixo do carro na tela (o canto da caixa mais perto da
+## câmera), para o reflexo não se misturar com a asa da frente. Chamar a cada quadro numa vitrine que gira.
+func place_reflection(r: TextureRect) -> void:
+	var g := 0.0
+	for x: float in [BOX_MIN.x, BOX_MAX.x]:
+		for z: float in [BOX_MIN.z, BOX_MAX.z]:
+			g = maxf(g, screen_point(Vector3(x, 0.0, z)).y)
+	g = lerpf(screen_point(Vector3.ZERO).y, g, 0.45)  # meio-termo: perto das rodas sem invadir a asa da frente
+	r.position = Vector2(position.x, position.y + 2.0 * g - size.y)
+	r.size = size
+
+
 ## O ponto está do lado do carro que a câmera vê? (lado de trás = pino mais apagado)
 func faces_camera(local: Vector3) -> bool:
 	if _cam == null or _car == null or absf(local.z) < 0.1:

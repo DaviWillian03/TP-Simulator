@@ -74,6 +74,7 @@ var chaos_cfg: Dictionary = {}  ## Corrida Caótica em andamento: {variant, even
 var press_mode := "campaign"  ## de quem são as manchetes e a retrospectiva (v43): "campaign" | "world"
 var car_area := ""  ## v46: área a abrir direto na tela de peças (pino da vitrine)
 var project_area := ""  ## área pré-escolhida no Novo projeto (v44)
+var debug_loading := false  ## --loading: tela de carregamento parada (capturas, v48)
 var debug_intro_t := -1.0  ## --intro=<s>: abertura da sessão parada nesse instante (capturas, v48)
 var debug_ui := ""  ## --ui=team (abre a folha na tela inicial) · --ui=gallery (estados dos componentes)
 var debug_view_only := false  ## --view-only: só o cenário 3D em tela cheia (base para mockups)
@@ -153,6 +154,9 @@ func _ready() -> void:
 		sim_overrides["incident_rate"] = float(args["incidents"])
 	_screenshot_path = args.get("screenshot", "")
 	_screenshot_frames = int(args.get("frames", "30"))
+	if args.has("loading"):  # (captura) carregamento do carro parado em 45% (v48), por cima da tela inicial
+		debug_loading = true
+		(func() -> void: LoadingScreen.open(self, TITLE_SCENE, player_team_dict(), loading_title())).call_deferred()
 	if args.has("race"):
 		race_seed = int(args.get("seed", "1"))
 		if args.has("chaos"):  # (captura) --race --chaos[=variante]: Corrida Caótica
@@ -373,9 +377,29 @@ func _go(path: String) -> void:
 	if dev_flags or not is_inside_tree():
 		get_tree().change_scene_to_file(path)
 		return
-	var team := GameData.any_team(player_team)
+	var team := player_team_dict()
+	if path in LOADING_SCENES and LoadingScreen.wanted():  # telas pesadas do GP: carregamento com o carro (v48)
+		LoadingScreen.open(self, path, team, loading_title())
+		return
 	var col := UiStyle.team_accent(team) if not team.is_empty() else UiStyle.RED
 	ScreenTransition.play(self, col, func() -> void: get_tree().change_scene_to_file(path))
+
+
+## Telas que abrem com o carregamento do carro (v48): as que montam a pista 3D ou o fim de semana.
+const LOADING_SCENES := [WEEKEND_SCENE, QUALI_SCENE, RACE_SCENE]
+
+
+## Equipe do jogador com a pintura atual (na campanha, inclusive a equipe criada).
+func player_team_dict() -> Dictionary:
+	if campaign != null and campaign.player_team == player_team:
+		return campaign.team()
+	return GameData.any_team(player_team)
+
+
+## Nome do GP que está carregando (caixa alta é feita pelo AllCaps).
+func loading_title() -> String:
+	var c: Dictionary = weekend.circuit if weekend != null else GameData.circuit(circuit_id)
+	return String(c.get("grand_prix", c.get("name", "")))
 
 
 func go_to_title() -> void:

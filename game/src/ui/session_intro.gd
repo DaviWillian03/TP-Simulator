@@ -120,6 +120,8 @@ func _process(delta: float) -> void:
 		_t = Session.debug_intro_t
 		_apply(_t)
 		return
+	if LoadingScreen.busy:  # o carregamento ainda cobre a tela: a abertura começa quando ele sair
+		return
 	_t += delta
 	_apply(_t)
 	if _t >= DURATION + FADE:
@@ -167,6 +169,8 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if LoadingScreen.busy:
+		return
 	if event is InputEventKey and event.is_pressed() and (event as InputEventKey).keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 		skip()
 		get_viewport().set_input_as_handled()
