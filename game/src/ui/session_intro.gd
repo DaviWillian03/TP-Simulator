@@ -12,6 +12,8 @@ signal finished
 const DURATION := 3.1
 const FADE := 0.35
 
+static var test_force := false  ## (testes) abre mesmo sem tela
+
 var view: TrackView3D
 var gp_title := ""
 var subtitle := ""
@@ -32,6 +34,8 @@ var _hint: Label
 static func wanted() -> bool:
 	if Session.debug_intro_t >= 0.0:
 		return true
+	if DisplayServer.get_name() == "headless" and not test_force:  # testes e relatórios: sessão direto
+		return false
 	return Settings.scenes_on and Session.debug_advance_s <= 0.0 and not Session.debug_view_only and Session.debug_camera.is_empty() \
 		and Session.debug_ui == "" and not Session.debug_pause
 
@@ -229,39 +233,39 @@ static func _cloud_texture() -> Texture2D:
 ## Esconde a interface da tela (painéis, barras) durante a abertura, deixando só o ramo que leva a `keep` (a pista).
 ## Devolve o que escondeu, para `show_hud` devolver.
 static func hide_hud(screen: Node, keep: Node) -> Array:
-	var hidden: Array = []
+	var hid: Array = []
 	for c in screen.get_children():
 		if c == keep or not (c is CanvasItem):
 			continue
 		if c.is_ancestor_of(keep):
-			hidden.append_array(hide_hud(c, keep))
+			hid.append_array(hide_hud(c, keep))
 		elif (c as CanvasItem).visible:
 			(c as CanvasItem).visible = false
-			hidden.append(c)
-	return hidden
+			hid.append(c)
+	return hid
 
 
-static func show_hud(hidden: Array) -> void:
-	for c: Variant in hidden:
+static func show_hud(hid: Array) -> void:
+	for c: Variant in hid:
 		if is_instance_valid(c):
 			(c as CanvasItem).visible = true
 
 
 ## Monta e mostra a abertura por cima de `screen`; `done` roda quando ela termina (ou na hora, se estiver desligada).
-static func play(screen: Control, v: TrackView3D, title: String, sub: String, code: String, name: String, chip_list: Array, done: Callable) -> SessionIntro:
+static func play(screen: Control, v: TrackView3D, title: String, sub: String, code: String, sess_name: String, chip_list: Array, done: Callable) -> SessionIntro:
 	if not wanted() or v == null:
 		done.call()
 		return null
-	var hidden := hide_hud(screen, v)
+	var hid := hide_hud(screen, v)
 	var it := SessionIntro.new()
 	it.view = v
 	it.gp_title = title
 	it.subtitle = sub
 	it.country_code = code
-	it.session_name = name
+	it.session_name = sess_name
 	it.chips = chip_list
 	it.finished.connect(func() -> void:
-		show_hud(hidden)
+		show_hud(hid)
 		done.call())
 	screen.add_child(it)
 	return it

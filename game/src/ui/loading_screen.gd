@@ -47,7 +47,7 @@ static func open(host: Node, scene_path: String, team_dict: Dictionary, title: S
 
 ## Deve aparecer? (opção do jogador; nunca nos atalhos de desenvolvimento, que trocam de tela direto)
 static func wanted() -> bool:
-	return Settings.scenes_on and not Session.dev_flags
+	return Settings.scenes_on and not Session.dev_flags and DisplayServer.get_name() != "headless"
 
 
 func _ready() -> void:

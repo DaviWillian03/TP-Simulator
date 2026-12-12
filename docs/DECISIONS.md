@@ -1191,4 +1191,22 @@ Respostas do usuário:
 ### Cenas animadas (pedido de 2026-12-11, olhando o vídeo do Motorsport Manager)
 - O usuário escolheu 3 de 4: **abertura da sessão** (pista 3D como ilha flutuante + título), **carregamento com o carro
   3D** no estúdio e **carro entrando nos menus** (escolha de equipe e vitrine). Ficou de fora o pódio animado.
-  Próximo passo: mockup v48 antes do Godot.
+- Mockup v48 (`design/mockups/v48-cenas-animadas.html`): **"Aprovar as 3"**. Implementado no Godot:
+  - **Abertura da sessão** (`SessionIntro`): antes da classificação, da sprint e da corrida jogadas (o treino é sempre
+    simulado, então não tem). A câmera da pista sai das nuvens bem alto e desce girando; a malha do chão ganhou laterais de
+    terra (`Scenery3D._skirt`, "MapSkirt"), e com o fundo azul-noite o mapa vira uma ilha. Entra o nome do GP com a
+    bandeira, depois o nome da sessão (CLASSIFICAÇÃO, SPRINT, CORRIDA) com voltas e chance de chuva. ~3 s; toque, clique,
+    Esc, espaço ou Enter pulam. A sessão não anda durante a abertura (a corrida só acende o semáforo no fim). O fundo é cor
+    sólida (`UiStyle.G_INTRO_BG_PC/_CEL`: o tonemap muda a cor de modo diferente em cada renderizador; os dois saem ~#10234c)
+    e o céu continua iluminando a ilha, então a luz é a da corrida. Dev `--intro=<s>` (parada nesse instante).
+  - **Carregamento com o carro** (`LoadingScreen`): fim de semana, classificação e corrida abrem por trás de uma cortina
+    com o carro 3D da equipe girando (uma volta a cada 10 s), reflexo no chão (a própria imagem espelhada, sem renderizar de
+    novo), "CARREGANDO / GP …", barra na cor da equipe e uma linha da Ajuda (`data/help.json`, texto já revisado). A cena
+    carrega em outra thread (`ResourceLoader.load_threaded_request`), então a barra anda de verdade; a abertura espera a
+    cortina sair (`LoadingScreen.busy`). Mínimo de 1,1 s na tela. Dev `--loading` (parado em 45%).
+  - **Carro entrando nos menus:** a escolha de equipe trocou o carro desenhado pelo `CarShowcase` 3D (arrastar e ← → giram):
+    chega pela direita com rastro, freia com um balanço e gira devagar; ao tocar noutra equipe o atual sai pela esquerda e o
+    brilho do fundo passa para a nova cor. A vitrine do Carro também abre com o carro chegando (os pinos aparecem quando
+    ele para).
+  - Tudo desligável em **Configurações → Cenas animadas** (`Settings.scenes_on`). Nunca aparecem nos atalhos de
+    desenvolvimento nem sem tela (testes; `SessionIntro.test_force` liga nos testes da v48).
