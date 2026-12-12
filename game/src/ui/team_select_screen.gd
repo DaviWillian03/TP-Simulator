@@ -18,12 +18,24 @@ var _backdrop: GarageBackdrop
 var _slab: Panel
 var _giant: Label
 var _name: Label
-var _car: CarHero
+var _car: CarShowcase  ## carro 3D da equipe (v48: entra pela direita, gira; arrastar gira à mão)
+var _refl: TextureRect
+var _car_slot := 0  ## posição do carro na pilha do _layer (atrás dos painéis)
+var _leaving: Array[Control] = []  ## carro anterior saindo pela esquerda (+ reflexo)
+var _streaks: _Streaks
+var _glow := Color.TRANSPARENT
 var _info: VBoxContainer
 var _drivers: VBoxContainer
 var _goal: PanelContainer
 var _strip: HBoxContainer
 var _mode_label: Label
+
+
+const CAR_POS := Vector2(336, 262)  ## onde o carro assenta (entre os dois painéis)
+const CAR_SIZE := Vector2(580, 300)
+const CAR_SPIN := 12.0  ## giro lento depois de assentar (graus/s)
+const ENTER_S := 0.6
+const LEAVE_S := 0.38
 
 
 func _ready() -> void:
@@ -77,11 +89,11 @@ func _ready() -> void:
 		seg.custom_minimum_size = Vector2(240, 0)
 		ScreenKit.place(seg, _layer, Control.PRESET_TOP_RIGHT, Vector2(-44, 30))
 
-	_car = CarHero.new()
-	_layer.add_child(_car)
-	_car.position = Vector2(300, 318)
-	_car.custom_minimum_size = Vector2(680, 200)
-	_car.size = Vector2(680, 200)
+	_streaks = _Streaks.new()
+	_streaks.position = Vector2(CAR_POS.x + 330, CAR_POS.y + 120)
+	_streaks.size = Vector2(520, 150)
+	_layer.add_child(_streaks)
+	_car_slot = _layer.get_child_count()
 
 	_info = VBoxContainer.new()
 	_info.add_theme_constant_override("separation", 4)
@@ -168,7 +180,7 @@ func _team_rank(tid: String) -> int:
 func _apply() -> void:
 	var t := GameData.team_by_id(_teams, _team)
 	var col := Color(t["color"])
-	_backdrop.set_glow(col, 0.32)
+	_set_glow(col)
 	var sb := UiStyle.g_box(col, 26, 0, 0)
 	sb.corner_radius_top_left = 0
 	sb.corner_radius_top_right = 0
@@ -183,8 +195,7 @@ func _apply() -> void:
 		fs -= 6
 	_giant.add_theme_font_size_override("font_size", fs)
 	var drivers: Array = _season_drivers().filter(func(d: Dictionary) -> bool: return d["team"] == _team)
-	var c2 := Color(t.get("color2", "#ffffff"))
-	_car.set_team(_team, int(drivers[0]["number"]) if not drivers.is_empty() else 0, c2 if c2.get_luminance() > 0.35 else Color.WHITE, t)
+	_swap_car(t)
 	_fill_info(t)
 	_fill_drivers(drivers, col)
 	if _goal != null:
@@ -382,6 +393,107 @@ func _back() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_back()
+
+
+# --- carro entrando (mockup v48-3) --------------------------------------------------------------
+
+## Troca o carro: o atual sai pela esquerda, o novo chega pela direita com rastro, freia com um balanço e gira devagar.
+func _swap_car(t: Dictionary) -> void:
+	for n in _leaving:  # trocas rápidas: o que ainda estava saindo some de vez
+		if is_instance_valid(n):
+			n.queue_free()
+	_leaving.clear()
+	var anim := CarShowcase.entrance_wanted()
+	if _car != null:
+		var old := _car
+		var old_refl := _refl
+		if anim:
+			_leaving.append_array([old, old_refl])
+			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			tw.tween_property(old, "position:x", CAR_POS.x - 1100.0, LEAVE_S)
+			tw.tween_property(old, "modulate:a", 0.0, LEAVE_S)
+			tw.tween_property(old_refl, "modulate:a", 0.0, LEAVE_S * 0.6)
+			tw.chain().tween_callback(func() -> void:
+				for n: Control in [old, old_refl]:
+					if is_instance_valid(n):
+						n.queue_free())
+		else:
+			old.queue_free()
+			old_refl.queue_free()
+	_car = CarShowcase.make(t, true)
+	_car.interactive = true
+	_car.size = CAR_SIZE
+	_car.position = CAR_POS
+	_refl = null
+	_layer.add_child(_car)
+	_layer.move_child(_car, mini(_car_slot, _layer.get_child_count() - 1))
+	_refl = _car.make_reflection(0.18)
+	_refl.visible = false
+	_layer.add_child(_refl)
+	_layer.move_child(_refl, _car.get_index())
+	if not anim:
+		_car.spin_dps = CAR_SPIN
+		return
+	_car.position.x = CAR_POS.x + 900.0
+	var car := _car
+	var tw2 := create_tween()
+	tw2.tween_property(car, "position:x", CAR_POS.x, ENTER_S).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw2.tween_callback(func() -> void:
+		if is_instance_valid(car) and not car._drag:
+			car.spin_dps = CAR_SPIN)
+	_streaks.play(ENTER_S * 0.8)
+
+
+## Brilho do fundo passa da cor da equipe anterior para a nova (sem salto).
+func _set_glow(col: Color) -> void:
+	if _glow.a == 0.0 or not CarShowcase.entrance_wanted():
+		_glow = col
+		_backdrop.set_glow(col, 0.32)
+		return
+	var from := _glow
+	_glow = col
+	create_tween().tween_method(func(c: Color) -> void: _backdrop.set_glow(c, 0.32), from, col, 0.45)
+
+
+func _process(_delta: float) -> void:
+	if _car != null and _refl != null:
+		_car.place_reflection(_refl)
+		_refl.position.x = _car.position.x
+		_refl.modulate.a = _car.modulate.a
+		_refl.visible = true
+	for i in range(0, _leaving.size(), 2):  # reflexo do carro que sai acompanha o carro
+		var c := _leaving[i]
+		var r := _leaving[i + 1] if i + 1 < _leaving.size() else null
+		if is_instance_valid(c) and is_instance_valid(r):
+			r.position.x = c.position.x
+
+
+## Rastro de velocidade atrás do carro que chega: riscos claros que esticam e somem.
+class _Streaks:
+	extends Control
+	var k := 1.0  ## 0 = começo (riscos longos e fortes), 1 = sumiu
+	const LINES := [[0.15, 0.62, 0.0], [0.38, 0.5, 0.12], [0.6, 0.78, 0.05], [0.82, 0.4, 0.2]]  ## [y, largura, atraso]
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func play(dur: float) -> void:
+		k = 0.0
+		var tw := create_tween()
+		tw.tween_property(self, "k", 1.0, dur).set_ease(Tween.EASE_OUT)
+
+	func _process(_d: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		if k >= 1.0:
+			return
+		for ln: Array in LINES:
+			var a := clampf(1.0 - k * 1.4 + float(ln[2]), 0.0, 1.0)
+			var w := size.x * float(ln[1]) * (1.0 - k * 0.6)
+			var x := size.x * (0.2 + k * 0.8)
+			var y := size.y * float(ln[0])
+			draw_line(Vector2(x, y), Vector2(x + w, y), Color(UiStyle.G_TEXT, 0.55 * a), 3.0, true)
 
 
 ## Barra horizontal simples (0..1).

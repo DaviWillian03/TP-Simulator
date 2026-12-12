@@ -39,6 +39,11 @@ var _dirty := true
 
 
 ## Atalho: cria a vitrine já com a equipe.
+## O carro entra animado nos menus? (v48: opção "Cenas animadas"; nas capturas de desenvolvimento já aparece parado)
+static func entrance_wanted() -> bool:
+	return Settings.scenes_on and not Session.dev_flags
+
+
 static func make(team_dict: Dictionary, is_live := false) -> CarShowcase:
 	var s := CarShowcase.new()
 	s.team = team_dict

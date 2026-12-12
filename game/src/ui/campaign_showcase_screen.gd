@@ -92,6 +92,22 @@ func _ready() -> void:
 	CampaignFrame.apply(layer, "car", true)
 	_show.grab_focus.call_deferred()
 	_place_pins.call_deferred()
+	if CarShowcase.entrance_wanted():  # (v48) o carro chega pela direita e freia; os pinos aparecem depois
+		_enter.call_deferred()
+
+
+## Entrada do carro (mockup v48-3): desliza da direita com um balanço no fim; os pinos aparecem quando ele para.
+func _enter() -> void:
+	var home := _show.position.x
+	for pin in _pins:
+		pin.visible = false
+	_show.position.x = home + 900.0
+	var tw := create_tween()
+	tw.tween_property(_show, "position:x", home, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void:
+		_place_pins()
+		for pin in _pins:
+			pin.visible = true)
 
 
 ## Botão escuro com ícone + texto (GIRAR / ZOOM / PINTURA); aceso quando ligado.
