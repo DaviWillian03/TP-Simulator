@@ -26,13 +26,47 @@ func _weekend_at(session: String) -> WeekendSim:
 
 
 func test_configuracao_mostra_o_calendario_e_troca_o_circuito() -> void:
+	Session.category = "F1"
+	Session.player_team = "williams"
+	Session.circuit_id = "interlagos"
 	var screen: Control = await _open("res://src/ui/gp_setup_screen.tscn")
-	assert_eq(screen._rows.size(), 28, "22 GPs de 2026 + 6 pistas extras de 2012 (Sepang, Bahrein, Hockenheim, Valência, Coreia, Índia)")
-	assert_true(screen._rows.has("sepang") and screen._rows.has("bahrain") and screen._rows.has("hockenheim"))
+	assert_eq(Session.gp_tab, "season")
+	assert_eq(screen._season_list.size(), 23, "as 23 etapas de 2026, na ordem real")
+	assert_eq(screen._rows.size(), 23, "a aba do ano só tem o calendário")
 	(screen._rows["monaco"] as Button).button_pressed = true
 	assert_eq(Session.circuit_id, "monaco")
 	assert_true((screen._rows["monaco"] as Button).button_pressed, "o cartão escolhido fica marcado")
 	Session.circuit_id = "interlagos"
+
+
+func test_circuitos_extra_tem_so_as_pistas_fora_do_calendario() -> void:
+	Session.category = "F1"
+	Session.player_team = "williams"
+	var screen: Control = await _open("res://src/ui/gp_setup_screen.tscn")
+	var season_ids: Array = screen._season_list.map(func(r: Dictionary) -> String: return r["id"])
+	var extra_ids: Array = screen._extras.map(func(r: Dictionary) -> String: return r["id"])
+	assert_true(extra_ids.has("bahrain") and extra_ids.has("hockenheim") and extra_ids.has("yeongam"))
+	assert_false(extra_ids.has("sepang"), "Sepang é etapa de 2026")
+	for cid: String in extra_ids:
+		assert_false(season_ids.has(cid), "%s não se repete nas duas abas" % cid)
+	screen._show_tab("extra")
+	assert_eq(screen._rows.size(), extra_ids.size())
+	assert_true(Session.gp_tab == "extra" and extra_ids.has(Session.circuit_id), "a aba nova escolhe uma pista dela")
+	screen._show_tab("season")
+	Session.circuit_id = "interlagos"
+
+
+func test_configuracao_nao_escolhe_ano_categoria_nem_equipe() -> void:
+	Session.category = "F1"
+	Session.player_team = "williams"
+	var screen: Control = await _open("res://src/ui/gp_setup_screen.tscn")
+	for prop: String in ["_teams", "_cat_seg"]:
+		assert_false(prop in screen, "sem %s: isso é da tela anterior" % prop)
+	var emblems := screen.find_children("*", "TextureRect", true, false).filter(
+		func(t: TextureRect) -> bool: return t.custom_minimum_size.x >= screen.EMBLEM_PX)
+	assert_eq(emblems.size(), 1, "só o emblema da equipe escolhida, maior")
+	for l: Label in screen._cards.find_children("*", "Label", true, false):
+		assert_false(l.text.contains("2026") or l.text.to_upper().contains("ETAPA"), "cartão sem data: " + l.text)
 
 
 func test_painel_monta_o_programa_do_treino_com_blocos() -> void:
@@ -159,6 +193,8 @@ func test_menu_nao_tem_corrida_rapida() -> void:
 
 
 func test_configuracao_preserva_as_escolhas_do_session() -> void:
+	Session.category = "F1"
+	Session.player_team = "williams"
 	Session.gp_weather = "rain"
 	Session.gp_format = "race_only"
 	var screen: Control = await _open("res://src/ui/gp_setup_screen.tscn")
@@ -169,8 +205,35 @@ func test_configuracao_preserva_as_escolhas_do_session() -> void:
 	assert_has(pressed, "rain")
 	assert_has(pressed, "race_only")
 	assert_eq(screen._go.text, "COMEÇAR CORRIDA", "o botão diz o que vai acontecer")
-	Session.gp_weather = "realistic"
+	assert_false(screen.sprint_allowed(), "só a corrida: sem opção de sprint")
+	Session.gp_weather = "dynamic"
 	Session.gp_format = "full"
+
+
+func test_clima_antigo_vira_dinamico() -> void:
+	Session.category = "F1"
+	Session.player_team = "williams"
+	Session.gp_weather = "realistic"
+	var screen: Control = await _open("res://src/ui/gp_setup_screen.tscn")
+	assert_eq(Session.gp_weather, "dynamic", "Dinâmico é o padrão e substitui o Variável")
+	assert_eq(screen.WEATHER.map(func(w: Array) -> String: return w[0]), ["dynamic", "dry", "rain"])
+
+
+func test_qualquer_gp_da_f1_2026_pode_virar_sprint() -> void:
+	Session.category = "F1"
+	Session.player_team = "williams"
+	Session.gp_format = "full"
+	Session.circuit_id = "monaco"
+	var screen: Control = await _open("res://src/ui/gp_setup_screen.tscn")
+	assert_true(screen.sprint_allowed())
+	assert_false(Session.gp_sprint, "Mônaco não é sprint de verdade: começa Normal")
+	Session.gp_sprint = true
+	var opts := Session.gp_options()
+	opts["weather"] = "dry"
+	assert_true(WeekendSim.new("monaco", opts).sprint_weekend, "o fim de semana ganha a sprint")
+	Session.gp_sprint = false
+	Session.gp_sprint_for = ""
+	Session.circuit_id = "interlagos"
 
 
 # --- campanha ---------------------------------------------------------------------------
@@ -274,24 +337,29 @@ func test_escolha_de_equipe_troca_para_a_f2() -> void:
 func test_gp_da_f2_mostra_so_as_etapas_da_categoria() -> void:
 	var before_team := Session.player_team
 	Session.player_team = "f2_camposracing"
+	Session.category = "F2"
 	var screen: Control = await _open("res://src/ui/gp_setup_screen.tscn")
-	assert_eq(screen._calendar.size(), 19, "14 etapas da categoria + 5 pistas extras (valem para qualquer categoria; Sepang agora é etapa da F1 2026)")
-	assert_eq(Session.category, "F2")
+	var ids: Array = screen._season_list.map(func(r: Dictionary) -> String: return r["id"])
+	assert_eq(ids, Series.data()["series"]["F2"]["round_circuits"], "só as etapas reais da F2 em 2026, na ordem")
+	assert_true(screen._extras.any(func(r: Dictionary) -> bool: return r["id"] == "suzuka"), "o resto vai para Circuitos extra")
+	assert_false(screen.sprint_allowed(), "opção de sprint é só da F1")
 	Session.player_team = before_team
 	Session.category = "F1"
 
 
-func test_seletor_2012_no_grande_premio_troca_grid_e_calendario() -> void:
+func test_gp_de_2012_lista_o_calendario_daquele_ano() -> void:
 	Session.gp_season = "2012"
 	Session.player_team = "lotus"
 	Session.category = "F1"
 	Session.circuit_id = "suzuka"
 	var screen: Control = await _open("res://src/ui/gp_setup_screen.tscn")
-	assert_eq(String(screen._calendar[0]["id"]), "albertpark", "calendário de 2012 primeiro")
+	assert_eq(String(screen._season_list[0]["id"]), "albertpark", "ordem real de 2012")
+	assert_eq(screen._season_list.size(), Season.calendar("2012").size())
 	assert_false((screen._rows["yeongam"] as Button).disabled, "Coreia com traçado do OpenStreetMap")
 	assert_false((screen._rows["suzuka"] as Button).disabled)
-	assert_true(screen._rows.has("miami"), "as pistas de 2026 continuam disponíveis depois")
-	assert_eq(screen._teams.get_child_count(), 12, "grid de 2012")
+	assert_false(screen._rows.has("miami"), "Miami não existia em 2012")
+	assert_true(screen._extras.any(func(r: Dictionary) -> bool: return r["id"] == "miami"), "fica em Circuitos extra")
+	assert_false(screen.sprint_allowed(), "2012 não tinha sprint")
 	assert_eq(Season.active, "2012", "cores e logos da época")
 	Session.gp_season = Season.DEFAULT
 	Session.player_team = "williams"

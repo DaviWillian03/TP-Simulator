@@ -25,6 +25,7 @@ var morale := 3
 var board_patience := 3
 var driver_ids: Array[String] = []  ## pilotos da equipe criada (da base F2/F3)
 var round := 0  ## próxima rodada do calendário (0 = primeira)
+var cal_rev := CAL_REV  ## ordem do calendário desta temporada (ver `calendar()`)
 var meta_salt := 0  ## sorteio interno (RaceMeta): sal desta campanha; cada temporada sorteia de novo a partir dele
 var _meta: Dictionary = {}  ## sorteio da temporada `_meta_season` (refeito do sal, não vai para o save)
 var _meta_season := -1
@@ -101,6 +102,7 @@ static func origin_by_id(id: String) -> Dictionary:
 ## Assumir uma das 11 equipes reais.
 static func new_real(team_id: String, options: Dictionary = {}) -> Campaign:
 	var c := Campaign.new()
+	c.use_calendar()  # campanha nova: ordem atual do calendário
 	c.mode = "real"
 	c.player_team = team_id
 	c.ai_difficulty = options.get("ai_difficulty", "normal")
@@ -333,6 +335,8 @@ func feeder_start_next_season() -> void:
 	_sync_feeder_rating()
 	season += 1
 	round = 0
+	cal_rev = CAL_REV  # temporada nova: sempre a ordem atual
+	use_calendar()
 	driver_points = {}
 	team_points = {}
 	wins = {}
@@ -471,6 +475,7 @@ func feeder_position() -> int:
 ## ("own" ou fornecedor), objective {id, seasons}, detail, ai_difficulty, drivers [id, id].
 static func new_created(spec: Dictionary) -> Campaign:
 	var c := Campaign.new()
+	c.use_calendar()
 	c.mode = "created"
 	c.player_team = CUSTOM_ID
 	c.origin = origin_by_id(spec.get("origin", "garage"))
@@ -1329,7 +1334,7 @@ func to_dict() -> Dictionary:
 	return {"version": 1, "save_version": SaveSlots.VERSION, "mode": mode, "season": season, "player_team": player_team, "origin": origin.get("id", ""),
 		"identity": identity, "engine": engine, "objective": objective, "detail": detail, "ai_difficulty": ai_difficulty,
 		"budget_musd": budget_musd, "debt_musd": debt_musd, "factory_level": factory_level, "morale": morale,
-		"board_patience": board_patience, "drivers": driver_ids, "round": round, "calendar_n": calendar().size(), "meta_salt": meta_salt, "driver_points": driver_points,
+		"board_patience": board_patience, "drivers": driver_ids, "round": round, "calendar_n": calendar().size(), "cal_rev": cal_rev, "meta_salt": meta_salt, "driver_points": driver_points,
 		"team_points": team_points, "history": history, "day": day, "trust": trust, "state": state, "wins": wins,
 		"best_finish": best_finish, "seasons": seasons, "goal_shift": goal_shift, "dev": dev.to_dict(), "rival_carry": rival_carry, "rating_log": rating_log, "area_last": area_last, "personnel": personnel.to_dict(), "drivers_grid": _drivers, "sponsors": sponsors.to_dict(), "ledger": ledger, "cash_log": cash_log, "regs": regs.to_dict(), "events": events.to_dict(),
 		"series": series.keys().reduce(func(acc: Dictionary, k: String) -> Dictionary: acc[k] = (series[k] as Series).to_dict(); return acc, {}),
@@ -1359,6 +1364,8 @@ static func from_dict(d: Dictionary) -> Campaign:
 	c.board_patience = int(d.get("board_patience", 3))
 	c.driver_ids.assign(d.get("drivers", []))
 	c.round = migrate_round(d)
+	c.cal_rev = calendar_rev_of(d, c.round, calendar().size())
+	c.use_calendar()
 	c.driver_points = d.get("driver_points", {})
 	c.team_points = d.get("team_points", {})
 	c.history = d.get("history", [])
@@ -1480,8 +1487,36 @@ static func load_saved(path: String = "") -> Campaign:
 
 # --- temporada ------------------------------------------------------------------------
 
+## Calendário de 2026. Desde 2026-12-17 a Malásia é a 16ª etapa (entre Baku e Singapura, como no ano real). Um save que
+## estava no meio de uma temporada com a Malásia em abril (já corrida) termina aquele ano na ordem antiga
+## (`legacy_calendar`), senão ela apareceria de novo em outubro e uma corrida seria pulada.
+static var legacy_calendar := false
+const CAL_REV := 2  ## 1 = Malásia em abril (4ª etapa); 2 = antes de Singapura
+
+
 static func calendar() -> Array:
-	return GameData.load_json(GameData.DATA_DIR + "calendar_2026.json")["rounds"]
+	var d: Dictionary = GameData.load_json(GameData.DATA_DIR + "calendar_2026.json")
+	var rounds: Array = d["rounds"]
+	if not legacy_calendar:
+		return rounds
+	var leg: Dictionary = d.get("legacy_sepang", {"index": 3, "date": "2026-04-12"})
+	var out: Array = rounds.filter(func(r: Dictionary) -> bool: return r["id"] != "sepang")
+	var sep: Dictionary = (rounds.filter(func(r: Dictionary) -> bool: return r["id"] == "sepang")[0] as Dictionary).duplicate()
+	sep["date"] = String(leg["date"])
+	out.insert(int(leg["index"]), sep)
+	return out
+
+
+## Liga a ordem do calendário desta campanha (chamado ao carregar e ao entrar na campanha).
+func use_calendar() -> void:
+	legacy_calendar = cal_rev == 1
+
+
+## Revisão do calendário de um save carregado: antiga (1) só se a Malásia já foi corrida em abril e a temporada não acabou.
+static func calendar_rev_of(d: Dictionary, round_now: int, rounds_total: int) -> int:
+	if d.has("cal_rev"):
+		return int(d["cal_rev"])
+	return 1 if round_now > int(MALAYSIA_INDEX) and round_now < rounds_total else CAL_REV
 
 
 func season_over() -> bool:
@@ -1885,6 +1920,8 @@ func start_next_season() -> void:
 		rival_carry[tid] = (float(rival_carry.get(tid, 0.0)) + got) * float(cfg["carry"]) + banked
 	season += 1
 	round = 0
+	cal_rev = CAL_REV  # temporada nova: sempre a ordem atual
+	use_calendar()
 	driver_points = {}
 	team_points = {}
 	wins = {}

@@ -111,11 +111,49 @@ func test_save_e_carga_preservam_tudo() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://_wc_test.json"))
 
 
-func test_gp_da_malasia_e_a_4a_etapa_de_2026() -> void:
+func test_gp_da_malasia_vem_entre_baku_e_singapura() -> void:
+	Campaign.legacy_calendar = false
+	var ids: Array = Campaign.calendar().map(func(r: Dictionary) -> String: return String(r["id"]))
+	var i := ids.find("sepang")
+	assert_eq(ids[i - 1], "baku")
+	assert_eq(ids[i + 1], "singapore", "como no ano real (GP do Bahrein levado a Sepang em outubro)")
+	assert_eq(String(Campaign.calendar()[i]["grand_prix"]), "GP da Malásia", "sem o nome do Bahrein")
+	assert_eq(String(Campaign.calendar()[3]["id"]), "miami")
+	assert_eq(ids.size(), 23)
+
+
+func test_save_no_meio_da_temporada_termina_o_ano_na_ordem_antiga() -> void:
+	# save de antes da mudança, Malásia já corrida em abril: termina o ano com ela na 4ª etapa
+	var d := {"round": 8, "calendar_n": 23}
+	assert_eq(Campaign.calendar_rev_of(d, 8, 23), 1)
+	assert_eq(Campaign.calendar_rev_of({"round": 2, "calendar_n": 23}, 2, 23), Campaign.CAL_REV, "ainda não correu: ordem nova")
+	assert_eq(Campaign.calendar_rev_of({"round": 8, "cal_rev": 2}, 8, 23), 2, "save novo não muda")
+	Campaign.legacy_calendar = true
+	assert_eq(String(Campaign.calendar()[3]["id"]), "sepang")
+	assert_eq(String(Campaign.calendar()[3]["date"]), "2026-04-12")
+	assert_eq(Campaign.calendar().size(), 23)
+	var legacy := Campaign.calendar()
+	var f2 := CategoryRules.rounds("F2")  # as etapas da F2 seguem a ordem em uso (pelas pistas, não por posição)
+	Campaign.legacy_calendar = false
+	assert_eq(f2.map(func(i: int) -> String: return String(legacy[i]["id"])), Series.data()["series"]["F2"]["round_circuits"])
+
+
+func test_temporada_nova_volta_para_a_ordem_atual() -> void:
+	var c := Campaign.new_real("williams")
+	c.cal_rev = 1
+	c.use_calendar()
+	assert_true(Campaign.legacy_calendar)
+	c.start_next_season()
+	assert_eq(c.cal_rev, Campaign.CAL_REV)
+	assert_false(Campaign.legacy_calendar)
+
+
+func test_etapas_da_f2_sao_as_pistas_reais() -> void:
+	Campaign.legacy_calendar = false
 	var cal := Campaign.calendar()
-	assert_eq(String(cal[3]["id"]), "sepang")
-	assert_eq(String(cal[3]["grand_prix"]), "GP da Malásia")
-	assert_eq(String(cal[4]["id"]), "miami")
+	var got: Array = CategoryRules.rounds("F2").map(func(i: int) -> String: return String(cal[i]["id"]))
+	assert_eq(got, Series.data()["series"]["F2"]["round_circuits"])
+	assert_false(got.has("sepang"))
 
 
 func test_save_antigo_continua_na_mesma_corrida_depois_da_malasia() -> void:

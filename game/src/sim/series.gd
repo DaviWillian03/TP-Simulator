@@ -14,7 +14,11 @@ const REVERSE_TOP := 10
 var cat := "F2"
 var teams: Array = []  ## [{id, base_id, name, color, color2, shape, short_name, car_rating}]
 var seats := 2
-var rounds: Array = []  ## índices das rodadas da F1 em que a categoria corre
+## Índices das rodadas da F1 em que a categoria corre: calculados das pistas reais da categoria (`round_circuits`) sobre o
+## calendário em uso, então seguem a ordem da temporada (inclusive a antiga de um save no meio do ano).
+var rounds: Array:
+	get:
+		return CategoryRules.rounds(cat)
 var seat_of: Dictionary = {}  ## id do piloto -> id da equipe
 var points_d: Dictionary = {}
 var points_t: Dictionary = {}
@@ -37,7 +41,6 @@ static func make(category: String) -> Series:
 	s.cat = category
 	s.seats = int(d["seats"])
 	s.teams = (d["teams"] as Array).duplicate(true)
-	s.rounds = (d["rounds"] as Array).map(func(x: Variant) -> int: return int(x))
 	s.pts_feature = d["points_feature"]
 	s.pts_sprint = d["points_sprint"]
 	return s

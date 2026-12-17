@@ -1,6 +1,6 @@
 {
  "season": 2026,
- "_notas": "23 GPs: Bahrein e Arábia Saudita cancelados (confirmado por busca em 2026-11-01); o GP da Malásia (Sepang) entra na data do Bahrein por escolha do usuário (2026-11-14). Datas aproximadas.",
+ "_notas": "23 GPs: Bahrein e Arábia Saudita cancelados em abril. O GP do Bahrein foi realizado em Sepang (Malásia) em 2–4 de outubro, entre Baku e Singapura; no jogo aparece só como GP da Malásia (pedido do usuário, 2026-12-17). Até então a Malásia ficava na data do Bahrein (12/abr, escolha de 2026-11-14): saves no meio de uma temporada iniciada antes da mudança terminam o ano nessa ordem antiga (Campaign.legacy_calendar). Datas aproximadas.",
  "rounds": [
   {
    "round": 1,
@@ -28,14 +28,6 @@
   },
   {
    "round": 4,
-   "id": "sepang",
-   "grand_prix": "GP da Malásia",
-   "date": "2026-04-12",
-   "sprint": false,
-   "night": false
-  },
-  {
-   "round": 5,
    "id": "miami",
    "grand_prix": "GP de Miami",
    "date": "2026-05-03",
@@ -43,7 +35,7 @@
    "night": false
   },
   {
-   "round": 6,
+   "round": 5,
    "id": "montreal",
    "grand_prix": "GP do Canadá",
    "date": "2026-05-24",
@@ -51,7 +43,7 @@
    "night": false
   },
   {
-   "round": 7,
+   "round": 6,
    "id": "monaco",
    "grand_prix": "GP de Mônaco",
    "date": "2026-06-07",
@@ -59,7 +51,7 @@
    "night": false
   },
   {
-   "round": 8,
+   "round": 7,
    "id": "barcelona",
    "grand_prix": "GP da Espanha",
    "date": "2026-06-14",
@@ -67,7 +59,7 @@
    "night": false
   },
   {
-   "round": 9,
+   "round": 8,
    "id": "spielberg",
    "grand_prix": "GP da Áustria",
    "date": "2026-06-28",
@@ -75,7 +67,7 @@
    "night": false
   },
   {
-   "round": 10,
+   "round": 9,
    "id": "silverstone",
    "grand_prix": "GP da Grã-Bretanha",
    "date": "2026-07-05",
@@ -83,7 +75,7 @@
    "night": false
   },
   {
-   "round": 11,
+   "round": 10,
    "id": "spa",
    "grand_prix": "GP da Bélgica",
    "date": "2026-07-19",
@@ -91,7 +83,7 @@
    "night": false
   },
   {
-   "round": 12,
+   "round": 11,
    "id": "hungaroring",
    "grand_prix": "GP da Hungria",
    "date": "2026-07-26",
@@ -99,7 +91,7 @@
    "night": false
   },
   {
-   "round": 13,
+   "round": 12,
    "id": "zandvoort",
    "grand_prix": "GP da Holanda",
    "date": "2026-08-23",
@@ -107,7 +99,7 @@
    "night": false
   },
   {
-   "round": 14,
+   "round": 13,
    "id": "monza",
    "grand_prix": "GP da Itália",
    "date": "2026-09-06",
@@ -115,7 +107,7 @@
    "night": false
   },
   {
-   "round": 15,
+   "round": 14,
    "id": "madring",
    "grand_prix": "GP de Madri",
    "date": "2026-09-13",
@@ -123,10 +115,18 @@
    "night": false
   },
   {
-   "round": 16,
+   "round": 15,
    "id": "baku",
    "grand_prix": "GP do Azerbaijão",
    "date": "2026-09-26",
+   "sprint": false,
+   "night": false
+  },
+  {
+   "round": 16,
+   "id": "sepang",
+   "grand_prix": "GP da Malásia",
+   "date": "2026-10-04",
    "sprint": false,
    "night": false
   },
@@ -186,5 +186,9 @@
    "sprint": false,
    "night": true
   }
- ]
+ ],
+ "legacy_sepang": {
+  "index": 3,
+  "date": "2026-04-12"
+ }
 }

@@ -26,7 +26,7 @@ const FEEDER_FORMAT := ["fp1", "quali", "sprint", "race"]  ## F2/F3: um treino, 
 const SPRINT_FORMAT := ["fp1", "sprint_quali", "sprint", "quali", "race"]
 const DAYS := ["Sexta", "Sábado", "Domingo"]
 ## Modos de clima da configuração do GP
-const WEATHER_MODES := ["realistic", "dry", "rain", "variable"]
+const WEATHER_MODES := ["realistic", "dry", "rain", "variable", "dynamic"]
 
 var circuit: Dictionary = {}
 var track: TrackModel
@@ -77,7 +77,7 @@ var show_practice_report := false  ## a tela do fim de semana abre a folha de re
 var last_practice: Dictionary = {}  ## resultado do último treino (tela de resultado, v21): {session, drivers: {id: resumo}, times}
 
 
-## options: player_team, duration_pct, weather ("realistic"/"dry"/"rain"/"variable"),
+## options: player_team, duration_pct, weather ("realistic"/"dry"/"rain"/"variable"/"dynamic"),
 ##          format ("full"/"race_only"), seed, incident_rate, teams/drivers (grid da campanha), category ("F1"/"F2"/"F3").
 func _init(circuit_id: String, options: Dictionary = {}) -> void:
 	_init_circuit = circuit_id
@@ -149,7 +149,22 @@ func _init(circuit_id: String, options: Dictionary = {}) -> void:
 	for d: Dictionary in drivers:
 		setups[d["id"]] = CarSetup.random_start(rng)
 		points[d["id"]] = 0
+	if weather_mode == "dynamic":
+		weather_mode = dynamic_weather(track.rain_probability, rng)
 	_make_forecast()
+
+
+## Clima Dinâmico do Grande Prêmio (pedido de 2026-12-17, padrão): o fim de semana sai sempre seco, sempre molhado ou
+## variável (pancadas que vêm e vão), sorteado pela chance de chuva da pista: chance p → molhado p×35%, variável p×65%,
+## seco o resto. Ex.: pista com 45% de chance → molhado 16%, variável 29%, seco 55%; com 5% → quase sempre seco.
+static func dynamic_weather(rain_probability: float, r: RandomNumberGenerator) -> String:
+	var p := clampf(rain_probability, 0.0, 1.0)
+	var x := r.randf()
+	if x < p * 0.35:
+		return "rain"
+	if x < p:
+		return "variable"
+	return "dry"
 
 
 func _make_forecast() -> void:

@@ -1,74 +1,51 @@
 extends Control
-## Configuração do Grande Prêmio (mockup v26-2 aprovado em 2026-11-09): o calendário em cartões grandes com a pista 3D,
-## a bandeira, o clima e os pneus; embaixo, um painel com a equipe (emblemas), categoria, duração, clima, formato e a
-## ação principal. As escolhas ficam no Session e são preservadas ao voltar.
+## Configuração do Grande Prêmio (mockup v26-2, refeita em 2026-12-17): ano, categoria e equipe vêm da escolha de equipe
+## (a tela anterior). Aqui: cartões das pistas com a arte 3D, bandeira e pneus (sem data nem clima), em duas abas —
+## o calendário real do ano/categoria na ordem e "Circuitos extra" (as outras pistas) —; embaixo, o emblema da equipe,
+## o formato (sprint na F1 2026), duração, sessões, clima (Dinâmico, Seco, Chuva) e a ação principal. As escolhas
+## ficam no Session e são preservadas ao voltar.
 
-const WEATHER := [["realistic", "Realista", "globe"], ["dry", "Seco", "sun"], ["rain", "Chuva", "rain"], ["variable", "Variável", "mixed"]]
+const WEATHER := [["dynamic", "Dinâmico", "mixed"], ["dry", "Seco", "sun"], ["rain", "Chuva", "rain"]]
 const FORMATS := [["full", "Fim de semana"], ["race_only", "Só a corrida"]]
-const MONTHS := ["", "JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"]
+const SPRINT_OPTS := [[false, "Normal"], [true, "Sprint"]]
 const CARD := Vector2(232, 340)
+const EMBLEM_PX := 84
 
-var _calendar: Array = []
+var _calendar: Array = []  ## cartões da aba aberta
+var _season_list: Array = []  ## pistas do calendário real da temporada/categoria, na ordem
+var _extras: Array = []  ## as outras pistas do jogo ("Circuitos extra")
 var _cat := "F1"
-var _season := Season.DEFAULT  ## 2026 | 2012 (mockup v37); F2/F3 são sempre 2026
+var _season := Season.DEFAULT  ## escolhido na tela anterior (2026 | 2012); F2/F3 são sempre 2026
 var _page: Dictionary
 var _rows: Dictionary = {}  # id do circuito -> cartão (Button) do carrossel
 var _card_group := ButtonGroup.new()
 var _scroll: ScrollContainer
+var _cards: HBoxContainer
 var _laps: Label
-var _teams: GridContainer
+var _sprint_box: Control  ## Normal | Sprint (F1 2026, fim de semana completo)
+var _sprint_seg: Control
 var _go: CutButton
 var _live: MenuBackdrop  ## fundo vivo: a pista escolhida, desfocada (v40)
 
 
 func _ready() -> void:
-	_calendar = GameData.load_json(GameData.DATA_DIR + "calendar_2026.json")["rounds"]
-	_cat = GameData.category_of(Session.player_team)
-	Session.category = _cat
+	_cat = Session.category if Session.category != "" else GameData.category_of(Session.player_team)
 	_season = Session.gp_season if _cat == "F1" and Season.is_ready(Session.gp_season) else Season.DEFAULT
+	Session.gp_season = _season
+	Campaign.legacy_calendar = false  # GP avulso: calendário atual (Malásia antes de Singapura)
 	TeamEmblems.use_season(_season)
-	if GameData.team_by_id(_cat_teams(), Session.player_team).is_empty():
-		Session.player_team = String(_cat_teams()[0]["id"])
-	if _season != Season.DEFAULT:  # calendário daquele ano primeiro (pistas sem traçado aparecem apagadas)
-		_calendar = []
-		for r: Dictionary in Season.calendar(_season):
-			var e: Dictionary = r.duplicate()
-			e["sprint"] = false
-			_calendar.append(e)
-	if CategoryRules.is_feeder(_cat):  # F2/F3: só as etapas da categoria (decisão de 2026-11-08)
-		var rounds := CategoryRules.rounds(_cat)
-		var list: Array = []
-		for i in _calendar.size():
-			if rounds.has(i):
-				var r: Dictionary = (_calendar[i] as Dictionary).duplicate()
-				r["stage"] = list.size() + 1
-				list.append(r)
-		_calendar = list
-	# pistas das temporadas extras (2012: Sepang, Bahrein, Hockenheim…) entram no Grande Prêmio para qualquer temporada ou
-	# categoria (pedido de 2026-11-12); no Mundial cada uma fica só no calendário da sua temporada
-	var have := {}
-	for r: Dictionary in Campaign.calendar():  # só pistas que não existem em 2026 (na F2/F3 as etapas continuam as da categoria)
-		have[String(r["id"])] = true
-	if _season != Season.DEFAULT:  # 2012: as pistas de 2026 que não estavam no calendário entram depois, sem sprint
-		var in_year := {}
-		for r: Dictionary in _calendar:
-			in_year[String(r["id"])] = true
-		for r: Dictionary in Campaign.calendar():
-			if not in_year.has(String(r["id"])):
-				var e: Dictionary = r.duplicate()
-				e["sprint"] = false
-				e["other_year"] = true
-				_calendar.append(e)
-		have.merge(in_year)
-	for sid: String in Season.ids():
-		for r2: Dictionary in Season.calendar(sid):
-			var cid := String(r2["id"])
-			if have.has(cid) or bool(r2.get("missing", false)) or not FileAccess.file_exists(GameData.DATA_DIR + "circuits/%s.json" % cid):
-				continue
-			have[cid] = true
-			var extra: Dictionary = r2.duplicate()
-			extra["sprint"] = false
-			_calendar.append(extra)
+	if not (Session.gp_weather in WEATHER.map(func(w: Array) -> String: return w[0])):
+		Session.gp_weather = "dynamic"  # Realista e Variável viraram o Dinâmico
+	_build_lists()
+	var in_season := _season_list.any(func(r: Dictionary) -> bool: return r["id"] == Session.circuit_id)
+	var in_extra := _extras.any(func(r: Dictionary) -> bool: return r["id"] == Session.circuit_id)
+	if not in_season and not in_extra:
+		Session.circuit_id = ""
+	if Session.gp_tab == "extra" and _extras.is_empty() or Session.circuit_id != "" and in_season:
+		Session.gp_tab = "season"
+	elif in_extra:
+		Session.gp_tab = "extra"
+
 	_page = ScreenKit.garage_page(self, Session.player_team)
 	var bd: GarageBackdrop = _page["backdrop"]
 	bd.floor_ratio = 1.0
@@ -78,58 +55,33 @@ func _ready() -> void:
 	var layer: Control = _page["layer"]
 	_live = ScreenKit.live_backdrop(_page, Session.circuit_id if Session.circuit_id != "" else "interlagos")
 
-	# cabeçalho
+	# cabeçalho: voltar + (ano | Circuitos extra)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", UiStyle.SP_L)
 	var back := ScreenKit.round_button("back", 48, "Voltar")
-	back.pressed.connect(Session.go_to_title)
+	back.pressed.connect(_back)
 	head.add_child(back)
 	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", -4)
-	if _cat == "F1":  # F1: o ano escolhe grid, regras e calendário (mockup v37)
-		titles.add_theme_constant_override("separation", 4)
-		titles.add_child(UiStyle.g_caption("Grande Prêmio"))
-		var years: Array = []
-		for sid: String in Season.ids():
-			if Season.is_ready(sid):
-				years.append([sid, sid])
-		var yseg := ScreenKit.segmented(years, _season, _change_season)
-		yseg.custom_minimum_size = Vector2(170, 0)
-		yseg.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		titles.add_child(yseg)
-	else:
-		titles.add_child(UiStyle.g_caption(String(CategoryRules.of(_cat)["name"]) + " · temporada 2026"))
-		titles.add_child(UiStyle.g_label("GRANDE PRÊMIO", 30, UiStyle.SECTION["drivers"], "black"))
+	titles.add_theme_constant_override("separation", 4)
+	titles.add_child(UiStyle.g_caption("Grande Prêmio · %s" % String(CategoryRules.of(_cat)["name"])))
+	var tabs := ScreenKit.segmented([["season", str(Season.year(_season))], ["extra", "Circuitos extra"]], Session.gp_tab, _show_tab)
+	tabs.custom_minimum_size = Vector2(320, 0)
+	tabs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	titles.add_child(tabs)
 	head.add_child(titles)
 	ScreenKit.place(head, layer, Control.PRESET_TOP_LEFT, Vector2(40, 18))
-	var cat_seg := ScreenKit.segmented([["F1", "F1"], ["F2", "F2"], ["F3", "F3"]], _cat, _change_category)  # categoria (v23-2)
-	cat_seg.custom_minimum_size = Vector2(240, 0)
-	if _season != Season.DEFAULT:  # 2012 só tem a F1 daquele ano: F2/F3 apagados
-		for b: Button in cat_seg.get_child(0).get_children():
-			if String(b.get_meta("value")) != "F1":
-				b.disabled = true
-				b.modulate.a = 0.3
-	ScreenKit.place(cat_seg, layer, Control.PRESET_TOP_RIGHT, Vector2(-40, 22))
 
 	# calendário em cartões grandes
 	_scroll = DragScroll.new()
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	var cards := HBoxContainer.new()
-	cards.add_theme_constant_override("separation", 16)
-	cards.alignment = BoxContainer.ALIGNMENT_CENTER
-	_scroll.add_child(cards)
-	ScreenKit.place(_scroll, layer, Control.PRESET_TOP_LEFT, Vector2(0, 84), Vector2(1280, CARD.y + 16))
-	var start_pad := Control.new()
-	start_pad.custom_minimum_size = Vector2(24, 0)
-	cards.add_child(start_pad)
-	for r: Dictionary in _calendar:
-		cards.add_child(_card(r))
-	var end_pad := Control.new()
-	end_pad.custom_minimum_size = Vector2(24, 0)
-	cards.add_child(end_pad)
+	_cards = HBoxContainer.new()
+	_cards.add_theme_constant_override("separation", 16)
+	_cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	_scroll.add_child(_cards)
+	ScreenKit.place(_scroll, layer, Control.PRESET_TOP_LEFT, Vector2(0, 96), Vector2(1280, CARD.y + 16))
 
-	# painel: equipe · categoria e duração · clima e formato · LARGAR
+	# painel: equipe (+ formato sprint) · duração e sessões · clima e COMEÇAR
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", ScreenKit.glass_box(22, 22, 16))
 	ScreenKit.place(panel, layer, Control.PRESET_BOTTOM_LEFT, Vector2(40, -18), Vector2(1200, 0))
@@ -138,18 +90,18 @@ func _ready() -> void:
 	panel.add_child(row)
 	var tcol := VBoxContainer.new()
 	tcol.add_theme_constant_override("separation", 10)
+	tcol.custom_minimum_size = Vector2(300, 0)
 	var th := HBoxContainer.new()
 	th.add_theme_constant_override("separation", 6)
 	th.add_child(ScreenKit.icon("car", 18, UiStyle.G_TEXT_3))
 	th.add_child(UiStyle.g_caption("Equipe"))
 	tcol.add_child(th)
-	_teams = GridContainer.new()
-	_teams.columns = 6
-	_teams.add_theme_constant_override("h_separation", 8)
-	_teams.add_theme_constant_override("v_separation", 8)
-	tcol.add_child(_teams)
+	tcol.add_child(_team_badge())
+	_sprint_box = VBoxContainer.new()
+	_sprint_box.add_theme_constant_override("separation", 8)
+	_sprint_box.add_child(UiStyle.g_caption("Formato do fim de semana"))
+	tcol.add_child(_sprint_box)
 	row.add_child(tcol)
-	_fill_teams()
 	var mid := VBoxContainer.new()
 	mid.add_theme_constant_override("separation", 8)
 	mid.add_child(UiStyle.g_caption("Duração"))
@@ -177,54 +129,119 @@ func _ready() -> void:
 	_go.pressed.connect(Session.start_gp)
 	right.add_child(_go)
 	row.add_child(right)
-	_refresh_cta()
 
+	_show_tab(Session.gp_tab, true)
+	ScreenKit.stagger_in([head, _scroll, panel])  # entrada em sequência (v40)
+
+
+## Calendário real da temporada/categoria (em ordem) e o resto das pistas do jogo como "Circuitos extra".
+func _build_lists() -> void:
+	_season_list = []
+	if _season != Season.DEFAULT:  # 2012: o calendário daquele ano (sem sprint: não existia)
+		for r: Dictionary in Season.calendar(_season):
+			_season_list.append(r)
+	elif CategoryRules.is_feeder(_cat):  # F2/F3: só as etapas reais da categoria em 2026
+		var cal := Campaign.calendar()
+		for i: int in CategoryRules.rounds(_cat):
+			_season_list.append(cal[i])
+	else:
+		_season_list = Campaign.calendar().duplicate()
+	var have := {}
+	for r: Dictionary in _season_list:
+		have[String(r["id"])] = true
+	# extras: as pistas de 2026 que faltam, depois as das outras temporadas, depois qualquer outra com traçado
+	var pool: Array = Campaign.calendar().duplicate()
+	for sid: String in Season.ids():
+		pool.append_array(Season.calendar(sid))
+	for f: String in DirAccess.get_files_at(GameData.DATA_DIR + "circuits"):
+		if f.ends_with(".json"):
+			pool.append({"id": f.get_basename()})
+	_extras = []
+	for r: Dictionary in pool:
+		var cid := String(r["id"])
+		if have.has(cid) or bool(r.get("missing", false)) or not FileAccess.file_exists(GameData.DATA_DIR + "circuits/%s.json" % cid):
+			continue
+		have[cid] = true
+		var e := r.duplicate()
+		if not e.has("grand_prix"):
+			e["grand_prix"] = String(GameData.circuit(cid).get("grand_prix", cid))
+		_extras.append(e)
+
+
+## Mostra a aba ("season" = calendário do ano, "extra" = Circuitos extra) e escolhe a pista.
+func _show_tab(tab: String, first_time := false) -> void:
+	if tab == Session.gp_tab and not first_time:
+		return
+	Session.gp_tab = tab
+	_calendar = _extras if tab == "extra" else _season_list
+	for c in _cards.get_children():
+		_cards.remove_child(c)
+		c.queue_free()
+	_rows.clear()
+	_card_group = ButtonGroup.new()
+	var start_pad := Control.new()
+	start_pad.custom_minimum_size = Vector2(24, 0)
+	_cards.add_child(start_pad)
+	for r: Dictionary in _calendar:
+		_cards.add_child(_card(r))
+	var end_pad := Control.new()
+	end_pad.custom_minimum_size = Vector2(24, 0)
+	_cards.add_child(end_pad)
 	var first := ""
 	for r: Dictionary in _calendar:
 		if not bool(r.get("missing", false)):
 			first = String(r["id"])
 			break
 	var keep := _rows.has(Session.circuit_id) and not (_rows[Session.circuit_id] as Button).disabled
-	_select(Session.circuit_id if keep else first)
+	if first != "":
+		_select(Session.circuit_id if keep else first)
+	_scroll.scroll_horizontal = 0
 	_center_selected.call_deferred()
-	ScreenKit.stagger_in([head, cat_seg, _scroll, panel])  # entrada em sequência (v40)
 
 
-## Emblemas das equipes da categoria; a escolhida tem contorno branco.
-func _fill_teams() -> void:
-	for c in _teams.get_children():
-		c.queue_free()
-	for t: Dictionary in _cat_teams():
-		var id := String(t["id"])
-		var on := id == Session.player_team
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(58, 58)
-		b.tooltip_text = String(t.get("name", id))
-		for st: String in ["normal", "hover", "pressed", "hover_pressed"]:
-			var box := UiStyle.g_box(Color(UiStyle.team_color(id), 0.22 if st == "normal" else 0.34), 16, 0, 0)
-			if on:
-				box.border_color = Color.WHITE
-				box.set_border_width_all(3)
-			b.add_theme_stylebox_override(st, box)
-		var cc := CenterContainer.new()
-		cc.set_anchors_preset(Control.PRESET_FULL_RECT)
-		cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var e := TeamEmblems.make_rect(id, 40)
-		e.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cc.add_child(e)
-		b.add_child(cc)
-		b.pressed.connect(func() -> void:
-			Session.player_team = id
-			_on_team_changed(id))
-		ScreenKit.press_feedback(b)
-		_teams.add_child(b)
+## Emblema da equipe escolhida na tela anterior (maior) com o nome e o ano.
+func _team_badge() -> Control:
+	var team := Session.player_team_dict()
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	var box := PanelContainer.new()
+	var st := UiStyle.g_box(Color(UiStyle.team_color(Session.player_team), 0.28), 22, 10, 10)
+	st.set_border_width_all(2)
+	st.border_color = Color(1, 1, 1, 0.5)
+	box.add_theme_stylebox_override("panel", st)
+	box.add_child(TeamEmblems.make_rect(Session.player_team, EMBLEM_PX))
+	h.add_child(box)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var nm := UiStyle.g_label(String(team.get("name", Session.player_team)), 22, UiStyle.G_TEXT, "black")
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nm.clip_text = true
+	v.add_child(nm)
+	v.add_child(UiStyle.g_label("%s · %d" % [_cat, Season.year(_season)], 13, UiStyle.G_TEXT_2, "bold"))
+	h.add_child(v)
+	return h
 
 
-func _gap(h: float) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(0, h)
-	return c
+## A F1 de 2026 pode transformar qualquer fim de semana completo em sprint (pedido de 2026-12-17).
+func sprint_allowed() -> bool:
+	return _cat == "F1" and _season == Season.DEFAULT and Session.gp_format == "full"
+
+
+func _refresh_sprint() -> void:
+	if _sprint_box == null:
+		return
+	_sprint_box.visible = sprint_allowed()
+	if _sprint_seg != null:
+		_sprint_box.remove_child(_sprint_seg)
+		_sprint_seg.queue_free()
+	_sprint_seg = ScreenKit.segmented(SPRINT_OPTS, Session.gp_sprint, func(v: bool) -> void: Session.gp_sprint = v)
+	_sprint_box.add_child(_sprint_seg)
+
+
+func _back() -> void:
+	Session.open_team_select("gp")
 
 
 # --- calendário -------------------------------------------------------------------------
@@ -267,10 +284,7 @@ func _card(r: Dictionary) -> Button:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 6)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var date: String = r["date"]
-	var cap := ("%s · %d" % [_cat, int(r["stage"])]) if r.has("stage") else "%s %s" % [date.substr(8, 2), MONTHS[int(date.substr(5, 2))]]
-	top.add_child(_chip(cap, Color(UiStyle.G_GLASS, 0.82), Color.WHITE))
-	if r.get("sprint", false) and _cat == "F1":
+	if r.get("sprint", false) and _cat == "F1" and _season == Season.DEFAULT:  # (sem data: não importa no GP avulso)
 		top.add_child(_chip("Sprint", UiStyle.SECTION["staff"], Color.WHITE))
 	if r.get("night", false):
 		top.add_child(_chip("Noite", Color("#26324a"), Color("#ffd36b")))
@@ -287,8 +301,6 @@ func _card(r: Dictionary) -> Button:
 	v.add_child(l)
 	var ic := HBoxContainer.new()
 	ic.add_theme_constant_override("separation", 6)
-	var rain := float(circuit.get("rain_probability", 0.0))
-	ic.add_child(ScreenKit.icon("rain" if rain >= 0.3 else "sun", 20, Color("#9fd2ff") if rain >= 0.3 else Color("#F5C542")))
 	var tyres: Dictionary = GameData.tyres()["compounds"]
 	var era_colors: Dictionary = CategoryRules.of(Season.category(_season)).get("tyre_colors", {}) if _season != Season.DEFAULT else {}
 	var pair: Array = ["soft", "medium", "hard"]
@@ -351,9 +363,20 @@ func _select(circuit_id: String) -> void:
 		_live.set_circuit(circuit_id)
 	var b: Button = _rows[circuit_id]
 	if not b.button_pressed:
-		b.button_pressed = true
-		return  # o sinal "toggled" chama _select de novo
+		b.button_pressed = true  # o sinal "toggled" chama _select de novo (já sem mudança)
+	if Session.gp_sprint_for != circuit_id or not sprint_allowed():  # outra pista: o formato volta ao real dela
+		Session.gp_sprint = sprint_allowed() and bool(_entry(circuit_id).get("sprint", false))
+		Session.gp_sprint_for = circuit_id
+	_refresh_sprint()
 	_refresh_laps()
+	_refresh_cta()
+
+
+func _entry(circuit_id: String) -> Dictionary:
+	for r: Dictionary in _calendar:
+		if r["id"] == circuit_id:
+			return r
+	return {}
 
 
 func _refresh_laps() -> void:
@@ -367,36 +390,13 @@ func _refresh_laps() -> void:
 	_laps.text = "%d voltas na corrida" % maxi(3, roundi(laps * Session.duration_pct))
 
 
-func _cat_teams() -> Array:
-	return Season.teams(_season) if _season != Season.DEFAULT else GameData.category_teams(_cat)
-
-
-## Troca o ano (só F1): grid, cores, logos, fotos e calendário daquela temporada.
-func _change_season(sid: String) -> void:
-	if sid == _season:
-		return
-	Session.gp_season = sid
-	get_tree().change_scene_to_file.call_deferred(Session.GP_SETUP_SCENE)
-
-
-## Troca de categoria: a equipe passa a ser a primeira da categoria nova e a tela recarrega com o calendário dela.
-func _change_category(cat: String) -> void:
-	if cat == _cat:
-		return
-	Session.category = cat
-	Session.player_team = String(GameData.category_teams(cat)[0]["id"])
-	get_tree().change_scene_to_file.call_deferred(Session.GP_SETUP_SCENE)
-
-
 func _refresh_cta() -> void:
-	_go.text = "COMEÇAR CORRIDA" if Session.gp_format == "race_only" else "COMEÇAR FIM DE SEMANA"
-
-
-func _on_team_changed(team_id: String) -> void:
-	(_page["backdrop"] as GarageBackdrop).set_glow(UiStyle.team_color(team_id), 0.22)
-	_fill_teams()
+	if _go != null:
+		_go.text = "COMEÇAR CORRIDA" if Session.gp_format == "race_only" else "COMEÇAR FIM DE SEMANA"
+	if _sprint_box != null:
+		_sprint_box.visible = sprint_allowed()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:  # botão "voltar" do Android
-		Session.go_to_title()
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:  # botão "voltar" do Android / Esc: volta para a escolha de equipe
+		_back()

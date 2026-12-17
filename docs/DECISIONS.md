@@ -1219,3 +1219,21 @@ Respostas do usuário:
 - Os emblemas cobriam o fim do painel do carro (as últimas linhas de dados): o painel subiu para logo abaixo do título e
   agora termina antes da fileira de emblemas, sem cortar dados. O carro fica centrado na largura real da tela (em celulares
   mais largos que 1280 ele ficava deslocado para a esquerda).
+
+### Configuração do Grande Prêmio enxuta, Malásia no lugar real, sprint e clima Dinâmico (2026-12-17)
+- Ano, categoria e equipe saem da configuração do GP (já foram escolhidos na tela anterior). Fica só o **emblema da equipe
+  escolhida**, maior (84 px), com o nome e "F1 · 2026". Voltar (← ou Esc) leva à escolha de equipe.
+- Abas no topo no mesmo estilo do seletor de ano: **[ano] | Circuitos extra**. A aba do ano tem só o calendário real daquele
+  ano/categoria, na ordem real (2012: as 20 pistas de 2012; 2026: as 23 da F1; F2 e F3: só as etapas reais de 2026 de cada
+  uma). Todas as outras pistas com traçado vão para **Circuitos extra**, sem repetir.
+- **Malásia em 2026:** na vida real o GP do Bahrein foi levado para Sepang em **2 a 4 de outubro**, entre Baku e Singapura.
+  No jogo fica só o nome "Malásia", nessa posição (16ª etapa). Saves de Campanha/Mundial que já passaram da 4ª etapa terminam
+  a temporada na ordem antiga (`cal_rev` 1 → `Campaign.legacy_calendar`) e a temporada seguinte usa a nova. As etapas da
+  F2/F3 passaram a ser ids de pista (`round_circuits` em `data/feeder_teams_2026.json`), não posições no calendário.
+- Datas e "etapa N" saíram dos cartões das pistas (não importam no GP avulso), em todos os anos e categorias. O ícone de
+  clima também saiu dos cartões.
+- **Sprint em qualquer GP da F1 2026:** com "Fim de semana" escolhido aparece "Formato do fim de semana: Normal | Sprint".
+  Começa no formato real da pista (Miami já vem Sprint). Não aparece em "Só a corrida", em 2012 nem na F2/F3.
+- **Clima:** Dinâmico (padrão, substitui o Variável e o antigo Realista) | Seco | Chuva. O Dinâmico sorteia o fim de semana
+  pela chance de chuva da pista p: chuva o tempo todo com chance 0,35·p, variável com 0,65·p e seco no resto (pista com
+  p = 0 é sempre seca). `WeekendSim.dynamic_weather`.

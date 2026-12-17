@@ -88,8 +88,11 @@ var weekend: WeekendSim = null:  ## Grande Prêmio em andamento (null = corrida 
 var campaign: Campaign = null  ## campanha em andamento (carregada do arquivo salvo)
 var world: WorldChampionship = null  ## Campeonato Mundial F1 em andamento (save separado, v29)
 var campaign_open_news := false  ## o sino da barra do topo pede as notícias ao abrir o Início
-var gp_weather := "realistic"  ## escolhas da configuração do GP
+var gp_weather := "dynamic"  ## escolhas da configuração do GP: "dynamic" (padrão), "dry" ou "rain"
 var gp_format := "full"
+var gp_sprint := false  ## fim de semana sprint (F1 2026; começa no formato real da pista)
+var gp_sprint_for := ""  ## pista a que a escolha de sprint se refere (outra pista: volta ao formato real)
+var gp_tab := "season"  ## aba da configuração do GP: "season" (calendário do ano) ou "extra" (Circuitos extra)
 
 var _screenshot_path := ""
 var _screenshot_frames := 0
@@ -460,6 +463,12 @@ func resume_weekend(kind: String) -> bool:
 	if w == null:
 		return false
 	weekend = w
+	if kind == "campaign" and campaign != null:
+		campaign.use_calendar()
+	elif kind == "world" and world != null:
+		world.use_calendar()
+	else:
+		Campaign.legacy_calendar = false
 	TeamEmblems.use_season(String(w.teams[0].get("era", Season.DEFAULT)) if not w.teams.is_empty() else Season.DEFAULT)
 	circuit_id = String(w.circuit.get("id", circuit_id))
 	player_team = w.player_team
@@ -482,13 +491,20 @@ func _apply_season(opts: Dictionary) -> void:
 
 
 func start_gp() -> void:
+	Campaign.legacy_calendar = false  # GP avulso: sempre a ordem atual
 	SaveSlots.delete_weekend("gp")  # começar outro GP descarta o fim de semana salvo
+	weekend = WeekendSim.new(circuit_id, gp_options())
+	go_to_weekend()
+
+
+## Opções do fim de semana do GP avulso (escolhas da tela de configuração).
+func gp_options() -> Dictionary:
 	var opts := {"player_team": player_team, "duration_pct": duration_pct, "weather": gp_weather,
-		"format": gp_format, "seed": randi(), "category": category}
+		"format": gp_format, "seed": randi(), "category": category,
+		"sprint": gp_sprint and category == "F1" and gp_season == Season.DEFAULT}  # 2012 e F2/F3: sem sprint de F1
 	_apply_season(opts)
 	opts.merge(sim_overrides.duplicate(), false)
-	weekend = WeekendSim.new(circuit_id, opts)
-	go_to_weekend()
+	return opts
 
 
 # --- Campanha ---------------------------------------------------------------------------
@@ -517,6 +533,8 @@ func start_campaign(c: Campaign) -> void:
 
 
 func open_campaign_hub() -> void:
+	if campaign != null:
+		campaign.use_calendar()  # ordem do calendário desta campanha (Malásia, 2026-12-17)
 	_go(CAMPAIGN_FEEDER_HUB_SCENE if campaign != null and campaign.is_feeder() else CAMPAIGN_HUB_SCENE)
 
 
@@ -646,6 +664,8 @@ func start_world(team_id: String) -> void:
 
 
 func open_world_hub() -> void:
+	if world != null:
+		world.use_calendar()
 	_go(WORLD_FINAL_SCENE if world != null and world.season_over() else WORLD_HUB_SCENE)
 
 

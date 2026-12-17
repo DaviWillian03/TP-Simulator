@@ -41,7 +41,7 @@ enviar o APK (`scripts/build-apk.sh`) e o zip do Windows (`scripts/build-exe.sh`
   Caótica v43: roleta de eventos + cartas por cima da RaceSim; `RaceSim.pit_closed`, `CarState.chaos_bonus_s`; telas
   `chaos_setup_screen` e `ChaosOverlay` na corrida; `Session.chaos_cfg`; dev `--chaos` e `--race --chaos[=total|rain|shuffle]`). Passo fixo `DT`, semente
   determinística. Regras novas entram aqui, com teste.
-- Telas do GP: `gp_setup_screen`, `weekend_screen` (treino é sempre simulado: engenheiro, chance de acerto e folha de resultado), `quali_screen` (folha de saída: jogo, atitude, voltas), `strategy_screen` (estratégias possíveis, v41: sempre 1/2/3 paradas, ajustáveis; dev `--ui=stratedit`) e
+- Telas do GP: `gp_setup_screen` (só pista/duração/clima: abas ano | Circuitos extra, emblema da equipe escolhida, `Session.gp_sprint` vira sprint qualquer GP da F1 2026, clima `dynamic` = `WeekendSim.dynamic_weather`; calendário 2026 com Malásia entre Baku e Singapura, saves antigos via `Campaign.legacy_calendar`/`cal_rev`; etapas F2/F3 em `round_circuits`), `weekend_screen` (treino é sempre simulado: engenheiro, chance de acerto e folha de resultado), `quali_screen` (folha de saída: jogo, atitude, voltas), `strategy_screen` (estratégias possíveis, v41: sempre 1/2/3 paradas, ajustáveis; dev `--ui=stratedit`) e
   `QualiResultSheet` (resultado entre Q1/Q2/Q3; `QualiSim.pause_between`/`resume()`), `SafeArea` (furo da câmera), `grid_screen` (grid fila a fila) antes de toda corrida/sprint jogada (peças comuns
   em `ScreenKit`); o fim de semana ativo fica em `Session.weekend`.
   Módulos que guardam o RaceSim usam `WeakRef` (ciclo de referência vazaria memória).

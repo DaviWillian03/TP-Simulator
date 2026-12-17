@@ -295,3 +295,20 @@ func test_simular_a_corrida_faz_a_estrategia_parar_tambem_os_carros_do_jogador()
 	for id: String in ["albon", "sainz"]:
 		assert_true(w.results["race"].has(id))
 		assert_false((w.retired.get("race", []) as Array).has(id), "%s não pode ser desclassificado por falta de parada" % id)
+
+
+func test_clima_dinamico_segue_a_chance_de_chuva_da_pista() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	for i in 200:
+		assert_eq(WeekendSim.dynamic_weather(0.0, r), "dry", "pista sem chuva: sempre seco")
+	var count := {"dry": 0, "variable": 0, "rain": 0}
+	for i in 2000:
+		count[WeekendSim.dynamic_weather(0.4, r)] += 1
+	assert_true(count["rain"] > 0 and count["variable"] > 0 and count["dry"] > 0, "pode sair os três: %s" % count)
+	assert_almost_eq(count["dry"] / 2000.0, 0.6, 0.05, "seco na proporção 1 - chance")
+
+
+func test_fim_de_semana_dinamico_vira_um_dos_climas_reais() -> void:
+	var w := WeekendSim.new("interlagos", {"player_team": "williams", "weather": "dynamic", "seed": 3, "incident_rate": 0.0})
+	assert_has(["dry", "variable", "rain"], w.weather_mode)

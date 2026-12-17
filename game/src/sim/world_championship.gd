@@ -12,6 +12,7 @@ var season := 2026
 var season_id := Season.DEFAULT  ## pacote de temporada (data/seasons/<id>): 2026 ou temporada extra (2012…)
 var player_team := ""
 var round := 0  ## próxima rodada do calendário (0 = primeira)
+var cal_rev := Campaign.CAL_REV  ## ordem do calendário de 2026 deste Mundial (ver `Campaign.calendar()`)
 var seed_base := 1
 var driver_points: Dictionary = {}  ## id do piloto -> pontos
 var team_points: Dictionary = {}  ## id da equipe -> pontos
@@ -28,8 +29,14 @@ var _real: Dictionary = {}
 var _meta: Dictionary = {}  ## sorteio interno da temporada (RaceMeta), refeito a partir de seed_base
 
 
+## Liga a ordem do calendário deste Mundial (ao carregar, ao começar e ao entrar no painel).
+func use_calendar() -> void:
+	Campaign.legacy_calendar = cal_rev == 1
+
+
 static func start(team_id: String, sid: String = Season.DEFAULT) -> WorldChampionship:
 	var w := WorldChampionship.new()
+	w.use_calendar()  # Mundial novo: ordem atual
 	w.season_id = sid
 	w.season = Season.year(sid)
 	w.player_team = team_id
@@ -323,7 +330,7 @@ func champions() -> Dictionary:
 # --- save -------------------------------------------------------------------------------------
 
 func to_dict() -> Dictionary:
-	return {"save_version": SaveSlots.VERSION, "season": season, "season_id": season_id, "player_team": player_team, "round": round, "calendar_n": calendar().size(), "seed_base": seed_base,
+	return {"save_version": SaveSlots.VERSION, "season": season, "season_id": season_id, "player_team": player_team, "round": round, "calendar_n": calendar().size(), "cal_rev": cal_rev, "seed_base": seed_base,
 		"driver_points": driver_points, "team_points": team_points, "wins": wins, "poles": poles, "podiums": podiums,
 		"dnfs": dnfs, "history": history, "news": news, "parts": parts.to_dict()}
 
@@ -335,6 +342,8 @@ static func from_dict(d: Dictionary) -> WorldChampionship:
 	w.parts.limits = Season.parts_limits(w.season_id).duplicate()
 	w.player_team = String(d.get("player_team", ""))
 	w.round = Campaign.migrate_round(d) if w.season_id == Season.DEFAULT else int(d.get("round", 0))  # Malásia em 2026
+	w.cal_rev = Campaign.calendar_rev_of(d, w.round, Campaign.calendar().size()) if w.season_id == Season.DEFAULT else Campaign.CAL_REV
+	w.use_calendar()
 	w.seed_base = int(d.get("seed_base", 1))
 	for k: String in ["driver_points", "team_points", "wins", "poles", "podiums", "dnfs"]:
 		var src: Dictionary = d.get(k, {})

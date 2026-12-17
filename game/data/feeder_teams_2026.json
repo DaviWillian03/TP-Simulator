@@ -118,22 +118,6 @@
      "emblem_bg": "#FF6A00"
     }
    ],
-   "rounds": [
-    0,
-    4,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    13,
-    14,
-    15,
-    16,
-    21,
-    22
-   ],
    "points_feature": [
     25,
     18,
@@ -155,6 +139,22 @@
     3,
     2,
     1
+   ],
+   "round_circuits": [
+    "albertpark",
+    "miami",
+    "monaco",
+    "barcelona",
+    "spielberg",
+    "silverstone",
+    "spa",
+    "hungaroring",
+    "monza",
+    "madring",
+    "baku",
+    "singapore",
+    "lusail",
+    "yasmarina"
    ]
   },
   "F3": {
@@ -264,18 +264,6 @@
      "emblem_bg": "#FF6A00"
     }
    ],
-   "rounds": [
-    0,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    13,
-    14,
-    15
-   ],
    "points_feature": [
     25,
     18,
@@ -297,7 +285,20 @@
     3,
     2,
     1
+   ],
+   "round_circuits": [
+    "albertpark",
+    "monaco",
+    "barcelona",
+    "spielberg",
+    "silverstone",
+    "spa",
+    "hungaroring",
+    "monza",
+    "madring",
+    "baku"
    ]
   }
- }
+ },
+ "_notas_etapas": "round_circuits: pistas do calendário real de 2026 da categoria (ids; a posição vem do calendário da F1). Desde 2026-12-17 (antes eram índices)."
 }

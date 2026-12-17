@@ -116,6 +116,12 @@ static func _code(name: String) -> String:
 
 ## Rodadas (índices do calendário da F1) em que a categoria corre.
 static func rounds(cat: String) -> Array:
+	var cal := Campaign.calendar()
 	if not is_feeder(cat):
-		return range((GameData.load_json(GameData.DATA_DIR + "calendar_2026.json")["rounds"] as Array).size())
-	return (Series.data()["series"][cat]["rounds"] as Array).map(func(x: Variant) -> int: return int(x))
+		return range(cal.size())
+	var ids: Array = Series.data()["series"][cat]["round_circuits"]
+	var out: Array = []
+	for i in cal.size():
+		if ids.has(String(cal[i]["id"])):
+			out.append(i)
+	return out
