@@ -78,6 +78,26 @@ func _ready() -> void:
 	if weekend.show_practice_report and not weekend.last_practice.is_empty():
 		weekend.show_practice_report = false
 		_open_practice_report()
+	elif weekend.show_result_sheet != "":
+		_open_result_sheet(weekend.show_result_sheet)
+		weekend.show_result_sheet = ""
+
+
+## Depois de SIMULAR uma classificação ou corrida: a folha de resultado (mockup v51 — C e A).
+func _open_result_sheet(id: String) -> void:
+	var view: Control
+	if weekend.is_quali(id):
+		view = QualiSimView.new().setup(weekend, id)
+	elif weekend.sheets.has(id):
+		var rv := RaceResultView.new().setup(weekend.sheets[id], weekend.drivers, weekend.tyres)
+		rv.show_menu = false
+		view = rv
+	else:
+		return
+	view.name = "ResultSheet"
+	view.continue_pressed.connect(view.queue_free)
+	add_child(view)
+	_report_root = view
 
 
 # --- topo (v26-3) ------------------------------------------------------------------------
@@ -877,4 +897,7 @@ func _on_simulate() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if is_instance_valid(_report_root) and not _report_root.is_queued_for_deletion():  # Esc fecha a folha antes
+			_report_root.queue_free()
+			return
 		Session.go_to_title()

@@ -4,8 +4,9 @@ extends Control
 ##
 ## Sempre três linhas por piloto: 1, 2 e 3 paradas (na sprint 0, 1 e 2), em qualquer pista (RaceStrategy.plans_by_stops).
 ## Cada linha tem a cor do pneu de cada stint, o pneu em cada parada com a janela ("VOLTA 18 A 24") e o rótulo à direita.
-## A escolhida pode ser ajustada: tocar no pneu da parada muda a volta (− / +; no PC também arrastando ou com as setas)
-## e tocar num trecho da linha troca o composto daquele stint. Na corrida o plano só avisa: a parada acontece quando o
+## A escolhida pode ser ajustada (2026-12-17, mais direto): tocar num pneu da linha abre a troca do composto daquele
+## trecho, e embaixo das linhas o EDITOR mostra cada trecho com os três pneus secos para tocar (com os jogos novos de
+## cada um) e cada parada com − / + para a volta. No PC também dá para arrastar o pneu pela linha (muda a volta). Na corrida o plano só avisa: a parada acontece quando o
 ## jogador confirma no box. Vale para Grande Prêmio, campanha e Mundial, no celular e no PC.
 
 const ROW_Y := [150.0, 262.0, 374.0]
@@ -66,11 +67,11 @@ func _ready() -> void:
 	_rows.size = Vector2(1280, 720)
 	_stage.add_child(_rows)
 	_legend = HBoxContainer.new()
-	_legend.add_theme_constant_override("separation", 48)
-	_legend.position = Vector2(40, 508)
-	_legend.size = Vector2(1200, 84)
+	_legend.add_theme_constant_override("separation", 14)
+	_legend.position = Vector2(40, 494)
+	_legend.size = Vector2(1200, 96)
 	_stage.add_child(_legend)
-	for y: float in [500.0, 592.0]:
+	for y: float in [486.0, 594.0]:
 		_rule(y)
 	_warn = UiStyle.g_label("", 13, UiStyle.G_DIRECTOR, "bold")
 	_warn.position = Vector2(40, 600)
@@ -116,6 +117,12 @@ func _header() -> void:
 	top.add_child(UiStyle.g_label("|  %s %d" % [String(c.get("grand_prix", "")), year], 15, UiStyle.G_TEXT_2, "bold"))
 	top.position = Vector2(40, 18)
 	_stage.add_child(top)
+	var rain := int(roundf(float(weekend.team_forecast(weekend.player_team)[2]["chance"]) * 100)) if weekend.forecast.size() > 2 else 0
+	var info := UiStyle.g_label("%d voltas  ·  chuva na corrida %d%% (previsão da equipe)" % [int(ctx["total_laps"]), rain], 15, UiStyle.G_TEXT_2, "bold")
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	info.position = Vector2(640, 18)
+	info.size = Vector2(600, 24)
+	_stage.add_child(info)
 	_rule(50)
 	var title := UiStyle.g_label("%s  /  %s" % [String(c.get("short_name", c.get("name", ""))), "ESTRATÉGIAS DA SPRINT" if _sprint() else "ESTRATÉGIAS POSSÍVEIS"], 40, UiStyle.G_TEXT, "black")
 	title.add_theme_font_override("font", UiStyle.italic_black())
@@ -191,42 +198,120 @@ func _ghost(text: String) -> Button:
 	return b
 
 
+## Editor da estratégia escolhida: cada trecho com os pneus secos (toque troca) e cada parada com − / +.
 func _fill_legend() -> void:
 	for ch in _legend.get_children():
+		_legend.remove_child(ch)
 		ch.queue_free()
+	if not chosen.has(current):
+		return
+	var plan: Dictionary = chosen[current]
+	var stints: Array = plan["stints"]
+	var stops := RaceStrategy.stop_laps(plan)
+	var lap0 := 1
+	for i in stints.size():
+		var laps := int(stints[i]["laps"])
+		_legend.add_child(_stint_editor(i, lap0, lap0 + laps - 1, String(stints[i]["compound"])))
+		lap0 += laps
+		if i < stops.size():
+			_legend.add_child(_stop_editor(i, int(stops[i])))
+	var hint := UiStyle.g_caption("toque num pneu para trocar o composto do trecho · − / + muda a volta da parada")
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size = Vector2(1, 0)
+	hint.clip_text = true
+	hint.visible = stops.size() <= 2
+	_legend.add_child(hint)
+
+
+func _stint_editor(i: int, a: int, b: int, compound: String) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	v.add_child(UiStyle.g_caption("%dº trecho · v%d–%d" % [i + 1, a, b]))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	var locked := i == 0 and _locked_start(current)
 	var st: Dictionary = stocks.get(current, {})
-	for k: String in _dry_hard_first():
+	var dry: Array = weekend.tyres.dry_compounds()
+	for k: String in dry:
 		var c: Dictionary = weekend.tyres.compounds[k]
-		var item := HBoxContainer.new()
-		item.add_theme_constant_override("separation", 14)
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", -2)
-		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		v.add_child(UiStyle.g_label(String(c["name"]).to_upper(), 22, Color(c["color"]), "bold"))
-		var n := int(st.get(k, {}).get("new", 0))
-		var u := int(st.get(k, {}).get("used", 0))
-		v.add_child(UiStyle.g_caption("%d novo%s%s" % [n, "" if n == 1 else "s", (" · %d usado%s" % [u, "" if u == 1 else "s"]) if u > 0 else ""]))
-		item.add_child(v)
+		var on := k == compound
+		var btn := Button.new()
+		btn.name = "Tyre_%d_%s" % [i, k]
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.custom_minimum_size = Vector2(48, 66)
+		btn.toggle_mode = true
+		btn.button_pressed = on
+		btn.disabled = locked and not on
+		btn.tooltip_text = "%s · %d novo(s)" % [String(c["name"]), int(st.get(k, {}).get("new", 0))]
+		for s2: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var box := UiStyle.g_box(UiStyle.G_SURFACE_HOVER if s2 in ["pressed", "hover_pressed"] else (UiStyle.G_SURFACE_PRESS if s2 == "hover" else Color(0, 0, 0, 0)), 12, 0, 0)
+			if s2 in ["pressed", "hover_pressed"]:
+				box.set_border_width_all(2)
+				box.border_color = Color(c["color"])
+			btn.add_theme_stylebox_override(s2, box)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 0)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
 		var tb := TyreBadge.new()
 		tb.style = "broadcast"
-		tb.custom_minimum_size = Vector2(TYRE, TYRE)
+		tb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tb.custom_minimum_size = Vector2(38, 38)
+		tb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		tb.set_compound(String(c["letter"]), Color(c["color"]))
-		item.add_child(tb)
-		_legend.add_child(item)
-	var fill := Control.new()
-	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_legend.add_child(fill)
-	var info := VBoxContainer.new()
-	info.add_theme_constant_override("separation", -2)
-	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var laps := UiStyle.g_label("%d VOLTAS" % int(ctx["total_laps"]), 22, UiStyle.G_TEXT_2, "bold")
-	laps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	info.add_child(laps)
-	var rain := int(roundf(float(weekend.team_forecast(weekend.player_team)[2]["chance"]) * 100)) if weekend.forecast.size() > 2 else 0
-	var cap := UiStyle.g_caption("chuva na corrida: %d%% (previsão da equipe)" % rain)
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	info.add_child(cap)
-	_legend.add_child(info)
+		tb.modulate.a = 1.0 if on else 0.5
+		col.add_child(tb)
+		var n := UiStyle.g_label("×%d" % int(st.get(k, {}).get("new", 0)), 12, UiStyle.G_TEXT if on else UiStyle.G_TEXT_3, "bold")
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(n)
+		btn.add_child(col)
+		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		btn.pressed.connect(func() -> void:
+			if on:
+				btn.button_pressed = true
+				return
+			set_compound(i, k))
+		ScreenKit.press_feedback(btn)
+		h.add_child(btn)
+	v.add_child(h)
+	return v
+
+
+func _stop_editor(stop: int, lap: int) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	v.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	v.add_child(UiStyle.g_caption("%dª parada" % (stop + 1)))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	var minus := _step_btn("−", func() -> void: adjust_stop(stop, -1))
+	minus.name = "StopMinus_%d" % stop
+	h.add_child(minus)
+	var l := UiStyle.g_label("V%d" % lap, 20, UiStyle.G_TEXT, "black")
+	l.custom_minimum_size = Vector2(52, 0)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(l)
+	var plus := _step_btn("+", func() -> void: adjust_stop(stop, 1))
+	plus.name = "StopPlus_%d" % stop
+	h.add_child(plus)
+	v.add_child(h)
+	return v
+
+
+## Troca o composto do trecho `stint` da escolhida (o jogo de pneus é refeito pelo estoque).
+func set_compound(stint: int, k: String) -> void:
+	if stint == 0 and _locked_start(current):
+		return
+	var plan: Dictionary = chosen[current]
+	plan["stints"][stint]["compound"] = k
+	RaceStrategy.assign_sets(plan["stints"], stocks[current])
+	edited[current] = true
+	_close_pop()
+	_refresh()
 
 
 ## Compostos secos do duro para o macio (como a legenda do gráfico de referência).
@@ -361,12 +446,7 @@ func _open_compound(stint: int) -> void:
 		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		row.offset_left = 10
 		row.offset_right = -10
-		b.pressed.connect(func() -> void:
-			plan["stints"][stint]["compound"] = k
-			RaceStrategy.assign_sets(plan["stints"], stocks[current])
-			edited[current] = true
-			_close_pop()
-			_refresh())
+		b.pressed.connect(func() -> void: set_compound(stint, k))
 		ScreenKit.press_feedback(b)
 		box["body"].add_child(b)
 
@@ -513,6 +593,7 @@ class _StratRow:
 	var adjusted := false
 	var _drag_stop := -1
 	var _drag_x := 0.0
+	var _dragged := false  ## arrastou o pneu: soltar não abre a troca de composto
 
 	func build() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -551,8 +632,8 @@ class _StratRow:
 			t.pressed.connect(func() -> void:
 				if not selected:
 					screen.pick(index)
-				else:
-					screen._open_stop(stop))
+				elif not _dragged:
+					screen._open_compound(stop))
 			t.gui_input.connect(_drag.bind(stop))
 			add_child(t)
 		var name := UiStyle.g_label(NAMES.get(stops.size(), "%d PARADAS" % stops.size()), 25, UiStyle.G_TEXT, "black")
@@ -563,8 +644,12 @@ class _StratRow:
 		name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(name)
 		var last := _tyre_button(String(stints[stints.size() - 1]["compound"]), LINE_W + TYRE / 2.0 - 2.0)
-		last.disabled = true
-		last.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var last_i := stints.size() - 1
+		last.pressed.connect(func() -> void:
+			if not selected:
+				screen.pick(index)
+			else:
+				screen._open_compound(last_i))
 		add_child(last)
 		queue_redraw()
 
@@ -576,7 +661,7 @@ class _StratRow:
 			b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
 		b.size = Vector2(TYRE, TYRE)
 		b.position = Vector2(x - TYRE / 2.0, LINE_Y - TYRE / 2.0)
-		b.tooltip_text = "Mudar a volta da parada"
+		b.tooltip_text = "Trocar o pneu deste trecho (arraste para mudar a volta da parada)"
 		var tb := TyreBadge.new()
 		tb.style = "broadcast"
 		tb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -594,14 +679,18 @@ class _StratRow:
 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
 			_drag_stop = stop if mb.pressed else -1
 			_drag_x = mb.position.x
+			if mb.pressed:
+				_dragged = false
 			return
 		var mm := event as InputEventMouseMotion
 		if mm != null and _drag_stop == stop and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 			var px := LINE_W / float(screen.total_laps())
 			while mm.position.x - _drag_x >= px:
+				_dragged = true
 				_drag_x += px
 				screen.adjust_stop(stop, 1)
 			while _drag_x - mm.position.x >= px:
+				_dragged = true
 				_drag_x -= px
 				screen.adjust_stop(stop, -1)
 

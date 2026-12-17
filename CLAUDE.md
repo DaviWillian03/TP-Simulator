@@ -42,7 +42,7 @@ enviar o APK (`scripts/build-apk.sh`) e o zip do Windows (`scripts/build-exe.sh`
   `chaos_setup_screen` e `ChaosOverlay` na corrida; `Session.chaos_cfg`; dev `--chaos` e `--race --chaos[=total|rain|shuffle]`). Passo fixo `DT`, semente
   determinística. Regras novas entram aqui, com teste.
 - Telas do GP: `gp_setup_screen` (só pista/duração/clima: abas ano | Circuitos extra, emblema da equipe escolhida, `Session.gp_sprint` vira sprint qualquer GP da F1 2026, clima `dynamic` = `WeekendSim.dynamic_weather`; calendário 2026 com Malásia entre Baku e Singapura, saves antigos via `Campaign.legacy_calendar`/`cal_rev`; etapas F2/F3 em `round_circuits`), `weekend_screen` (treino é sempre simulado: engenheiro, chance de acerto e folha de resultado), `quali_screen` (folha de saída: jogo, atitude, voltas), `strategy_screen` (estratégias possíveis, v41: sempre 1/2/3 paradas, ajustáveis; dev `--ui=stratedit`) e
-  `QualiResultSheet` (resultado entre Q1/Q2/Q3; `QualiSim.pause_between`/`resume()`), `SafeArea` (furo da câmera), `grid_screen` (grid fila a fila) antes de toda corrida/sprint jogada (peças comuns
+  `QualiResultSheet` (resultado entre Q1/Q2/Q3; `QualiSim.pause_between`/`resume()`), folhas de resultado v51: `RaceResultView` (pódio + classificação; fim da corrida jogada e corrida simulada; dados de `WeekendSim.race_sheet` → `sheets`) e `QualiSimView` (classificação simulada; `WeekendSim.show_result_sheet`), `SafeArea` (furo da câmera), `grid_screen` (grid fila a fila) antes de toda corrida/sprint jogada (peças comuns
   em `ScreenKit`); o fim de semana ativo fica em `Session.weekend`.
   Módulos que guardam o RaceSim usam `WeakRef` (ciclo de referência vazaria memória).
 - `src/ui/` — telas montadas em código (os `.tscn` só apontam para o script). **Todas** as
@@ -60,14 +60,14 @@ enviar o APK (`scripts/build-apk.sh`) e o zip do Windows (`scripts/build-exe.sh`
   `TeamEmblems` (prioridade: `user://import/emblems/`, depois `game/local/emblems/` — ignorada
   pelo git, para logos pessoais —, depois os originais).
 - `src/audio/race_audio.gd` — som da corrida (sons originais de `tools/make_sounds.py` em `assets/audio/`).
-  Na pista 3D cada carro é um disco plano na cor da equipe com o número do piloto (`CarMarker3D`; do jogador: maior, com anel; etiqueta com posição, nome e distância em `TrackTags`, v46);
+  Na pista 3D cada carro é um disco plano na cor da equipe com o número do piloto (`CarMarker3D`; do jogador: maior, com anel; etiquetas `TrackTags` desligadas desde 2026-12-17: `TrackView3D.SHOW_TAGS`);
   zoom só por pinça. A pista mostra corrida ou classificação via `TrackFeed` (adaptador). Corrida e classificação usam a pista em
   tela cheia com painéis de vidro (`UiStyle.G_GLASS`, `ScreenKit.top_shade`/`glass_*`); clima fica na `WeatherSheet` (selo do topo).
 - `src/core/session.gd` — autoload `Session` (escolhas do menu + opções de desenvolvimento).
   Também em `src/core/`: `Settings` (opções do jogador, `user://settings.json`) e `SaveSlots` (3 slots, `save_version`, migração do save antigo). **Autosave do fim de semana**: `WeekendSim.to_save()/from_save()` + `SaveSlots.save_weekend/load_weekend` (após cada sessão via sinal `session_done`; a corrida em andamento não é salva); dev `--worldrace`, `--worldresume`, `--ui=pitback`.
   Tela inicial = painel (`title_screen`: `MenuBackdrop` + carro ilustrado `CarHero`, mockup v39); GP, fim de semana e Início da campanha usam `ScreenKit.live_backdrop` + `glass_box` + `stagger_in` (v40). Telas de acabamento: `settings_screen`, `slots_screen`, `splash_screen` (main scene), `HelpSheet` + `Tips` (`data/help.json`); sons de menu em `src/audio/ui_sound.gd`.
   Dev: `--settings`, `--slots[=world]`, `--ui=help`. Logo: `tools/make_logo_v2.py --install`. Dados reais: `tools/enrich_team_info.py`, `tools/add_real_round.py`. Box das pistas (lado, entrada, saída e largada) pelo pit lane real do OSM: `tools/osm_pit_lanes.py`.
-- `test/unit`, `test/integration` — GUT. `tools/race_report.gd` — relatório de corridas simuladas. `tools/balance_report.gd` —
+- `test/unit`, `test/integration` — GUT. `test_clickable.gd` (`TestClickable.covered_buttons`): confere se algum botão está coberto por outro Control (o teste sem tela não processa toque; refaz a escolha do Godot). `tools/race_report.gd` — relatório de corridas simuladas. `tools/balance_report.gd` —
   calibra carro × piloto × resto (meta 55/25/20; `--incidents=0 --weather=dry`). `CarForm` = forma da equipe em cada GP (só F2/F3). F1: `RaceMeta` (sorteio interno e secreto: meta de paradas 20/35/45% e forma do carro por faixa 45/35/20%, plano às cegas; `tools/meta_report.gd` e `tools/meta_check.gd` calibram) e `GameData.F1_SPREAD` (+10%).
 - Notas: pilotos F1 em `tools/enrich_drivers.py` (PROFILE), base/agentes livres em `tools/rescale_feeder_ratings.py`, carros em `tools/enrich_teams.py`.
 - Raiz: `tools/make_logo.py` (logo), `tools/make_emblems.py` (emblemas), `tools/make_car_art.py`

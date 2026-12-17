@@ -308,6 +308,27 @@ func test_estrategia_antes_da_largada_edita_e_confirma() -> void:
 			assert_eq(car.tyre, String(screen.chosen["albon"]["stints"][0]["compound"]))
 
 
+func test_estrategia_troca_o_pneu_de_cada_trecho_com_um_toque() -> void:
+	_weekend_at("race")
+	var screen: Control = await _open("res://src/ui/strategy_screen.tscn")
+	var did: String = screen.current
+	var stints: Array = screen.chosen[did]["stints"]
+	var last := stints.size() - 1
+	var other := "hard" if String(stints[last]["compound"]) != "hard" else "medium"
+	var btn: Button = screen.find_child("Tyre_%d_%s" % [last, other], true, false)
+	assert_not_null(btn, "o editor mostra os três pneus de cada trecho")
+	btn.pressed.emit()
+	await wait_process_frames(1)
+	assert_eq(String(screen.chosen[did]["stints"][last]["compound"]), other)
+	assert_true(screen.edited[did], "marca como ajustada")
+	if stints.size() > 1:
+		var lap0 := int(RaceStrategy.stop_laps(screen.chosen[did])[0])
+		(screen.find_child("StopPlus_0", true, false) as Button).pressed.emit()
+		assert_eq(int(RaceStrategy.stop_laps(screen.chosen[did])[0]), lap0 + 1, "+ adia a parada")
+	await wait_process_frames(2)
+	assert_eq(TestClickable.covered_buttons(screen).size(), 0, "\n".join(TestClickable.covered_buttons(screen)))
+
+
 func test_grid_mostra_da_ultima_fila_para_a_primeira_e_larga() -> void:
 	var w := _weekend_at("race")
 	var screen: Control = await _open("res://src/ui/grid_screen.tscn")
@@ -381,3 +402,59 @@ func test_seletor_de_ano_no_mundial_comeca_a_temporada_escolhida() -> void:
 	Session.world_season = Season.DEFAULT
 	Session.player_team = "williams"
 	TeamEmblems.use_season(Season.DEFAULT)
+
+
+# --- folhas de resultado (v51) ----------------------------------------------------------------------------
+
+func test_folha_da_corrida_tem_grid_pneus_e_pontos() -> void:
+	var w := _weekend_at("race")
+	w.simulate_current()
+	var sheet: Dictionary = w.sheets["race"]
+	var rows: Array = sheet["rows"]
+	assert_eq(rows.size(), w.drivers.size())
+	assert_eq(String(rows[0]["id"]), String(w.results["race"][0]), "mesma ordem do resultado")
+	assert_eq(int(rows[0]["pts"]), 25)
+	assert_gt(int(rows[0]["grid"]), 0, "posição de largada")
+	assert_gt((rows[0]["tyres"] as Array).size(), 0, "pneus de cada trecho")
+	assert_false(sheet["pole"].is_empty())
+	assert_eq(w.show_result_sheet, "race", "o painel abre a folha da corrida simulada")
+	var again := WeekendSim.from_save(w.to_save())
+	assert_eq((again.sheets["race"]["rows"] as Array).size(), rows.size(), "a folha vai no save")
+
+
+func test_painel_abre_a_folha_da_corrida_simulada() -> void:
+	var w := _weekend_at("race")
+	w.simulate_current()
+	var screen: Control = await _open("res://src/ui/weekend_screen.tscn")
+	var view: RaceResultView = screen.find_child("ResultSheet", true, false)
+	assert_not_null(view, "folha do resultado por cima do painel")
+	assert_not_null(view.find_child("Podium1", true, false), "pódio")
+	assert_null(view.find_child("MenuButton", true, false), "no painel só tem CONTINUAR")
+	assert_eq(TestClickable.covered_buttons(view).size(), 0, "\n".join(TestClickable.covered_buttons(view)))
+	(view.find_child("ContinueButton", true, false) as Button).pressed.emit()
+	await wait_process_frames(2)
+	assert_false(is_instance_valid(view), "CONTINUAR fecha a folha")
+	assert_eq(w.show_result_sheet, "", "não reabre")
+
+
+func test_painel_abre_a_folha_da_classificacao_simulada() -> void:
+	var w := _weekend_at("quali")
+	w.simulate_current()
+	var screen: Control = await _open("res://src/ui/weekend_screen.tscn")
+	var view: QualiSimView = screen.find_child("ResultSheet", true, false)
+	assert_not_null(view)
+	assert_not_null(view.find_child("PoleCard", true, false))
+	assert_not_null(view.find_child("Grid_%s" % w.grids["race"][0], true, false), "grid com todos")
+	assert_eq(view.find_children("Grid_*", "", true, false).size(), w.drivers.size())
+
+
+func test_fim_da_corrida_jogada_mostra_podio_e_classificacao() -> void:
+	var w := _weekend_at("race")
+	var sim := w.make_race()
+	sim.run_to_end()
+	var view := RaceResultView.new().setup(WeekendSim.race_sheet(sim, w), w.drivers, w.tyres)
+	add_child_autofree(view)
+	await wait_process_frames(2)
+	assert_not_null(view.find_child("Podium1", true, false))
+	assert_eq(view.find_child("ResultList", true, false).get_child(0).get_child_count(), sim.cars.size())
+	assert_eq(TestClickable.covered_buttons(view).size(), 0)

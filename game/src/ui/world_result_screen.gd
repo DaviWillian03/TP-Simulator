@@ -40,6 +40,7 @@ func _ready() -> void:
 	_stage.add_child(_tabs_holder)
 	_body = Control.new()
 	_body.size = Vector2(W, H)
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE  # o corpo cobre a tela toda: sem isso engolia o toque nas abas e no voltar
 	_stage.add_child(_body)
 	var go := CutButton.new()
 	go.text = "CONTINUAR"

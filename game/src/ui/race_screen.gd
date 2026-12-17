@@ -1251,96 +1251,15 @@ func _continue_weekend() -> void:
 	Session.go_to_weekend()
 
 
+## Folha do resultado (mockup v51 opção A): pódio + classificação, a partir da folha de dados do fim de semana.
 func _build_results() -> Control:
-	var order := sim.standings()
-	var winner := order[0]
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.66)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.add_child(center)
-	var panel := PanelContainer.new()
-	var st := UiStyle.g_box(UiStyle.G_CARD_2, 22, 26, 20)
-	st.shadow_color = Color(0, 0, 0, 0.45)
-	st.shadow_size = 18
-	panel.add_theme_stylebox_override("panel", st)
-	center.add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	panel.add_child(v)
-
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	head.add_child(DriverPhotos.make_avatar(winner.driver, winner.team_color(), 56))
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", -2)
-	titles.add_child(UiStyle.g_caption("Resultado da sprint" if sim.sprint else "Resultado final"))
-	titles.add_child(UiStyle.g_label("%s venceu" % winner.display_name(), 24, UiStyle.G_TEXT, "black"))
-	head.add_child(titles)
-	head.add_child(UiStyle.hspacer())
-	head.add_child(UiStyle.g_label(sim.track.grand_prix.to_upper(), 20, UiStyle.RED, "black"))
-	v.add_child(head)
-
-	var scroll := DragScroll.new()
-	scroll.custom_minimum_size = Vector2(900, 380)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(scroll)
-	var table := TimingTable.new()
-	table.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(table)
-	table.setup([
-		{"title": "Pos", "width": 34, "kind": "pos"},
-		{"title": "Piloto", "width": 0, "heavy": true},
-		{"title": "Equipe", "width": 120},
-		{"title": "Tempo / dif.", "width": 210, "align": "right"},
-		{"title": "Paradas", "width": 62, "align": "right"},
-		{"title": "Melhor volta", "width": 104, "align": "right"},
-		{"title": "Pts", "width": 38, "align": "right"},
-	], sim.cars.size(), "garage")
-	table.me_color = winner.team_color() if winner.is_player else _my_color()
-	for i in order.size():
-		var car := order[i]
-		var pos := "DSQ" if car.disqualified else ("–" if car.retired else str(i + 1))
-		var gap: String
-		if car.retired:
-			gap = "Abandono (%s)" % car.retire_reason
-		elif i == 0:
-			gap = UiStyle.format_time(car.finish_time)
-		elif sim.laps_behind_leader(car) > 0:
-			gap = "+%d volta(s)" % sim.laps_behind_leader(car)
-		else:
-			gap = "+%.3f s" % sim.gap_to_leader_s(car)
-		if car.penalty_pending_s > 0.0 and car.finished:
-			gap += "  (inclui +%ds)" % int(car.penalty_pending_s)
-		var best := UiStyle.format_time(car.best_lap_time)
-		if car == sim.fastest_lap_car:
-			best = "★ " + best
-		var out := car.retired or car.disqualified
-		table.set_row_style(i, "me" if car.is_player else ("out" if out else "normal"))
-		table.set_pos(i, 0, pos, UiStyle.BAR_BG if out else car.team_color())
-		table.set_text(i, 1, car.display_name())
-		table.set_text(i, 2, car.team["name"])
-		table.set_text(i, 3, gap)
-		table.set_text(i, 4, str(car.pit_stops))
-		table.set_text(i, 5, best)
-		var pts := 0 if out else (weekend.points_for(i + 1, sim.sprint) if weekend != null else RaceSim.points_for(i + 1, sim.sprint))
-		table.set_text(i, 6, str(pts) if pts > 0 else "")
-
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_END
-	buttons.add_theme_constant_override("separation", 12)
-	var menu := ScreenKit.light_button("Menu")
-	menu.custom_minimum_size = Vector2(130, UiStyle.TOUCH_MAIN)
-	menu.pressed.connect(Session.go_to_title)
-	buttons.add_child(menu)
-	var main := CutButton.new()
-	main.text = "CONTINUAR" if weekend != null else "CORRER DE NOVO"
-	main.custom_minimum_size = Vector2(230, UiStyle.TOUCH_MAIN)
-	main.pressed.connect(_continue_weekend if weekend != null else Session.restart_race)
-	buttons.add_child(main)
-	v.add_child(buttons)
-	return shade
+	var drivers: Array = weekend.drivers if weekend != null else sim.cars.map(func(c: CarState) -> Dictionary: return c.driver)
+	var view := RaceResultView.new().setup(WeekendSim.race_sheet(sim, weekend), drivers, sim.tyres)
+	view.name = "RaceResult"
+	view.continue_text = "CONTINUAR" if weekend != null else "CORRER DE NOVO"
+	view.continue_pressed.connect(_continue_weekend if weekend != null else Session.restart_race)
+	view.menu_pressed.connect(Session.go_to_title)
+	return view
 
 
 func _my_color() -> Color:

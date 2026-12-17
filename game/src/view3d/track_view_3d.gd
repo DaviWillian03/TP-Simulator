@@ -47,6 +47,9 @@ var _rank_timer := 0.0
 var _motion := MarkerMotion.new()
 var _cars: Dictionary = {}  # CarState -> CarMarker3D
 var _tags: TrackTags  ## etiquetas dos pilotos por cima do 3D (v46)
+## Etiquetas por cima dos discos desligadas a pedido do usuário (2026-12-17): poluíam a pista.
+## O disco do jogador continua maior e com anel; nome e distância ficam no cartão e na torre.
+const SHOW_TAGS := false
 var _tag_info: Dictionary = {}  # CarState -> [posição, linha], recalculado junto com a ordem de desenho
 var _sc: Node3D
 var _sc_lights: Array[StandardMaterial3D] = []
@@ -90,10 +93,11 @@ func setup(source: Variant) -> void:
 	_build_track()
 	_world_root.add_child(Scenery3D.new().build(t3, _night))
 	_build_cars()
-	_tags = TrackTags.new()
-	_tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_tags)
-	_tags.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if SHOW_TAGS:
+		_tags = TrackTags.new()
+		_tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_tags)
+		_tags.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overview_target = t3.bounds_3d().get_center()
 	_target = _overview_target
 	distance = _overview_distance()

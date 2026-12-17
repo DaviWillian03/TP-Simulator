@@ -1237,3 +1237,21 @@ Respostas do usuário:
 - **Clima:** Dinâmico (padrão, substitui o Variável e o antigo Realista) | Seco | Chuva. O Dinâmico sorteia o fim de semana
   pela chance de chuva da pista p: chuva o tempo todo com chance 0,35·p, variável com 0,65·p e seco no resto (pista com
   p = 0 é sempre seca). `WeekendSim.dynamic_weather`.
+
+### Pista sem etiquetas, resultados v51, estratégia por trecho e toque no Mundial (2026-12-17)
+- **Pista:** as etiquetas por cima dos discos (posição, nome e distância, v46) saíram a pedido ("não está legal").
+  `TrackView3D.SHOW_TAGS = false`; o disco do jogador continua maior e com anel. `TrackTags` fica no código para o caso de voltar.
+- **Resultado da corrida (mockup v51, opção A escolhida):** pódio grande à esquerda (foto, equipe e pontos) e a
+  classificação à direita, que rola: posição, faixa da equipe, sobrenome, ▲▼ desde o grid, pneus de cada trecho, tempo
+  ou diferença (com a punição entre parênteses) e pontos. No topo, pole e melhor volta; embaixo, o resumo dos seus
+  pilotos. Os dados saem de `WeekendSim.race_sheet` (folha só de dados, vai no save em `sheets`); a tela é `RaceResultView`.
+- **Sessão simulada:** SIMULAR a corrida/sprint abre a mesma folha A no painel do fim de semana (só CONTINUAR). SIMULAR a
+  classificação abre a opção C (`QualiSimView`): pole em destaque, seus pilotos e o grid em duas colunas com os cortes
+  do Q1/Q2 (F2/F3: sem cortes). Treinos continuam com a folha deles. Esc fecha a folha.
+- **Estratégia:** trocar o pneu de cada trecho ficou direto. Tocar num pneu da linha abre a troca do composto daquele
+  trecho (antes abria o ajuste da volta, e o composto só mudava tocando na linha fina). Embaixo das linhas, um editor da
+  escolhida mostra cada trecho com os três pneus secos (com os jogos novos de cada um) e cada parada com − / +. Voltas e
+  chuva foram para o topo. No PC, arrastar o pneu pela linha ainda muda a volta.
+- **Mundial:** as abas RESULTADO, CAMPEONATO e ESTATÍSTICAS, o voltar e os botões das tabelas na tela de resultado não
+  recebiam o toque: o corpo da tela (um Control vazio do tamanho da tela) ficava por cima. Corrigido, e o teste
+  `test_clickable.gd` confere em todas as telas do Mundial, na estratégia e nas folhas novas se algum botão está coberto.

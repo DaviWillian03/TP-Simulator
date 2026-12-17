@@ -74,6 +74,8 @@ var meta: Dictionary = {}
 var category := "F1"  ## "F1", "F2" ou "F3" (CategoryRules; decisões de 2026-11-08)
 var strategy: Dictionary = {}  ## id do piloto -> plano da corrida atual (RaceStrategy; passo antes da largada, v22-2)
 var show_practice_report := false  ## a tela do fim de semana abre a folha de resultado do treino (uma vez)
+var sheets: Dictionary = {}  ## "race"/"sprint" -> folha do resultado (v51, race_sheet): a tela de resultado lê daqui
+var show_result_sheet := ""  ## sessão simulada (classificação ou corrida) cuja folha abre no painel (v51)
 var last_practice: Dictionary = {}  ## resultado do último treino (tela de resultado, v21): {session, drivers: {id: resumo}, times}
 
 
@@ -474,6 +476,7 @@ func points_for(position: int, is_sprint_race: bool) -> int:
 
 func finish_race(sim: RaceSim) -> void:
 	strategy = {}
+	sheets[session_id()] = race_sheet(sim, self)
 	var order := sim.standings()
 	_store(order)
 	if sim.fastest_lap_car != null and sim.fastest_lap_time < INF:
@@ -489,6 +492,42 @@ func finish_race(sim: RaceSim) -> void:
 	_next()
 
 
+## Folha do resultado de uma corrida/sprint (v51), só com dados (a tela formata): ordem final com largada, tempos,
+## paradas, pneus de cada trecho, melhor volta e pontos; mais a pole e a melhor volta da prova. Serve à corrida jogada
+## e à simulada, e vai no save do fim de semana.
+static func race_sheet(sim: RaceSim, w: WeekendSim = null) -> Dictionary:
+	var order := sim.standings()
+	var key := "sprint" if sim.sprint else "race"
+	var grid: Array = w.grids.get(key, []) if w != null else []
+	var rows: Array = []
+	for i in order.size():
+		var car := order[i]
+		var out := car.retired or car.disqualified
+		var did := String(car.driver["id"])
+		var tyres_used: Array = []
+		for st: Dictionary in car.stint_history():
+			if int(st.get("laps", 0)) > 0 or tyres_used.is_empty():
+				tyres_used.append(String(st["compound"]))
+		var pts := 0
+		if not out:
+			pts = w.points_for(i + 1, sim.sprint) if w != null else RaceSim.points_for(i + 1, sim.sprint)
+		rows.append({"id": did, "name": String(car.driver["name"]), "code": car.code(), "team": String(car.team["id"]),
+			"team_name": String(car.team["name"]), "color": String(car.team.get("color", "#888888")), "player": car.is_player or car.team["id"] == (w.player_team if w != null else ""),
+			"out": out, "dsq": car.disqualified, "reason": car.retire_reason,
+			"grid": grid.find(did) + 1 if grid.has(did) else 0, "time": car.finish_time,
+			"gap": sim.gap_to_leader_s(car), "laps_down": sim.laps_behind_leader(car) if not out else 0,
+			"penalty": car.penalty_pending_s if car.finished else 0.0, "stops": car.pit_stops,
+			"best": car.best_lap_time if car.best_lap_time < INF else 0.0, "tyres": tyres_used, "pts": pts})
+	var sheet := {"sprint": sim.sprint, "laps": sim.total_laps, "gp": sim.track.grand_prix, "rows": rows, "fastest": {}, "pole": {}}
+	if sim.fastest_lap_car != null and sim.fastest_lap_time < INF:
+		sheet["fastest"] = {"id": String(sim.fastest_lap_car.driver["id"]), "time": sim.fastest_lap_time}
+	if w != null and not grid.is_empty():
+		var qt: Dictionary = w.quali_times.get(key, {})
+		var pid := String(grid[0])
+		sheet["pole"] = {"id": pid, "time": float((qt.get(pid, {}) as Dictionary).get("time", 0.0))}
+	return sheet
+
+
 ## Estoque de pneus de cada piloto na corrida (o que sobrou dos jogos do fim de semana; 0 volta = novo).
 ## Na sprint o macio guardado para o Q3 ainda não entra.
 func race_tyre_stock(include_q3: bool = true) -> Dictionary:
@@ -501,6 +540,7 @@ func race_tyre_stock(include_q3: bool = true) -> Dictionary:
 ## Pula a sessão atual simulando tudo (treinos com os programas atuais).
 func simulate_current() -> void:
 	var id := session_id()
+	show_result_sheet = id if is_quali(id) or is_race(id) else ""
 	if is_practice(id):
 		var p := make_practice()
 		p.run_to_end()
@@ -546,7 +586,8 @@ func to_save() -> Dictionary:
 	return {"circuit": _init_circuit, "options": _init_options, "state": {
 		"current": current, "results": results, "summaries": summaries, "grids": grids, "points": points, "forecast": Array(forecast),
 		"retired": retired, "fastest_laps": fastest_laps, "quali_times": quali_times, "start_rule": start_rule, "strategy": strategy, "programs": programs,
-		"show_practice_report": show_practice_report, "last_practice": last_practice, "setups": setups_d,
+		"show_practice_report": show_practice_report, "last_practice": last_practice, "sheets": sheets,
+		"show_result_sheet": show_result_sheet, "setups": setups_d,
 		"tyre_sets": tyre_alloc.sets, "tyre_feeder": tyre_alloc.feeder, "tyre_return_after": tyre_alloc.return_after,
 		"rng_state": rng.state}}
 
@@ -568,6 +609,8 @@ static func from_save(d: Dictionary) -> WeekendSim:
 	w.programs = st["programs"]
 	w.show_practice_report = bool(st["show_practice_report"])
 	w.last_practice = st["last_practice"]
+	w.sheets = st.get("sheets", {})
+	w.show_result_sheet = String(st.get("show_result_sheet", ""))
 	for id: String in st["setups"]:
 		var s := CarSetup.new()
 		var sd: Dictionary = st["setups"][id]
