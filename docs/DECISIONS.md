@@ -1210,3 +1210,12 @@ Respostas do usuário:
     ele para).
   - Tudo desligável em **Configurações → Cenas animadas** (`Settings.scenes_on`). Nunca aparecem nos atalhos de
     desenvolvimento nem sem tela (testes; `SessionIntro.test_force` liga nos testes da v48).
+
+### Escolha de equipe: ano no Grande Prêmio e painel do carro (2026-12-17)
+- Pedido: no Mundial F1 e no Grande Prêmio, poder trocar entre **2026 e 2012** na escolha de equipe; em 2012 somem **F2 e F3**
+  (não existem no jogo naquele ano). O Mundial já tinha o seletor de ano; o GP ganhou o mesmo, ao lado de F1/F2/F3, e grava
+  `Session.gp_season` (a configuração do GP já lê dali). Escolher 2012 estando na F2/F3 volta para a F1. A Campanha continua
+  só 2026.
+- Os emblemas cobriam o fim do painel do carro (as últimas linhas de dados): o painel subiu para logo abaixo do título e
+  agora termina antes da fileira de emblemas, sem cortar dados. O carro fica centrado na largura real da tela (em celulares
+  mais largos que 1280 ele ficava deslocado para a esquerda).

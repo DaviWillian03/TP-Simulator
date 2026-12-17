@@ -160,9 +160,9 @@ func test_carro_entra_pela_direita_e_assenta_girando() -> void:
 	var car: CarShowcase = s.get("_car")
 	assert_not_null(car)
 	assert_true(car.interactive, "arrastar gira à mão")
-	assert_gt(car.position.x, s.CAR_POS.x + 1.0, "chega pela direita")
+	assert_gt(car.position.x, s.car_home().x + 1.0, "chega pela direita")
 	await wait_seconds(s.ENTER_S + 0.25)
-	assert_almost_eq(car.position.x, s.CAR_POS.x, 0.5, "assentou no lugar")
+	assert_almost_eq(car.position.x, s.car_home().x, 0.5, "assentou no lugar")
 	assert_almost_eq(car.spin_dps, s.CAR_SPIN, 0.01, "começa a girar devagar")
 
 
@@ -183,5 +183,5 @@ func test_cenas_desligadas_o_carro_ja_aparece_parado() -> void:
 	Settings.scenes_on = false
 	var s := await _team_select()
 	var car: CarShowcase = s.get("_car")
-	assert_almost_eq(car.position.x, s.CAR_POS.x, 0.5)
+	assert_almost_eq(car.position.x, s.car_home().x, 0.5)
 	assert_false(CarShowcase.entrance_wanted())

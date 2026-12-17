@@ -29,9 +29,11 @@ var _drivers: VBoxContainer
 var _goal: PanelContainer
 var _strip: HBoxContainer
 var _mode_label: Label
+var _cat_seg: Control  ## F1 / F2 / F3 (some em 2012)
 
 
-const CAR_POS := Vector2(336, 262)  ## onde o carro assenta (entre os dois painéis)
+const INFO_TOP := 168.0  ## painel do carro logo abaixo do título: termina antes da fileira de emblemas
+const CAR_Y := 262.0  ## altura onde o carro assenta (no meio da largura da tela: ver car_home)
 const CAR_SIZE := Vector2(580, 300)
 const CAR_SPIN := 12.0  ## giro lento depois de assentar (graus/s)
 const ENTER_S := 0.6
@@ -75,29 +77,36 @@ func _ready() -> void:
 	_mode_label = UiStyle.g_label("", 13, Color("#c3c9d3"), "bold")
 	head.add_child(_mode_label)
 	ScreenKit.place(head, _layer, Control.PRESET_TOP_LEFT, Vector2(44, 26))
-	# F1 / F2 / F3 nos dois modos (decisão de 2026-11-08); no Mundial, o ano (mockup v37)
-	if _mode == "world":
-		var years: Array = []
-		for sid: String in Season.ids():
-			if Season.is_ready(sid):
-				years.append([sid, sid])
+	# Topo à direita: ano (Mundial e Grande Prêmio, mockup v37; GP desde 2026-12-17) e F1 / F2 / F3 (GP e Campanha,
+	# decisão de 2026-11-08). Em 2012 só existe a F1 no jogo, então F2/F3 somem enquanto o ano for 2012.
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	top.alignment = BoxContainer.ALIGNMENT_END
+	var years: Array = []
+	for sid: String in Season.ids():
+		if Season.is_ready(sid):
+			years.append([sid, sid])
+	if _mode != "campaign" and years.size() > 1:
 		var yseg := ScreenKit.segmented(years, _season, _set_season)
 		yseg.custom_minimum_size = Vector2(180, 0)
-		ScreenKit.place(yseg, _layer, Control.PRESET_TOP_RIGHT, Vector2(-44, 30))
-	else:
-		var seg := ScreenKit.segmented([["F1", "F1"], ["F2", "F2"], ["F3", "F3"]], _cat, _set_category)
-		seg.custom_minimum_size = Vector2(240, 0)
-		ScreenKit.place(seg, _layer, Control.PRESET_TOP_RIGHT, Vector2(-44, 30))
+		top.add_child(yseg)
+	if _mode != "world":
+		_cat_seg = ScreenKit.segmented([["F1", "F1"], ["F2", "F2"], ["F3", "F3"]], _cat, _set_category)
+		_cat_seg.custom_minimum_size = Vector2(240, 0)
+		_cat_seg.visible = _season == Season.DEFAULT
+		top.add_child(_cat_seg)
+	top.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ScreenKit.place(top, _layer, Control.PRESET_TOP_RIGHT, Vector2(-44, 30))
 
 	_streaks = _Streaks.new()
-	_streaks.position = Vector2(CAR_POS.x + 330, CAR_POS.y + 120)
+	_streaks.position = car_home() + Vector2(330, 120)
 	_streaks.size = Vector2(520, 150)
 	_layer.add_child(_streaks)
 	_car_slot = _layer.get_child_count()
 
 	_info = VBoxContainer.new()
 	_info.add_theme_constant_override("separation", 4)
-	ScreenKit.place(_glass(_info), _layer, Control.PRESET_TOP_LEFT, Vector2(44, 306), Vector2(256, 0))
+	ScreenKit.place(_glass(_info), _layer, Control.PRESET_TOP_LEFT, Vector2(44, INFO_TOP), Vector2(256, 0))
 	_drivers = VBoxContainer.new()
 	_drivers.add_theme_constant_override("separation", 10)
 	ScreenKit.place(_glass(_drivers), _layer, Control.PRESET_TOP_RIGHT, Vector2(-44, 306), Vector2(272, 0))
@@ -133,12 +142,22 @@ func _season_drivers() -> Array:
 	return Season.drivers(_season) if _season != Season.DEFAULT else GameData.category_drivers(_cat)
 
 
-## Troca o ano no Mundial: grid, cores, logos e fotos daquela temporada.
+## Troca o ano (Mundial e Grande Prêmio): grid, cores, logos e fotos daquela temporada. Anos antigos são só F1.
 func _set_season(sid: String) -> void:
 	if sid == _season:
 		return
 	_season = sid
-	Session.world_season = sid
+	if _mode == "world":
+		Session.world_season = sid
+	else:
+		Session.gp_season = sid
+	if sid != Season.DEFAULT and _cat != "F1":
+		_cat = "F1"
+		Session.category = "F1"
+	if _cat_seg != null:
+		_cat_seg.visible = sid == Season.DEFAULT
+		for b in _cat_seg.find_children("*", "Button", true, false):  # ao voltar para 2026, F1 aparece marcado
+			(b as Button).set_pressed_no_signal(String((b as Button).text).to_upper() == _cat)
 	TeamEmblems.use_season(sid)
 	_teams = _season_teams()
 	if GameData.team_by_id(_teams, _team).is_empty():
@@ -397,6 +416,11 @@ func _notification(what: int) -> void:
 
 # --- carro entrando (mockup v48-3) --------------------------------------------------------------
 
+## Onde o carro assenta: centrado na largura real da tela (celulares mais largos que 1280 não o deixam torto).
+func car_home() -> Vector2:
+	return Vector2((get_viewport_rect().size.x - CAR_SIZE.x) * 0.5, CAR_Y)
+
+
 ## Troca o carro: o atual sai pela esquerda, o novo chega pela direita com rastro, freia com um balanço e gira devagar.
 func _swap_car(t: Dictionary) -> void:
 	for n in _leaving:  # trocas rápidas: o que ainda estava saindo some de vez
@@ -410,7 +434,7 @@ func _swap_car(t: Dictionary) -> void:
 		if anim:
 			_leaving.append_array([old, old_refl])
 			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-			tw.tween_property(old, "position:x", CAR_POS.x - 1100.0, LEAVE_S)
+			tw.tween_property(old, "position:x", car_home().x - 1100.0, LEAVE_S)
 			tw.tween_property(old, "modulate:a", 0.0, LEAVE_S)
 			tw.tween_property(old_refl, "modulate:a", 0.0, LEAVE_S * 0.6)
 			tw.chain().tween_callback(func() -> void:
@@ -423,7 +447,7 @@ func _swap_car(t: Dictionary) -> void:
 	_car = CarShowcase.make(t, true)
 	_car.interactive = true
 	_car.size = CAR_SIZE
-	_car.position = CAR_POS
+	_car.position = car_home()
 	_refl = null
 	_layer.add_child(_car)
 	_layer.move_child(_car, mini(_car_slot, _layer.get_child_count() - 1))
@@ -434,10 +458,10 @@ func _swap_car(t: Dictionary) -> void:
 	if not anim:
 		_car.spin_dps = CAR_SPIN
 		return
-	_car.position.x = CAR_POS.x + 900.0
+	_car.position.x = car_home().x + 900.0
 	var car := _car
 	var tw2 := create_tween()
-	tw2.tween_property(car, "position:x", CAR_POS.x, ENTER_S).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw2.tween_property(car, "position:x", car_home().x, ENTER_S).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw2.tween_callback(func() -> void:
 		if is_instance_valid(car) and not car._drag:
 			car.spin_dps = CAR_SPIN)
