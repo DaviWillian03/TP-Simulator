@@ -1,0 +1,17 @@
+{
+ "_notas": "Engenheiros de corrida de 1986 (pesquisa de 2026-12-18). Com fonte (coluna do GPTotal): Patrick Head (Mansell) e Frank Dernie (Piquet). Parceria conhecida da época, sem fonte lida nesta pesquisa: Steve Hallam (Senna). Notas (skill) = ESTIMATIVA. Quem não está aqui usa engenheiro genérico.",
+ "engineers": {
+  "mansell": {
+   "name": "Patrick Head",
+   "skill": 88
+  },
+  "piquet": {
+   "name": "Frank Dernie",
+   "skill": 84
+  },
+  "ayrton_senna": {
+   "name": "Steve Hallam",
+   "skill": 80
+  }
+ }
+}

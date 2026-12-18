@@ -1,0 +1,370 @@
+{
+ "season": 1986,
+ "_notas": "Grid de 1986 (tools/make_season_1986.py). Nomes reais; cores da época (tons aproximados) e emblemas ORIGINAIS (sem logos oficiais). car_rating = forma real (pontos de construtores de 1986, equilíbrio 0.40). car_traits: ESTIMATIVA. Lola = Team Haas (Lola-Hart nas 2 primeiras etapas, Lola-Ford depois).",
+ "teams": [
+  {
+   "id": "williams",
+   "name": "Williams",
+   "power_unit": "Honda",
+   "color": "#1F3F8F",
+   "color2": "#F2C400",
+   "emblem_bg": "#1F3F8F",
+   "car_rating": 87.12,
+   "emblem": {
+    "shape": "chevron",
+    "text": "W"
+   },
+   "principal": "Frank Williams",
+   "technical_director": "Patrick Head",
+   "debut": 1977,
+   "constructors_titles": 2,
+   "points_1986": 141,
+   "car_traits": {
+    "straight": 2.0,
+    "slow": 0.5,
+    "fast": 1.5,
+    "rel": 80
+   },
+   "hq": "Didcot, Reino Unido",
+   "founded": 1977,
+   "heritage": "FW11 com o Honda turbo, o motor mais forte do ano; Patrick Head tocou a equipe com Frank Williams afastado.",
+   "era": "1986"
+  },
+  {
+   "id": "mclaren",
+   "name": "McLaren",
+   "power_unit": "TAG-Porsche",
+   "color": "#E8402A",
+   "color2": "#F4F4F4",
+   "emblem_bg": "#E8402A",
+   "car_rating": 85.97,
+   "emblem": {
+    "shape": "chevron",
+    "text": "Mc"
+   },
+   "principal": "Ron Dennis",
+   "technical_director": "John Barnard",
+   "debut": 1966,
+   "constructors_titles": 3,
+   "points_1986": 96,
+   "car_traits": {
+    "straight": 0.5,
+    "slow": 1.0,
+    "fast": 0.5,
+    "rel": 84
+   },
+   "hq": "Woking, Reino Unido",
+   "founded": 1963,
+   "heritage": "Campeã de 1984 e 1985; o MP4/2C já não era o mais rápido, mas era o que melhor economizava combustível.",
+   "era": "1986"
+  },
+  {
+   "id": "lotus",
+   "name": "Lotus",
+   "power_unit": "Renault",
+   "color": "#151515",
+   "color2": "#C9A646",
+   "emblem_bg": "#151515",
+   "car_rating": 84.75,
+   "emblem": {
+    "shape": "diamond",
+    "text": "LT"
+   },
+   "principal": "Peter Warr",
+   "technical_director": "Gérard Ducarouge",
+   "debut": 1958,
+   "constructors_titles": 7,
+   "points_1986": 58,
+   "car_traits": {
+    "straight": 1.0,
+    "slow": 1.5,
+    "fast": 1.0,
+    "rel": 76
+   },
+   "hq": "Ketteringham Hall, Reino Unido",
+   "founded": 1952,
+   "heritage": "O 98T era o carro mais rápido numa volta (8 poles de Senna), mas bebia mais que os rivais no domingo.",
+   "era": "1986"
+  },
+  {
+   "id": "ferrari",
+   "name": "Ferrari",
+   "power_unit": "Ferrari",
+   "color": "#C1000B",
+   "color2": "#F5D000",
+   "emblem_bg": "#C1000B",
+   "car_rating": 83.9,
+   "emblem": {
+    "shape": "shield",
+    "text": "F"
+   },
+   "principal": "Marco Piccinini",
+   "technical_director": "Harvey Postlethwaite",
+   "debut": 1950,
+   "constructors_titles": 8,
+   "points_1986": 37,
+   "car_traits": {
+    "straight": 0.5,
+    "slow": -0.5,
+    "fast": 0.0,
+    "rel": 74
+   },
+   "hq": "Maranello, Itália",
+   "founded": 1929,
+   "heritage": "Vice em 1985, a F1/86 ficou longe da frente: só pódios, nenhuma vitória.",
+   "era": "1986"
+  },
+  {
+   "id": "ligier",
+   "name": "Ligier",
+   "power_unit": "Renault",
+   "color": "#2A6FD1",
+   "color2": "#F4F6FA",
+   "emblem_bg": "#2A6FD1",
+   "car_rating": 83.51,
+   "emblem": {
+    "shape": "octagon",
+    "text": "LG"
+   },
+   "principal": "Guy Ligier",
+   "technical_director": "Michel Têtu",
+   "debut": 1976,
+   "constructors_titles": 0,
+   "points_1986": 29,
+   "car_traits": {
+    "straight": 0.5,
+    "slow": 0.0,
+    "fast": 0.5,
+    "rel": 82
+   },
+   "hq": "Vichy, França",
+   "founded": 1968,
+   "heritage": "Equipe francesa de Guy Ligier; Laffite levou o JS27 a dois pódios no começo do ano.",
+   "era": "1986"
+  },
+  {
+   "id": "benetton",
+   "name": "Benetton",
+   "power_unit": "BMW",
+   "color": "#1E9B4B",
+   "color2": "#E03A2F",
+   "emblem_bg": "#1E9B4B",
+   "car_rating": 82.94,
+   "emblem": {
+    "shape": "pill",
+    "text": "B"
+   },
+   "principal": "Peter Collins",
+   "technical_director": "Rory Byrne",
+   "debut": 1986,
+   "constructors_titles": 0,
+   "points_1986": 19,
+   "car_traits": {
+    "straight": 2.5,
+    "slow": -1.0,
+    "fast": 0.5,
+    "rel": 70
+   },
+   "hq": "Witney, Reino Unido",
+   "founded": 1986,
+   "heritage": "A antiga Toleman, comprada pela Benetton; BMW muito potente e a primeira vitória (Berger, México).",
+   "era": "1986"
+  },
+  {
+   "id": "tyrrell",
+   "name": "Tyrrell",
+   "power_unit": "Renault",
+   "color": "#1C1C22",
+   "color2": "#F2F2F2",
+   "emblem_bg": "#1C1C22",
+   "car_rating": 82.36,
+   "emblem": {
+    "shape": "hex",
+    "text": "T"
+   },
+   "principal": "Ken Tyrrell",
+   "technical_director": "Maurice Philippe",
+   "debut": 1970,
+   "constructors_titles": 1,
+   "points_1986": 11,
+   "car_traits": {
+    "straight": -0.5,
+    "slow": 0.5,
+    "fast": 0.0,
+    "rel": 84
+   },
+   "hq": "Ockham, Reino Unido",
+   "founded": 1958,
+   "heritage": "Equipe de Ken Tyrrell, campeã em 1971; carro simples e constante com o Renault turbo.",
+   "era": "1986"
+  },
+  {
+   "id": "lola",
+   "name": "Lola",
+   "power_unit": "Ford",
+   "color": "#A6192E",
+   "color2": "#1C3F8F",
+   "emblem_bg": "#A6192E",
+   "car_rating": 81.88,
+   "emblem": {
+    "shape": "square",
+    "text": "L"
+   },
+   "principal": "Carl Haas",
+   "technical_director": "Neil Oatley",
+   "debut": 1985,
+   "constructors_titles": 0,
+   "points_1986": 6,
+   "car_traits": {
+    "straight": -0.5,
+    "slow": 0.0,
+    "fast": 0.0,
+    "rel": 74
+   },
+   "hq": "Colnbrook, Reino Unido",
+   "founded": 1984,
+   "heritage": "A Team Haas americana com chassi Lola; trocou o Hart pelo Ford turbo no começo do ano.",
+   "era": "1986"
+  },
+  {
+   "id": "brabham",
+   "name": "Brabham",
+   "power_unit": "BMW",
+   "color": "#0E2F5C",
+   "color2": "#F4F6FA",
+   "emblem_bg": "#0E2F5C",
+   "car_rating": 81.31,
+   "emblem": {
+    "shape": "ring",
+    "text": "BR"
+   },
+   "principal": "Bernie Ecclestone",
+   "technical_director": "Gordon Murray",
+   "debut": 1962,
+   "constructors_titles": 2,
+   "points_1986": 2,
+   "car_traits": {
+    "straight": 1.5,
+    "slow": -1.0,
+    "fast": -1.0,
+    "rel": 66
+   },
+   "hq": "Chessington, Reino Unido",
+   "founded": 1960,
+   "heritage": "O BT55 rebaixado de Gordon Murray era ousado, mas quebrava muito; ano difícil depois da saída de Piquet.",
+   "era": "1986"
+  },
+  {
+   "id": "arrows",
+   "name": "Arrows",
+   "power_unit": "BMW",
+   "color": "#C9A54A",
+   "color2": "#C8202E",
+   "emblem_bg": "#2a2a2e",
+   "car_rating": 81.07,
+   "emblem": {
+    "shape": "peak",
+    "text": "A"
+   },
+   "principal": "Jackie Oliver",
+   "technical_director": "Dave Wass",
+   "debut": 1978,
+   "constructors_titles": 0,
+   "points_1986": 1,
+   "car_traits": {
+    "straight": 1.0,
+    "slow": -0.5,
+    "fast": -0.5,
+    "rel": 70
+   },
+   "hq": "Milton Keynes, Reino Unido",
+   "founded": 1977,
+   "heritage": "Equipe pequena com o BMW turbo de cliente; Boutsen e Danner brigando por pontos.",
+   "era": "1986"
+  },
+  {
+   "id": "zakspeed",
+   "name": "Zakspeed",
+   "power_unit": "Zakspeed",
+   "color": "#E0242C",
+   "color2": "#F5F5F5",
+   "emblem_bg": "#E0242C",
+   "car_rating": 80.52,
+   "emblem": {
+    "shape": "hex",
+    "text": "Z"
+   },
+   "principal": "Erich Zakowski",
+   "technical_director": "Paul Brown",
+   "debut": 1985,
+   "constructors_titles": 0,
+   "points_1986": 0,
+   "car_traits": {
+    "straight": 0.0,
+    "slow": -0.5,
+    "fast": -0.5,
+    "rel": 70
+   },
+   "hq": "Niederzissen, Alemanha",
+   "founded": 1968,
+   "heritage": "Equipe alemã que fazia o próprio motor turbo; segundo ano na Fórmula 1.",
+   "era": "1986"
+  },
+  {
+   "id": "minardi",
+   "name": "Minardi",
+   "power_unit": "Motori Moderni",
+   "color": "#141414",
+   "color2": "#F2C400",
+   "emblem_bg": "#141414",
+   "car_rating": 80.12,
+   "emblem": {
+    "shape": "peak",
+    "text": "M"
+   },
+   "principal": "Giancarlo Minardi",
+   "technical_director": "Giacomo Caliri",
+   "debut": 1985,
+   "constructors_titles": 0,
+   "points_1986": 0,
+   "car_traits": {
+    "straight": -1.0,
+    "slow": 0.0,
+    "fast": -0.5,
+    "rel": 60
+   },
+   "hq": "Faenza, Itália",
+   "founded": 1979,
+   "heritage": "Equipe de Faenza no segundo ano; o motor Motori Moderni quebrava em quase toda corrida.",
+   "era": "1986"
+  },
+  {
+   "id": "osella",
+   "name": "Osella",
+   "power_unit": "Alfa Romeo",
+   "color": "#1F4FA0",
+   "color2": "#F4F4F4",
+   "emblem_bg": "#1F4FA0",
+   "car_rating": 79.32,
+   "emblem": {
+    "shape": "square",
+    "text": "O"
+   },
+   "principal": "Enzo Osella",
+   "technical_director": "Giuseppe Petrotta",
+   "debut": 1980,
+   "constructors_titles": 0,
+   "points_1986": 0,
+   "car_traits": {
+    "straight": -0.5,
+    "slow": -1.0,
+    "fast": -1.0,
+    "rel": 68
+   },
+   "hq": "Volpiano, Itália",
+   "founded": 1965,
+   "heritage": "Equipe de orçamento curto com o V8 turbo da Alfa Romeo; costumava fechar o grid.",
+   "era": "1986"
+  }
+ ]
+}

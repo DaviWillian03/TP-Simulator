@@ -813,3 +813,6 @@ preparação automática e confirmação; (9) simplicidade no Android; (10) entr
 - Levantamento respondido (mesmo caminho da 2012: pacote `data/seasons/1986/`, regras próprias, pistas e mídia pessoal
   em `game/local/`). Pendente: decisões de regras da época (turbo/combustível, pneus de classificação, pontos 9-6-4-3-2-1
   com descartes, sem safety car), tamanho do grid (até 26 largando) e as pistas que faltam.
+- 2026-12-18: usuário escolheu "primeiro os dados". Pacote `data/seasons/1986/` feito (escolhas: quem mais correu em
+  cada carro, notas estimadas para ajustar, sem a AGS). Fotos e logos da época enviados pelo usuário instalados só em
+  `game/local/` (falta a foto do Brundle). Próximo: regras de 1986, depois as pistas.

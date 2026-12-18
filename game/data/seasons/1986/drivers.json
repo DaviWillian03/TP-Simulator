@@ -1,0 +1,760 @@
+{
+ "season": 1986,
+ "_notas": "Grid de 1986 com um piloto fixo por carro (o que fez mais GPs nele), sem substitutos; sem a AGS. career = carreira até o FIM DE 1985 (contada nas tabelas da Wikipédia; aproximada). rating, attrs e potential: ESTIMATIVA do projeto, para o usuário ajustar. Altura e peso: sem fonte.",
+ "drivers": [
+  {
+   "id": "prost",
+   "name": "Alain Prost",
+   "code": "PRO",
+   "number": 1,
+   "nationality": "França",
+   "team": "mclaren",
+   "rating": 96,
+   "birth": "1955-02-24",
+   "titles": 1,
+   "attrs": {
+    "pace": 95,
+    "quali": 93,
+    "consistency": 98,
+    "racecraft": 97,
+    "wet": 93,
+    "tyres": 98
+   },
+   "potential": 96,
+   "career": {
+    "starts": 89,
+    "wins": 21,
+    "podiums": 37,
+    "poles": 15,
+    "fastest_laps": 16
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "keke_rosberg",
+   "name": "Keke Rosberg",
+   "code": "ROS",
+   "number": 2,
+   "nationality": "Finlândia",
+   "team": "mclaren",
+   "rating": 87,
+   "birth": "1948-12-06",
+   "titles": 1,
+   "attrs": {
+    "pace": 88,
+    "quali": 89,
+    "consistency": 85,
+    "racecraft": 88,
+    "wet": 88,
+    "tyres": 83
+   },
+   "potential": 87,
+   "career": {
+    "starts": 99,
+    "wins": 5,
+    "podiums": 16,
+    "poles": 4,
+    "fastest_laps": 3
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "brundle",
+   "name": "Martin Brundle",
+   "code": "BRU",
+   "number": 3,
+   "nationality": "Reino Unido",
+   "team": "tyrrell",
+   "rating": 81,
+   "birth": "1959-06-01",
+   "titles": 0,
+   "attrs": {
+    "pace": 81,
+    "quali": 80,
+    "consistency": 82,
+    "racecraft": 82,
+    "wet": 82,
+    "tyres": 81
+   },
+   "potential": 81,
+   "career": {
+    "starts": 21,
+    "wins": 0,
+    "podiums": 0,
+    "poles": 0,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "streiff",
+   "name": "Philippe Streiff",
+   "code": "STR",
+   "number": 4,
+   "nationality": "França",
+   "team": "tyrrell",
+   "rating": 76,
+   "birth": "1955-06-26",
+   "titles": 0,
+   "attrs": {
+    "pace": 76,
+    "quali": 76,
+    "consistency": 76,
+    "racecraft": 76,
+    "wet": 76,
+    "tyres": 76
+   },
+   "potential": 76,
+   "career": {
+    "starts": 4,
+    "wins": 0,
+    "podiums": 0,
+    "poles": 0,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "mansell",
+   "name": "Nigel Mansell",
+   "code": "MAN",
+   "number": 5,
+   "nationality": "Reino Unido",
+   "team": "williams",
+   "rating": 92,
+   "birth": "1953-08-08",
+   "titles": 0,
+   "attrs": {
+    "pace": 92,
+    "quali": 92,
+    "consistency": 89,
+    "racecraft": 94,
+    "wet": 91,
+    "tyres": 90
+   },
+   "potential": 92,
+   "career": {
+    "starts": 74,
+    "wins": 2,
+    "podiums": 8,
+    "poles": 2,
+    "fastest_laps": 2
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "piquet",
+   "name": "Nelson Piquet",
+   "code": "PIQ",
+   "number": 6,
+   "nationality": "Brasil",
+   "team": "williams",
+   "rating": 93,
+   "birth": "1952-08-17",
+   "titles": 2,
+   "attrs": {
+    "pace": 93,
+    "quali": 94,
+    "consistency": 93,
+    "racecraft": 95,
+    "wet": 92,
+    "tyres": 93
+   },
+   "potential": 93,
+   "career": {
+    "starts": 111,
+    "wins": 13,
+    "podiums": 29,
+    "poles": 18,
+    "fastest_laps": 12
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "patrese",
+   "name": "Riccardo Patrese",
+   "code": "PAT",
+   "number": 7,
+   "nationality": "Itália",
+   "team": "brabham",
+   "rating": 83,
+   "birth": "1954-04-17",
+   "titles": 0,
+   "attrs": {
+    "pace": 83,
+    "quali": 83,
+    "consistency": 82,
+    "racecraft": 83,
+    "wet": 84,
+    "tyres": 83
+   },
+   "potential": 83,
+   "career": {
+    "starts": 121,
+    "wins": 1,
+    "podiums": 9,
+    "poles": 2,
+    "fastest_laps": 3
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "warwick",
+   "name": "Derek Warwick",
+   "code": "WAR",
+   "number": 8,
+   "nationality": "Reino Unido",
+   "team": "brabham",
+   "rating": 83,
+   "birth": "1954-08-27",
+   "titles": 0,
+   "attrs": {
+    "pace": 83,
+    "quali": 83,
+    "consistency": 84,
+    "racecraft": 84,
+    "wet": 83,
+    "tyres": 83
+   },
+   "potential": 83,
+   "career": {
+    "starts": 53,
+    "wins": 0,
+    "podiums": 4,
+    "poles": 0,
+    "fastest_laps": 2
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "dumfries",
+   "name": "Johnny Dumfries",
+   "code": "DUM",
+   "number": 11,
+   "nationality": "Reino Unido",
+   "team": "lotus",
+   "rating": 73,
+   "birth": "1958-04-26",
+   "titles": 0,
+   "attrs": {
+    "pace": 73,
+    "quali": 72,
+    "consistency": 73,
+    "racecraft": 73,
+    "wet": 74,
+    "tyres": 73
+   },
+   "potential": 73,
+   "career": {
+    "starts": 0,
+    "wins": 0,
+    "podiums": 0,
+    "poles": 0,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "ayrton_senna",
+   "name": "Ayrton Senna",
+   "code": "SEN",
+   "number": 12,
+   "nationality": "Brasil",
+   "team": "lotus",
+   "rating": 95,
+   "birth": "1960-03-21",
+   "titles": 0,
+   "attrs": {
+    "pace": 95,
+    "quali": 99,
+    "consistency": 93,
+    "racecraft": 94,
+    "wet": 99,
+    "tyres": 91
+   },
+   "potential": 96,
+   "career": {
+    "starts": 30,
+    "wins": 2,
+    "podiums": 9,
+    "poles": 7,
+    "fastest_laps": 4
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "palmer",
+   "name": "Jonathan Palmer",
+   "code": "PAL",
+   "number": 14,
+   "nationality": "Reino Unido",
+   "team": "zakspeed",
+   "rating": 77,
+   "birth": "1956-11-07",
+   "titles": 0,
+   "attrs": {
+    "pace": 77,
+    "quali": 77,
+    "consistency": 79,
+    "racecraft": 77,
+    "wet": 77,
+    "tyres": 77
+   },
+   "potential": 77,
+   "career": {
+    "starts": 21,
+    "wins": 0,
+    "podiums": 0,
+    "poles": 0,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "rothengatter",
+   "name": "Huub Rothengatter",
+   "code": "ROT",
+   "number": 29,
+   "nationality": "Países Baixos",
+   "team": "zakspeed",
+   "rating": 70,
+   "birth": "1954-10-08",
+   "titles": 0,
+   "attrs": {
+    "pace": 70,
+    "quali": 70,
+    "consistency": 70,
+    "racecraft": 70,
+    "wet": 70,
+    "tyres": 70
+   },
+   "potential": 70,
+   "career": {
+    "starts": 13,
+    "wins": 0,
+    "podiums": 0,
+    "poles": 0,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "jones",
+   "name": "Alan Jones",
+   "code": "JON",
+   "number": 15,
+   "nationality": "Austrália",
+   "team": "lola",
+   "rating": 80,
+   "birth": "1946-11-02",
+   "titles": 1,
+   "attrs": {
+    "pace": 80,
+    "quali": 79,
+    "consistency": 80,
+    "racecraft": 81,
+    "wet": 80,
+    "tyres": 80
+   },
+   "potential": 80,
+   "career": {
+    "starts": 104,
+    "wins": 12,
+    "podiums": 25,
+    "poles": 6,
+    "fastest_laps": 13
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "tambay",
+   "name": "Patrick Tambay",
+   "code": "TAM",
+   "number": 16,
+   "nationality": "França",
+   "team": "lola",
+   "rating": 80,
+   "birth": "1949-06-25",
+   "titles": 0,
+   "attrs": {
+    "pace": 80,
+    "quali": 80,
+    "consistency": 80,
+    "racecraft": 80,
+    "wet": 81,
+    "tyres": 80
+   },
+   "potential": 80,
+   "career": {
+    "starts": 95,
+    "wins": 2,
+    "podiums": 11,
+    "poles": 4,
+    "fastest_laps": 2
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "danner",
+   "name": "Christian Danner",
+   "code": "DAN",
+   "number": 17,
+   "nationality": "Alemanha",
+   "team": "arrows",
+   "rating": 74,
+   "birth": "1958-04-04",
+   "titles": 0,
+   "attrs": {
+    "pace": 74,
+    "quali": 74,
+    "consistency": 74,
+    "racecraft": 74,
+    "wet": 74,
+    "tyres": 74
+   },
+   "potential": 74,
+   "career": {
+    "starts": 2,
+    "wins": 0,
+    "podiums": 0,
+    "poles": 0,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "boutsen",
+   "name": "Thierry Boutsen",
+   "code": "BOU",
+   "number": 18,
+   "nationality": "Bélgica",
+   "team": "arrows",
+   "rating": 80,
+   "birth": "1957-07-13",
+   "titles": 0,
+   "attrs": {
+    "pace": 80,
+    "quali": 79,
+    "consistency": 82,
+    "racecraft": 80,
+    "wet": 80,
+    "tyres": 81
+   },
+   "potential": 80,
+   "career": {
+    "starts": 38,
+    "wins": 0,
+    "podiums": 0,
+    "poles": 0,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "fabi",
+   "name": "Teo Fabi",
+   "code": "FAB",
+   "number": 19,
+   "nationality": "Itália",
+   "team": "benetton",
+   "rating": 80,
+   "birth": "1955-03-09",
+   "titles": 0,
+   "attrs": {
+    "pace": 81,
+    "quali": 85,
+    "consistency": 76,
+    "racecraft": 78,
+    "wet": 79,
+    "tyres": 80
+   },
+   "potential": 80,
+   "career": {
+    "starts": 31,
+    "wins": 0,
+    "podiums": 1,
+    "poles": 1,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "berger",
+   "name": "Gerhard Berger",
+   "code": "BER",
+   "number": 20,
+   "nationality": "Áustria",
+   "team": "benetton",
+   "rating": 84,
+   "birth": "1959-08-27",
+   "titles": 0,
+   "attrs": {
+    "pace": 85,
+    "quali": 85,
+    "consistency": 81,
+    "racecraft": 85,
+    "wet": 84,
+    "tyres": 84
+   },
+   "potential": 84,
+   "career": {
+    "starts": 18,
+    "wins": 0,
+    "podiums": 0,
+    "poles": 0,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "ghinzani",
+   "name": "Piercarlo Ghinzani",
+   "code": "GHI",
+   "number": 21,
+   "nationality": "Itália",
+   "team": "osella",
+   "rating": 72,
+   "birth": "1952-01-16",
+   "titles": 0,
+   "attrs": {
+    "pace": 72,
+    "quali": 72,
+    "consistency": 72,
+    "racecraft": 72,
+    "wet": 72,
+    "tyres": 72
+   },
+   "potential": 72,
+   "career": {
+    "starts": 31,
+    "wins": 0,
+    "podiums": 0,
+    "poles": 0,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "berg",
+   "name": "Allen Berg",
+   "code": "BRG",
+   "number": 22,
+   "nationality": "Canadá",
+   "team": "osella",
+   "rating": 70,
+   "birth": "1961-08-01",
+   "titles": 0,
+   "attrs": {
+    "pace": 70,
+    "quali": 70,
+    "consistency": 70,
+    "racecraft": 70,
+    "wet": 70,
+    "tyres": 70
+   },
+   "potential": 72,
+   "career": {
+    "starts": 0,
+    "wins": 0,
+    "podiums": 0,
+    "poles": 0,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "decesaris",
+   "name": "Andrea de Cesaris",
+   "code": "DEC",
+   "number": 23,
+   "nationality": "Itália",
+   "team": "minardi",
+   "rating": 77,
+   "birth": "1959-05-31",
+   "titles": 0,
+   "attrs": {
+    "pace": 78,
+    "quali": 78,
+    "consistency": 72,
+    "racecraft": 77,
+    "wet": 77,
+    "tyres": 76
+   },
+   "potential": 77,
+   "career": {
+    "starts": 68,
+    "wins": 0,
+    "podiums": 2,
+    "poles": 1,
+    "fastest_laps": 1
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "nannini",
+   "name": "Alessandro Nannini",
+   "code": "NAN",
+   "number": 24,
+   "nationality": "Itália",
+   "team": "minardi",
+   "rating": 77,
+   "birth": "1959-07-07",
+   "titles": 0,
+   "attrs": {
+    "pace": 78,
+    "quali": 78,
+    "consistency": 75,
+    "racecraft": 77,
+    "wet": 77,
+    "tyres": 77
+   },
+   "potential": 77,
+   "career": {
+    "starts": 0,
+    "wins": 0,
+    "podiums": 0,
+    "poles": 0,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "arnoux",
+   "name": "René Arnoux",
+   "code": "ARN",
+   "number": 25,
+   "nationality": "França",
+   "team": "ligier",
+   "rating": 84,
+   "birth": "1948-07-04",
+   "titles": 0,
+   "attrs": {
+    "pace": 85,
+    "quali": 86,
+    "consistency": 81,
+    "racecraft": 85,
+    "wet": 84,
+    "tyres": 83
+   },
+   "potential": 84,
+   "career": {
+    "starts": 97,
+    "wins": 7,
+    "podiums": 22,
+    "poles": 18,
+    "fastest_laps": 12
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "laffite",
+   "name": "Jacques Laffite",
+   "code": "LAF",
+   "number": 26,
+   "nationality": "França",
+   "team": "ligier",
+   "rating": 82,
+   "birth": "1943-11-21",
+   "titles": 0,
+   "attrs": {
+    "pace": 82,
+    "quali": 80,
+    "consistency": 85,
+    "racecraft": 83,
+    "wet": 82,
+    "tyres": 83
+   },
+   "potential": 82,
+   "career": {
+    "starts": 172,
+    "wins": 6,
+    "podiums": 30,
+    "poles": 7,
+    "fastest_laps": 7
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "alboreto",
+   "name": "Michele Alboreto",
+   "code": "ALB",
+   "number": 27,
+   "nationality": "Itália",
+   "team": "ferrari",
+   "rating": 85,
+   "birth": "1956-12-23",
+   "titles": 0,
+   "attrs": {
+    "pace": 85,
+    "quali": 84,
+    "consistency": 86,
+    "racecraft": 85,
+    "wet": 85,
+    "tyres": 85
+   },
+   "potential": 85,
+   "career": {
+    "starts": 73,
+    "wins": 5,
+    "podiums": 15,
+    "poles": 2,
+    "fastest_laps": 4
+   },
+   "height_cm": null,
+   "weight_kg": null
+  },
+  {
+   "id": "johansson",
+   "name": "Stefan Johansson",
+   "code": "JOH",
+   "number": 28,
+   "nationality": "Suécia",
+   "team": "ferrari",
+   "rating": 82,
+   "birth": "1956-09-08",
+   "titles": 0,
+   "attrs": {
+    "pace": 82,
+    "quali": 80,
+    "consistency": 84,
+    "racecraft": 83,
+    "wet": 82,
+    "tyres": 83
+   },
+   "potential": 82,
+   "career": {
+    "starts": 26,
+    "wins": 0,
+    "podiums": 2,
+    "poles": 0,
+    "fastest_laps": 0
+   },
+   "height_cm": null,
+   "weight_kg": null
+  }
+ ]
+}

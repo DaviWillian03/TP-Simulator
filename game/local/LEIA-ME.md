@@ -20,3 +20,10 @@ quadrado com o rosto. Fotos do Wikimedia Commons com licença livre; autor e lic
 `redbull`, `ferrari`, `mclaren`, `lotus`, `mercedes`, `sauber`, `forceindia`, `williams`, `tororosso`, `caterham`,
 `marussia`, `hrt`. Numa temporada extra o jogo NÃO usa as fotos de 2026 (o Hamilton de 2012 tem a foto de 2012; sem foto
 da época, aparecem as iniciais).
+
+**Temporada 1986:** mesmo esquema (`game/local/drivers/1986/`, `game/local/emblems/1986/`). O script também aceita arquivos
+soltos e numerados: `<pasta>/fotos/NN_Nome_Sobrenome_Equipe.jpg` e `<pasta>/logos/NN_Equipe.png`
+(`python3 tools/prepare_season_media.py <pasta> 1986`). Fotos com fundo são recortadas pelo rosto (OpenCV); logos escuros
+ganham um quadrado claro atrás. Substitutos fora do grid ficam guardados pelo nome (ex.: `elio_de_angelis_face.png`).
+Ids das equipes de 1986: `williams`, `mclaren`, `lotus`, `ferrari`, `ligier`, `benetton`, `tyrrell`, `lola`, `brabham`,
+`arrows`, `zakspeed`, `minardi`, `osella`.

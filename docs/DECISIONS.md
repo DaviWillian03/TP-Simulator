@@ -1291,3 +1291,22 @@ fechar ou o jogador sair sem querer.
 - **Retomada:** uma tela "Retomando a corrida" mostra a barra enquanto refaz (corrida inteira de 52 voltas ≈ 40 s
   neste container; o padrão de 25% da distância bem menos) e a corrida volta **pausada**, com aviso da volta.
 - **Fora do save:** corrida rápida e Corrida Caótica (a folha avisa que não é salva).
+
+### Temporada 1986: pacote de dados (2026-12-18)
+Pedido: "Quero adicionar a temporada de 1986". O usuário escolheu começar pelos dados (as regras vêm depois).
+- **Grid (escolha do usuário):** um piloto fixo por carro, o que fez mais GPs nele (Warwick na Brabham, Danner na Arrows,
+  Berg na Osella, Laffite na Ligier), sem substitutos; **sem a AGS** (2 GPs com 1 carro): 13 equipes, 26 carros.
+- **Notas (escolha do usuário):** estimadas pelo projeto pelo desempenho de 1986 (Prost 96, Senna 95, Piquet 93,
+  Mansell 92…); o usuário ajusta em `TARGET`/`PROFILE` de `tools/make_season_1986.py`.
+- **Fontes:** grid, números, calendário, pódios e pontos pela Wikipédia; vencedores e voltas conferidos no formula1.com;
+  carreira até 1985 contada nas tabelas de 1972 a 1985 (Prost: 21 vitórias, bate com o oficial); engenheiros Patrick
+  Head (Mansell) e Frank Dernie (Piquet) pela coluna do GPTotal enviada pelo usuário. Cores da época pela tabela de
+  pinturas da Wikipédia (tons aproximados); emblemas originais.
+- **Força dos carros:** pontos de construtores com equilíbrio 0.40 (1986 tinha diferenças grandes; 2012 usa 0.48) e
+  desvio por pista pelo pódio real. PROVISÓRIO até as regras de 1986.
+- **Pistas:** 8 não existem no jogo (Jacarepaguá, Jerez, Ímola, Detroit, Paul Ricard, Brands Hatch, Estoril, Adelaide:
+  `missing`) e 3 existem com o traçado atual (Hockenheim, Österreichring, México: `old_layout`).
+- **Ainda fora do jogo:** `ready: false` e fora de `Season.ids()` até existirem as regras `F1_1986` e as pistas.
+- **Fotos e logos da época** enviados pelo usuário: só em `game/local/` (fora do git). `prepare_season_media.py` agora lê
+  arquivos soltos numerados, recorta pelo rosto e põe fundo claro em logo escuro. Falta a foto do Brundle (sem foto,
+  aparecem as iniciais); fotos de substitutos (Alliot, de Angelis, Surer, Caffi, Cheever) ficam guardadas.
