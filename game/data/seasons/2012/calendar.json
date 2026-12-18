@@ -264,7 +264,7 @@
   }
  ],
  "other_tracks": {
-  "_notas": "Pistas de 2026 que não estavam no calendário de 2012: par de compostos no estilo da Pirelli de 2012 (macios em rua/baixo desgaste, duros em desgaste alto). ESTIMATIVA do projeto (2026-11-12).",
+  "_notas": "Pistas de 2026 que não estavam no calendário de 2012: par de compostos no estilo da Pirelli de 2012 (macios em rua/baixo desgaste, duros em desgaste alto). ESTIMATIVA do projeto (2026-11-12). Pistas de 1986 (2026-12-18), mesma regra: ruas e baixo desgaste macio/médio, asfalto abrasivo ou curvas rápidas médio/duro; versões *_1986 usam o par da pista-base.",
   "baku": [
    "soft",
    "medium"
@@ -294,6 +294,38 @@
    "hard"
   ],
   "zandvoort": [
+   "medium",
+   "hard"
+  ],
+  "detroit": [
+   "soft",
+   "medium"
+  ],
+  "adelaide": [
+   "soft",
+   "medium"
+  ],
+  "imola": [
+   "soft",
+   "medium"
+  ],
+  "jacarepagua": [
+   "medium",
+   "hard"
+  ],
+  "jerez": [
+   "medium",
+   "hard"
+  ],
+  "paulricard": [
+   "medium",
+   "hard"
+  ],
+  "brandshatch": [
+   "medium",
+   "hard"
+  ],
+  "estoril": [
    "medium",
    "hard"
   ]

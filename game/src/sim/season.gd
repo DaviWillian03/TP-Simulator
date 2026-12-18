@@ -68,7 +68,12 @@ static func compounds_for(id: String, circuit_id: String) -> Array:
 			return rd["compounds"]
 	var d: Variant = _file(id, "calendar_file")
 	var other: Dictionary = (d as Dictionary).get("other_tracks", {}) if d is Dictionary else {}
-	return other.get(circuit_id, [])
+	if other.has(circuit_id):
+		return other[circuit_id]
+	# versão de outro ano (monaco_1986): o par da pista-base
+	var path := GameData.DATA_DIR + "circuits/%s.json" % circuit_id
+	var base := String(GameData.load_json(path).get("layout_of", "")) if FileAccess.file_exists(path) else ""
+	return compounds_for(id, base) if base != "" else []
 
 
 ## Engenheiros de corrida reais da temporada, por piloto ({id: {name, skill}}); vazio = genéricos.
