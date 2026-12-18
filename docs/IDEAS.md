@@ -807,3 +807,9 @@ preparação automática e confirmação; (9) simplicidade no Android; (10) entr
 - "verifique como o jogo deles tem mais cenas animadas também, gostaria disso no meu" — escolhidas: abertura da sessão
   (ilha da pista + título), carregamento com carro 3D, carro entrando nos menus.
 - "estou achando esse preto muito morto" — escolhido o fundo azul-noite (v47).
+
+## 2026-12-18 — Temporada 1986
+- "Quero adicionar a temporada de 1986 pro meu jogo, do que precisa de informações, fotos e registros para isso?"
+- Levantamento respondido (mesmo caminho da 2012: pacote `data/seasons/1986/`, regras próprias, pistas e mídia pessoal
+  em `game/local/`). Pendente: decisões de regras da época (turbo/combustível, pneus de classificação, pontos 9-6-4-3-2-1
+  com descartes, sem safety car), tamanho do grid (até 26 largando) e as pistas que faltam.
