@@ -512,7 +512,7 @@ func _cost_row(text: String, secs: float, extra: bool) -> Control:
 
 func _confirm() -> void:
 	var plan := _plan()
-	if not sim.set_pit_plan(car, plan):
+	if not sim.command("set_pit_plan", car, [plan]):
 		return
 	if mate != null and not (mate.retired or mate.finished or mate.in_pit):
 		var mplan := PitStop.make_plan(_compound, false, mate.damage_wing > 0.0, mate.penalty_pending_s > 0.0)
@@ -520,17 +520,15 @@ func _confirm() -> void:
 			mplan["use_used"] = true
 		match _double:
 			1:
-				if sim.set_pit_plan(mate, mplan):
-					sim.defer_pit(mate, 1)
+				if sim.command("set_pit_plan", mate, [mplan]):
+					sim.command("defer_pit", mate, [1])
 			2:
-				sim.set_pit_plan(mate, mplan)
+				sim.command("set_pit_plan", mate, [mplan])
 	_close()
 
 
 func _cancel() -> void:
-	sim.cancel_pit(car)
-	car.plan = {}
-	car.pit_defer_laps = -1
+	sim.command("cancel_pit_plan", car)
 	_close()
 
 

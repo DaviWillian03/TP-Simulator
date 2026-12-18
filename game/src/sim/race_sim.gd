@@ -121,6 +121,11 @@ var engine_pitch := 1.0
 var fuel_window_laps := 999
 var team_box_free_at: Dictionary = {}  ## id da equipe -> instante em que o box fica livre
 var _accum := 0.0
+var steps := 0  ## passos já simulados (o relógio da gravação dos comandos)
+## Comandos do jogador, em ordem: [passo, nome, índice do carro, argumentos] (2026-12-18). A corrida é determinística
+## (semente + passo fixo DT): refazer os passos aplicando os mesmos comandos nos mesmos passos dá a mesma corrida. É o que
+## o save da corrida ao vivo guarda (LiveRace) — bem menor e mais seguro que copiar o estado de todos os módulos.
+var commands: Array = []
 var _start_active := true  ## ainda na fase de largada (StartModel)
 var _start_reported := false
 var _mode_timer := 0.0
@@ -462,6 +467,85 @@ func cancel_pit(car: CarState) -> void:
 		car.pit_requested = false
 
 
+## Tela do box: desistir da parada (apaga o plano e a espera da parada dupla).
+func cancel_pit_plan(car: CarState) -> void:
+	cancel_pit(car)
+	car.plan = {}
+	car.pit_defer_laps = -1
+
+
+# --- comandos do jogador gravados (corrida ao vivo salva) ------------------------------------------------
+
+const COMMANDS := ["request_pit", "set_pit_plan", "defer_pit", "cancel_pit", "cancel_pit_plan", "pit_tap", "pit_no_tap",
+	"set_pace_mode", "set_energy_mode", "set_mission_base", "give_short_mission", "set_approach", "set_team_order",
+	"radio_answer"]
+
+
+## Toda ordem do jogador passa por aqui: grava (passo, nome, carro, argumentos) e aplica. A IA chama os métodos direto
+## (o que ela faz sai do sorteio da própria corrida e se repete sozinho ao refazer).
+func command(name: String, car: CarState, args: Array = []) -> Variant:
+	assert(name in COMMANDS, "comando desconhecido: " + name)
+	commands.append([steps, name, car.index if car != null else -1, args.duplicate(true)])
+	return _apply_command(name, car, args)
+
+
+func _apply_command(name: String, car: CarState, args: Array) -> Variant:
+	if name == "radio_answer":
+		radio.answer(int(args[0]), int(args[1]))
+		return null
+	return callv(name, [car] + args)
+
+
+func _car_by_index(i: int) -> CarState:
+	for c in cars:
+		if c.index == i:
+			return c
+	return null
+
+
+## Refaz a corrida até o passo `until` aplicando os comandos gravados no passo certo (retomar a corrida salva).
+## Os sinais disparam normalmente; quem chama conecta a tela depois.
+func replay(log: Array, until: int) -> void:
+	begin_replay(log, until)
+	replay_some(1 << 30)
+
+
+var _replay_log: Array = []
+var _replay_k := 0
+var _replay_until := 0
+
+
+## Refazer aos poucos (a tela mostra o progresso em vez de travar): begin_replay e depois replay_some a cada quadro.
+func begin_replay(log: Array, until: int) -> void:
+	_replay_log = log.duplicate(true)
+	_replay_k = 0
+	_replay_until = until
+
+
+## Avança até max_steps passos da reconstrução; true quando chegou ao passo salvo (os comandos voltam à lista).
+func replay_some(max_steps: int) -> bool:
+	var n := 0
+	while true:
+		while _replay_k < _replay_log.size() and int(_replay_log[_replay_k][0]) <= steps:
+			var c: Array = _replay_log[_replay_k]
+			_apply_command(String(c[1]), _car_by_index(int(c[2])), c[3])
+			_replay_k += 1
+		if steps >= _replay_until or over:
+			commands = _replay_log
+			_replay_log = []
+			return true
+		if n >= max_steps:
+			return false
+		step()
+		n += 1
+	return true
+
+
+## Fração da reconstrução já feita (0..1), para a barra da tela.
+func replay_progress() -> float:
+	return clampf(float(steps) / maxf(_replay_until, 1.0), 0.0, 1.0)
+
+
 func set_pace_mode(car: CarState, mode: CarState.PaceMode) -> void:
 	car.pace_mode = mode
 	car.manual_modes = true
@@ -553,6 +637,7 @@ func run_to_end(max_steps: int = 2_000_000) -> void:
 
 
 func step() -> void:
+	steps += 1
 	time_s += DT
 	_start_active = StartModel.active(time_s) and _leader_laps == 0
 	if not _start_active and not _start_reported:

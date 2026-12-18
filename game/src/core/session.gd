@@ -435,6 +435,15 @@ func _weekend_kind() -> String:
 	return "campaign" if weekend != null and weekend.campaign else "gp"
 
 
+## Para a tela da corrida: tipo e rodada do save da corrida ao vivo.
+func weekend_kind() -> String:
+	return _weekend_kind()
+
+
+func weekend_ctx() -> int:
+	return _weekend_ctx()
+
+
 ## Rodada do campeonato a que o fim de semana pertence (o save é descartado se o campeonato já passou dela).
 func _weekend_ctx() -> int:
 	match _weekend_kind():
@@ -459,10 +468,19 @@ func resume_weekend(kind: String) -> bool:
 		ctx = world.round
 	elif kind == "campaign" and campaign != null:
 		ctx = campaign.round
-	var w := SaveSlots.load_weekend(kind, ctx)
+	# corrida ao vivo salva (2026-12-18): o fim de semana volta como estava na largada e a corrida continua do ponto salvo
+	var live := SaveSlots.load_live_race(kind, ctx)
+	var w: WeekendSim = WeekendSim.from_save(live["weekend"]) if not live.is_empty() else SaveSlots.load_weekend(kind, ctx)
 	if w == null:
 		return false
+	if not live.is_empty() and not w.is_race(w.session_id()):  # (não deveria acontecer) save que não é de corrida
+		SaveSlots.delete_live_race(kind)
+		live = {}
+		w = SaveSlots.load_weekend(kind, ctx)
+		if w == null:
+			return false
 	weekend = w
+	live_resume = live
 	if kind == "campaign" and campaign != null:
 		campaign.use_calendar()
 	elif kind == "world" and world != null:
@@ -472,6 +490,10 @@ func resume_weekend(kind: String) -> bool:
 	TeamEmblems.use_season(String(w.teams[0].get("era", Season.DEFAULT)) if not w.teams.is_empty() else Season.DEFAULT)
 	circuit_id = String(w.circuit.get("id", circuit_id))
 	player_team = w.player_team
+	if not live.is_empty():
+		pending_race = null
+		_go(RACE_SCENE)
+		return true
 	go_to_weekend()
 	return true
 
@@ -492,7 +514,7 @@ func _apply_season(opts: Dictionary) -> void:
 
 func start_gp() -> void:
 	Campaign.legacy_calendar = false  # GP avulso: sempre a ordem atual
-	SaveSlots.delete_weekend("gp")  # começar outro GP descarta o fim de semana salvo
+	SaveSlots.delete_weekend("gp")  # começar outro GP descarta o fim de semana salvo (e a corrida dele)
 	weekend = WeekendSim.new(circuit_id, gp_options())
 	go_to_weekend()
 
@@ -853,6 +875,7 @@ func start_race_after_strategy() -> void:
 
 
 var pending_race: RaceSim = null  ## corrida já montada pelo grid de largada (a tela da corrida usa a mesma)
+var live_resume: Dictionary = {}  ## corrida ao vivo a retomar (SaveSlots.load_live_race): a tela da corrida refaz até o passo salvo
 
 
 ## Fim da animação do grid (ou PULAR): a corrida começa com a simulação já montada.

@@ -113,7 +113,7 @@ func _tap() -> void:
 		return
 	_tapped = true
 	var acc := accuracy_at(marker_pos())
-	var delta := sim.pit_tap(car, acc)
+	var delta: float = sim.command("pit_tap", car, [acc])
 	_btn.disabled = true
 	if acc >= 1.0:
 		_result.text = "PERFEITO · %s s" % _secs(delta)
@@ -129,7 +129,7 @@ func _tap() -> void:
 func _missed() -> void:
 	_tapped = true
 	_btn.disabled = true
-	var delta := sim.pit_no_tap(car)
+	var delta: float = sim.command("pit_no_tap", car)
 	if delta > 0.0:
 		_result.text = "DEIXOU PASSAR · %s s" % _secs(delta)
 		_result.add_theme_color_override("font_color", UiStyle.RED)

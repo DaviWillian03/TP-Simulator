@@ -9,6 +9,7 @@ extends Control
 ## toque (PitTapOverlay) vale tempo no box.
 
 const UI_REFRESH_S := 0.2
+const LIVE_SAVE_S := 20.0  ## além de a cada volta e a cada comando, a corrida é gravada a cada 20 s (tempo real) rodando
 const SPEEDS := [1.0, 2.0, 4.0, 8.0]
 const FAST_TIME := 4.0  ## a partir desta velocidade a câmera 3D vai para a vista geral
 const PIT_MAX_SCALE := 2.0  ## com a tela do box aberta a corrida roda no máximo a 2×
@@ -53,6 +54,20 @@ var _plan_box: VBoxContainer  ## avisos "hora de parar" da estratégia do jogado
 var _plan_banners: Dictionary = {}  ## CarState -> {node, lap}
 var _intro: SessionIntro = null  ## abertura da sessão (v48) enquanto passa
 var _start_lights: StartLights = null  ## semáforo antes da largada (a corrida espera as luzes apagarem)
+# corrida ao vivo salva (2026-12-18): fim de semana como estava na largada + passo + comandos (SaveSlots.save_live_race)
+var _live_weekend: Dictionary = {}
+var _live_kind := ""
+var _live_ctx := 0
+var _live_saved_cmds := -1
+var _live_saved_lap := -1
+var _live_timer := 0.0
+var _resumed := false
+var _replaying := false  ## refazendo a corrida salva (barra "Retomando a corrida")
+var _replay_overlay: Control = null
+var _replay_fill: ColorRect = null
+var _replay_label: Label = null
+var _live_done := false  ## resultado já entregue ao fim de semana: não grava mais
+var _leave_sheet: Control = null  ## folha "Sair da corrida?" aberta
 
 
 func _ready() -> void:
@@ -62,6 +77,17 @@ func _ready() -> void:
 		# Grande Prêmio: grid da classificação, acerto dos treinos, sprint ou corrida
 		sim = Session.pending_race if Session.pending_race != null else weekend.make_race()
 		Session.pending_race = null
+		_live_kind = Session.weekend_kind()
+		_live_ctx = Session.weekend_ctx()
+		if not Session.live_resume.is_empty():  # app fechou ou saiu no meio: refaz a corrida até o ponto salvo
+			var live: Dictionary = Session.live_resume
+			Session.live_resume = {}
+			_live_weekend = live["weekend"]
+			sim.begin_replay(live["commands"], int(live["step"]))  # aos poucos, com a barra (_process)
+			_resumed = true
+			_replaying = true
+		else:
+			_live_weekend = weekend.to_save()
 	else:
 		var options := {"duration_pct": Session.duration_pct, "seed": Session.race_seed, "player_team": Session.player_team}
 		options.merge(Session.sim_overrides, true)
@@ -92,6 +118,17 @@ func _ready() -> void:
 		var ov := ChaosOverlay.new()
 		ov.setup(chaos)
 		add_child(ov)
+	if Session.debug_ui == "resume" and sim.steps > 0:  # (captura) barra da corrida retomada, parada na metade
+		sim.begin_replay([], sim.steps * 2)
+		_replaying = true
+	if _replaying:  # som, avisos e abertura só depois de a corrida chegar ao ponto salvo
+		_show_replay_overlay()
+		return
+	_go_live()
+
+
+## Liga a corrida na tela: som, sinais da simulação, abertura/semáforo (ou o aviso da corrida retomada).
+func _go_live() -> void:
 	_audio = RaceAudio.new()
 	add_child(_audio)
 	_audio.setup(sim)
@@ -116,9 +153,12 @@ func _ready() -> void:
 		_intro = SessionIntro.play(self, _track_view, sim.track.grand_prix.to_upper(), "%s · %s" % [sim.track.name, sim.track.short_name],
 			sim.track.country_code, "SPRINT" if sim.sprint else "CORRIDA", SessionIntro.session_chips(sim.track, sim.weather, sim.total_laps),
 			_begin_start_lights)
+	elif _resumed:
+		_pause_btn.button_pressed = true  # volta pausada: o jogador se situa antes de seguir
+		_toasts.push("Corrida retomada na volta %d de %d. Toque em II para seguir." % [mini(sim.leader_lap() + 1, sim.total_laps), sim.total_laps], "hot")
 	else:
 		_toasts.push("Luzes apagadas! %d voltas em %s." % [sim.total_laps, sim.track.short_name])
-	if sim.is_over():  # (só acontece quando a corrida foi avançada antes de abrir a tela)
+	if sim.is_over():  # (corrida avançada antes de abrir a tela, ou retomada já terminada)
 		_on_race_finished()
 
 
@@ -230,7 +270,7 @@ func _build_ui() -> void:
 	_radio.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	radio_row.add_child(_radio)
 	_radio.answered.connect(func(id: int, option: int) -> void:
-		sim.radio.answer(id, option)
+		sim.command("radio_answer", null, [id, option])
 		_refresh_ui())
 
 	# DADOS (v45): folha sobre a pista toda, abaixo da barra do topo (cobre cartões e torre enquanto aberta)
@@ -264,7 +304,7 @@ func _build_top_bar() -> void:
 	ScreenKit.place(bar, _layer, Control.PRESET_TOP_LEFT, Vector2(12, 6), Vector2(1256, 60))
 	var menu := ScreenKit.glass_round_button("back", 44, "Menu")
 	menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	menu.pressed.connect(Session.go_to_title)
+	menu.pressed.connect(_ask_leave)
 	bar.add_child(menu)
 
 	# nome do GP com a bandeira do país ao fundo (o contador de voltas fica só na torre)
@@ -396,6 +436,8 @@ func _connect_sim_signals() -> void:
 		cel.setup.call_deferred(demo)
 		if Session.debug_ui != "champ":
 			cel._show_poster.call_deferred()
+	if Session.debug_ui == "leave":  # (captura) --ui=leave abre a pergunta "Sair da corrida?"
+		_ask_leave.call_deferred()
 	if Session.debug_ui == "weather":  # (captura) --ui=weather abre a folha de clima
 		WeatherSheet.open(sim, _my_team_id(), _layer)
 	if Session.debug_ui == "plan":  # (captura) --ui=plan mostra o aviso da estratégia
@@ -448,10 +490,16 @@ func _begin_start_lights() -> void:
 		_audio.lights_out()
 		_toasts.push("Luzes apagadas! %d voltas em %s." % [sim.total_laps, sim.track.short_name], "hot"))
 	_start_lights.finished.connect(func() -> void: _start_lights = null)
-	_start_lights.start(sim.rng.randf_range(0.4, 1.6))
+	# sorteio próprio (2026-12-18): a tela não pode gastar o sorteio da corrida, senão a corrida refeita do save sai outra
+	var lights_rng := RandomNumberGenerator.new()
+	lights_rng.seed = sim.options_seed + 17
+	_start_lights.start(lights_rng.randf_range(0.4, 1.6))
 
 
 func _process(delta: float) -> void:
+	if _replaying:
+		_replay_step()
+		return
 	if _start_lights != null and not _start_lights.is_out():
 		pass  # grid parado esperando as luzes apagarem
 	elif not paused and not sim.is_over():
@@ -462,6 +510,9 @@ func _process(delta: float) -> void:
 	if _refresh_timer <= 0.0:
 		_refresh_timer = UI_REFRESH_S
 		_refresh_ui()
+	_live_timer -= delta
+	if sim.commands.size() != _live_saved_cmds or sim.leader_lap() != _live_saved_lap or (_live_timer <= 0.0 and not paused):
+		_save_live()
 
 
 func _refresh_ui() -> void:
@@ -805,11 +856,11 @@ func _open_missions(car: CarState) -> void:
 		var until_lap := int(_mission_ui["until"])
 		var changed := k2 != String(car.mission_base.get("kind", "")) or (k2 == "save" and until_lap != int(car.mission_base.get("until", 0)))
 		if changed:
-			sim.set_mission_base(car, k2, until_lap)
+			sim.command("set_mission_base", car, [k2, until_lap])
 			_toasts.push("%s: %s." % [_surname(car), Missions.title(car.mission_base).to_lower()])
 		var ap := int(_mission_ui["approach"])
 		if ap != car.approach:
-			sim.set_approach(car, ap)
+			sim.command("set_approach", car, [ap])
 			_toasts.push("%s: abordagem %s." % [_surname(car), String(Missions.APPROACH_NAMES[ap]).to_lower()])
 		root.queue_free())
 	body.add_child(go)
@@ -926,7 +977,7 @@ func _orders_box(car: CarState, root: Control, accent: Color) -> VBoxContainer:
 	ScreenKit.tint_button(go, accent)
 	go.pressed.connect(func() -> void:
 		if int(pick["order"]) != int(car.team_order):
-			sim.set_team_order(car, int(pick["order"]))
+			sim.command("set_team_order", car, [int(pick["order"])])
 		root.queue_free())
 	box.add_child(go)
 	return box
@@ -1237,16 +1288,134 @@ func _notification(what: int) -> void:
 		if is_instance_valid(_intro):  # durante a abertura, voltar só pula a abertura
 			_intro.skip()
 			return
+		if is_instance_valid(_leave_sheet):  # voltar de novo com a pergunta aberta = continuar correndo
+			_leave_sheet.queue_free()
+			return
 		if _drawer != null and _drawer.visible:  # com o DADOS aberto, voltar só fecha a folha
 			_drawer.visible = false
 			return
+		_ask_leave()
+	elif what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
+		_save_live()  # o app vai para o fundo ou fecha: grava agora (o sistema pode matar o app sem avisar depois)
+
+
+# --- sair no meio e corrida salva (2026-12-18) -------------------------------------------------------------
+# Pedido: "apertei pra voltar sem querer e ele saiu pro menu"; "salvar a corrida ao vivo e, se o app fechar, voltar no
+# meio da corrida quando eu reabrir o modo". Voltar (botão, Android ou Esc) pergunta antes; a corrida do fim de semana
+# (GP, Mundial, Campanha) fica salva e continua de onde parou ao reabrir o modo.
+
+## Corrida do fim de semana: grava fim de semana da largada + passo + comandos. Corrida rápida e Caótica não são salvas.
+func _save_live() -> void:
+	if weekend == null or _live_done or _replaying or _live_weekend.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	_live_saved_cmds = sim.commands.size()
+	_live_saved_lap = sim.leader_lap()
+	_live_timer = LIVE_SAVE_S
+	SaveSlots.save_live_race(_live_kind, _live_ctx, _live_weekend, sim)
+
+
+## Tela por cima enquanto a corrida é refeita até o ponto salvo.
+func _show_replay_overlay() -> void:
+	_replay_overlay = ColorRect.new()
+	(_replay_overlay as ColorRect).color = Color(UiStyle.G_BG, 0.94)
+	_replay_overlay.name = "ReplayOverlay"
+	_replay_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_replay_overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_replay_overlay.add_child(center)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", UiStyle.SP_M)
+	center.add_child(v)
+	v.add_child(UiStyle.g_label("RETOMANDO A CORRIDA", UiStyle.FS_H2 + 6, UiStyle.G_TEXT, "black"))
+	_replay_label = UiStyle.g_label("", 16, UiStyle.G_TEXT_2, "bold")
+	v.add_child(_replay_label)
+	var track := ColorRect.new()
+	track.color = UiStyle.G_SURFACE_PRESS
+	track.custom_minimum_size = Vector2(520, 10)
+	v.add_child(track)
+	_replay_fill = ColorRect.new()
+	_replay_fill.color = _my_color()
+	_replay_fill.size = Vector2(0, 10)
+	track.add_child(_replay_fill)
+	_replay_step_ui()
+
+
+## Um quadro da reconstrução: ~30 ms de passos (a tela segue respondendo), depois atualiza a barra.
+func _replay_step() -> void:
+	if Session.debug_ui == "resume":
+		return
+	var t0 := Time.get_ticks_usec()
+	var done := false
+	while not done and Time.get_ticks_usec() - t0 < 30000:
+		done = sim.replay_some(50)
+	_replay_step_ui()
+	if not done:
+		return
+	_replaying = false
+	_replay_overlay.queue_free()
+	_replay_overlay = null
+	_go_live()
+
+
+func _replay_step_ui() -> void:
+	if _replay_fill == null:
+		return
+	_replay_fill.size.x = 520.0 * sim.replay_progress()
+	_replay_label.text = "VOLTA %d DE %d · %d%%" % [mini(sim.leader_lap() + 1, sim.total_laps), sim.total_laps, roundi(sim.replay_progress() * 100.0)]
+
+
+func _ask_leave() -> void:
+	if _replaying:  # ainda refazendo: sai sem mexer no save
 		Session.go_to_title()
+		return
+	if sim.is_over() or _results_shown:
+		Session.go_to_title()
+		return
+	var was_paused := paused
+	paused = true
+	if _audio != null:
+		_audio.set_paused(true)
+	var sh := ScreenKit.sheet("Sair da corrida?", 640)
+	_leave_sheet = sh["root"]
+	_leave_sheet.name = "LeaveSheet"
+	_leave_sheet.tree_exited.connect(func() -> void:
+		paused = was_paused
+		if _audio != null:
+			_audio.set_paused(was_paused))
+	var body: VBoxContainer = sh["body"]
+	var lap := mini(sim.leader_lap() + 1, sim.total_laps)
+	var text := "A corrida fica salva na volta %d de %d. Ao voltar a este modo, ela continua daqui." % [lap, sim.total_laps] \
+		if weekend != null else "Esta corrida não é salva: saindo agora, ela termina aqui."
+	var l := UiStyle.g_label(text, 16, UiStyle.G_TEXT_2, "bold")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(l)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var stay := ScreenKit.light_button("Continuar correndo")
+	stay.name = "Stay"
+	stay.custom_minimum_size = Vector2(0, UiStyle.TOUCH_MAIN)
+	stay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stay.pressed.connect(_leave_sheet.queue_free)
+	row.add_child(stay)
+	var out := CutButton.new()
+	out.name = "Leave"
+	out.text = "SAIR PARA O MENU"
+	out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	out.pressed.connect(func() -> void:
+		_save_live()
+		Session.go_to_title())
+	row.add_child(out)
+	body.add_child(row)
+	_layer.add_child(_leave_sheet)
 
 
 # --- resultado final -----------------------------------------------------------------
 
 ## Grande Prêmio: registra o resultado e os pontos e volta ao painel do fim de semana.
 func _continue_weekend() -> void:
+	_live_done = true
+	SaveSlots.delete_live_race(_live_kind)  # o resultado entra no fim de semana (que é salvo): a corrida salva sai
 	weekend.finish_race(sim)
 	Session.go_to_weekend()
 

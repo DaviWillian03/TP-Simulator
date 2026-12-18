@@ -109,6 +109,65 @@ static func delete_weekend(kind: String, slot: int = 0) -> void:
 	var p := weekend_path(kind, slot)
 	if FileAccess.file_exists(p):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	delete_live_race(kind, slot)  # sem fim de semana, a corrida salva dele também não serve
+
+
+# --- corrida ao vivo (2026-12-18) -------------------------------------------------------------------------
+# Pedido: o app fechou (ou o jogador voltou sem querer) no meio da corrida: ao reabrir o modo, a corrida continua de onde
+# parou. O arquivo guarda o fim de semana como estava na largada, o passo da corrida e os comandos do jogador; a corrida
+# é refeita (RaceSim.replay) até aquele passo. Um arquivo por tipo, ao lado do save do fim de semana.
+
+const LIVE_VERSION := 1
+
+
+static func live_race_path(kind: String, slot: int = 0) -> String:
+	return "user://saves/gp_race_live.sav" if kind == "gp" else dir(slot) + "race_live.sav"
+
+
+static func save_live_race(kind: String, ctx_round: int, weekend_data: Dictionary, sim: RaceSim) -> bool:
+	if kind != "gp":
+		ensure()
+	else:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves/"))
+	var path := live_race_path(kind)
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_var({"version": LIVE_VERSION, "kind": kind, "ctx_round": ctx_round, "weekend": weekend_data,
+		"step": sim.steps, "commands": sim.commands, "lap": sim.leader_lap(), "laps": sim.total_laps}, false)
+	f.close()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
+	return true
+
+
+## Corrida salva do tipo dado ({} se não houver, se for de outra rodada do campeonato ou de versão desconhecida).
+static func load_live_race(kind: String, ctx_round: int = 0) -> Dictionary:
+	var path := live_race_path(kind)
+	if not FileAccess.file_exists(path):
+		return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {}
+	var d: Variant = f.get_var(false)
+	f.close()
+	if not d is Dictionary or int(d.get("version", 0)) > LIVE_VERSION or String(d.get("kind", "")) != kind \
+			or not (d.get("weekend") is Dictionary) or not (d.get("commands") is Array):
+		return {}
+	if kind != "gp" and int(d.get("ctx_round", -1)) != ctx_round:  # o campeonato já passou desta rodada
+		delete_live_race(kind)
+		return {}
+	return d
+
+
+static func has_live_race(kind: String, slot: int = 0) -> bool:
+	return FileAccess.file_exists(live_race_path(kind, slot))
+
+
+static func delete_live_race(kind: String, slot: int = 0) -> void:
+	var p := live_race_path(kind, slot)
+	if FileAccess.file_exists(p):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
 static func has_campaign(slot: int) -> bool:
@@ -131,7 +190,7 @@ static func first_free() -> int:
 
 
 static func delete(slot: int) -> void:
-	for p: String in [campaign_path(slot), world_path(slot), weekend_path("campaign", slot)]:
+	for p: String in [campaign_path(slot), world_path(slot), weekend_path("campaign", slot), live_race_path("campaign", slot)]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 

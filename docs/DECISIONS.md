@@ -1272,3 +1272,22 @@ carro (0,3 a 4,5 m acima do asfalto) dentro da largura da pista. Antes: 19 das 2
   (porto de Mônaco), a célula desce o necessário; a saia da pista esconde o degrau.
 - **Yeongam:** o traçado tinha um ponto que ia e voltava perto da chegada (o muro cruzava a pista). Ponto removido; o
   teste `test_scenery_clear.gd` barra traçado que dobra sobre si mesmo e audita Mônaco a cada rodada da suíte.
+
+### Sair da corrida e corrida ao vivo salva (2026-12-18)
+Pedido: o voltar saía da corrida do Mundial sem perguntar; e salvar a corrida ao vivo para continuar depois se o app
+fechar ou o jogador sair sem querer.
+- **Voltar pergunta antes:** na corrida, o botão do topo, o voltar do Android e o Esc abrem a folha "Sair da corrida?"
+  (a corrida pausa enquanto ela está aberta). "Continuar correndo" (ou voltar de novo) fecha; "Sair para o menu" sai.
+  Com a corrida já terminada, o voltar sai direto.
+- **Corrida salva (GP, Mundial e Campanha):** o save guarda o fim de semana do início da corrida, quantos passos a
+  simulação andou e cada ordem do jogador (missões, abordagem, ordens de equipe, box, toque no box, respostas do rádio).
+  Ao reabrir o modo, a corrida é refeita até o mesmo ponto: como a simulação é determinística (semente fixa e passo
+  fixo), dá exatamente a mesma corrida. Por que refazer em vez de gravar o estado de cada carro: o arquivo fica pequeno
+  (~80 KB), não precisa de código de save para cada detalhe da corrida (pneus, clima, incidentes, rádio, IA) e não
+  quebra quando a simulação ganha campos novos.
+- **Quando salva:** a cada ordem do jogador, a cada volta do líder, a cada 20 s e ao sair, minimizar ou fechar o app.
+  "Sair para o menu" mantém a corrida salva (decisão de projeto: sair sem querer não perde nada). O save some quando
+  o resultado entra no fim de semana ou quando o fim de semana é apagado.
+- **Retomada:** uma tela "Retomando a corrida" mostra a barra enquanto refaz (corrida inteira de 52 voltas ≈ 40 s
+  neste container; o padrão de 25% da distância bem menos) e a corrida volta **pausada**, com aviso da volta.
+- **Fora do save:** corrida rápida e Corrida Caótica (a folha avisa que não é salva).

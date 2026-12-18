@@ -497,6 +497,9 @@ func _gp_pressed() -> void:
 	var body: VBoxContainer = sh["body"]
 	var where := String(w.circuit.get("grand_prix", ""))
 	var nxt := "fim de semana encerrado" if w.is_over() else "próxima sessão: %s" % w.session_name(w.session_id())
+	var live := SaveSlots.load_live_race("gp")
+	if not live.is_empty():  # parou no meio da corrida: continua dali (2026-12-18)
+		nxt = "corrida em andamento: volta %d de %d" % [mini(int(live.get("lap", 0)) + 1, int(live.get("laps", 1))), int(live.get("laps", 1))]
 	body.add_child(UiStyle.g_label("%s · %s" % [where, nxt], 18, UiStyle.G_TEXT_2, "bold"))
 	var go := CutButton.new()
 	go.text = "CONTINUAR"
