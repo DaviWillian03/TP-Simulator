@@ -28,6 +28,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 CIRCUITS = ROOT / "game/data/circuits"
 REFS = ROOT.parent / "refs/f1-circuits/circuits"
 OSM_TRACKS = ROOT / "tools/osm_tracks"
+VARIANTS = ROOT / "tools/track_variants"  # traçados de um ano (tools/make_tracks_2012.py)
 CACHE = ROOT / "tools/.osm_cache"
 OUT_TEX = ROOT / "game/assets/ground"
 OUT_DATA = ROOT / "game/data/scenery"
@@ -62,7 +63,8 @@ ROAD_W = {"motorway": 16, "trunk": 14, "primary": 11, "secondary": 9, "tertiary"
 
 
 def geo_coords(cid):
-    src = OSM_TRACKS / f"{cid}.geojson" if (OSM_TRACKS / f"{cid}.geojson").exists() else REFS / f"{GEO[cid]}.geojson"
+    src = next((d / f"{cid}.geojson" for d in (VARIANTS, OSM_TRACKS) if (d / f"{cid}.geojson").exists()), None)
+    src = src or REFS / f"{GEO[cid]}.geojson"
     g = json.loads(src.read_text(encoding="utf-8"))
     return g["features"][0]["geometry"]["coordinates"], float(g["features"][0]["properties"]["length"])
 

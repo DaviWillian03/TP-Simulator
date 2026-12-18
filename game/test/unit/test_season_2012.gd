@@ -71,7 +71,7 @@ func test_mundial_2012_usa_o_calendario_e_as_regras_da_temporada() -> void:
 	var w := WorldChampionship.start("williams", "2012")
 	assert_eq(w.season, 2012)
 	assert_eq(w.cal().size(), 20, "os 20 GPs de 2012 (Valência, Coreia e Índia com traçado do OpenStreetMap)")
-	assert_eq(String(w.next_round()["id"]), "albertpark")
+	assert_eq(String(w.next_round()["id"]), "albertpark_2012")
 	var o := w.weekend_options()
 	assert_eq(String(o["category"]), "F1_2012")
 	assert_eq(o["dry_pair"], ["soft", "medium"])
@@ -238,3 +238,23 @@ func test_supermacio_so_onde_a_pirelli_levou_em_2012() -> void:
 	var f1 := TyreModel.new(GameData.tyres())
 	assert_false(f1.has_compound("supersoft"), "2026 não tem supermacio")
 	assert_eq(String(f1.compounds["soft"]["color"]).to_lower(), "#e8261c", "2026: macio continua vermelho")
+
+
+## Pistas que mudaram depois de 2012 (decisão de 2026-12-18): versão própria com o traçado daquele ano, de uma versão
+## antiga do arquivo do bacinger (tools/make_tracks_2012.py).
+func test_pistas_com_o_tracado_de_2012() -> void:
+	var ids: Array = Season.calendar("2012").map(func(r: Dictionary) -> String: return String(r["id"]))
+	var rf: Dictionary = Season.real_form("2012")["rounds"]
+	for v: Array in [["yasmarina", 5554.0], ["singapore", 5073.0], ["albertpark", 5303.0]]:
+		var vid := "%s_2012" % v[0]
+		assert_true(ids.has(vid), "%s no calendário de 2012" % vid)
+		assert_false(ids.has(v[0]), "%s de 2026 fora de 2012" % v[0])
+		assert_true(rf.has(vid), "forma real em %s" % vid)
+		var c := GameData.circuit(vid)
+		assert_eq(String(c["layout_of"]), v[0])
+		assert_eq(float(c["length_m"]), v[1])
+		assert_eq(Season.compounds_for("2012", vid).size(), 2, "%s com o par de 2012" % vid)
+	# Yas antiga era bem mais lenta (chicanes): volta-base maior que a da pista de 2021
+	assert_gt(float(GameData.circuit("yasmarina_2012")["base_lap_time_s"]), float(GameData.circuit("yasmarina")["base_lap_time_s"]) + 10.0)
+	assert_true(bool(GameData.circuit("singapore_2012")["night"]), "Singapura à noite")
+

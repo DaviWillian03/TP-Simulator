@@ -63,6 +63,9 @@ símbolos, 02/11/2026) para uso no **próprio celular**. As imagens ficam em `ga
   https://en.wikipedia.org/wiki/Adelaide_Street_Circuit, https://racingcircuits.info/north-america/usa/detroit.html e
   https://racingcircuits.info/australasia/australia/adelaide.html (só a ordem das ruas; nada copiado). Mapa em volta,
   pit lanes e escapes: mesmas fontes OSM acima. Bandeiras de Portugal (`pt.svg`) e San Marino (`sm.svg`): flag-icons 7.2.3 (MIT).
+- **Pistas de 2012** (2026-12-18, `tools/make_tracks_2012.py`): versões antigas dos arquivos do **bacinger/f1-circuits** (MIT),
+  tiradas do histórico do git do repositório: `ae-2009` no commit 87f827b (Yas Marina 2009–2020), `sg-2008` no 086f5fb
+  (Marina Bay 2015–2022) e `au-1953` no 1d45fce (Albert Park até 2020), gravadas em `tools/track_variants/` com a origem.
 
 ## Texturas da pista 3D (game/assets/textures/)
 - **Poly Haven** (https://polyhaven.com, licença **CC0 1.0** — domínio público, sem atribuição obrigatória; creditado por

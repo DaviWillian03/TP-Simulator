@@ -196,6 +196,9 @@ def main() -> None:
     mean = {t: sum(per[c][t] for c in PODIUMS) / len(PODIUMS) for t in ids}
     rounds = {cid: {t: round(max(-MAX_OFFSET, min(MAX_OFFSET, (per[cid][t] - mean[t]) / PTS_PER_RATING)) * TRACK_WEIGHT, 2)
                     for t in ids} for cid in PODIUMS}
+    # pistas com o traçado de 2012 (tools/make_tracks_2012.py): a forma real fica no id da versão
+    rounds = {{"albertpark": "albertpark_2012", "singapore": "singapore_2012", "yasmarina": "yasmarina_2012"}.get(c, c): v
+              for c, v in rounds.items()}
 
     teams = []
     for (tid, name, pu, c1, c2, boss, td, debut, titles, pts, hq, founded, tr, emb, story) in TEAMS:

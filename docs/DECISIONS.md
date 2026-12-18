@@ -1353,6 +1353,9 @@ Pedido: "Fazer as pistas". Escolhas do usuário (múltipla escolha):
 - Pistas novas: Jacarepaguá, Jerez, Ímola (sem as chicanes de 1995), Detroit, Paul Ricard (curto, 3.813 m), Brands Hatch
   (GP), Estoril e Adelaide.
 - **Liberar:** "Sim, liberar". 1986 com `ready: true` e em `Season.ids()` (escolha de equipe e GP mostram 2026 | 2012 | 1986).
-- **2012:** Barcelona já tem o desenho de 2007–2022 (com a chicane). Yas Marina antiga, Singapura (Singapore Sling) e a
-  chicane antiga de Albert Park continuam com o traçado atual: pendentes.
+- **2012** (pedido "Fazer pistas de 2012", mesmo dia): `yasmarina_2012` (2009–2020, 5.554 m: chicanes das curvas 5–6 e
+  11–14, hotel antigo), `singapore_2012` (volta pela baía embaixo da arquibancada, 5.073 m) e `albertpark_2012` (chicane
+  das curvas 9–10, 5.303 m), tirados de versões ANTIGAS dos arquivos do bacinger/f1-circuits (histórico do git;
+  `tools/make_tracks_2012.py`). A Singapore Sling (até 2012) tem poucos metros e não aparece na escala do jogo. Barcelona já
+  tem o desenho de 2007–2022. A pista atual corrida com os carros de 2012 usa o par de pneus do GP da versão.
 

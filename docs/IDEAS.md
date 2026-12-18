@@ -821,3 +821,5 @@ preparação automática e confirmação; (9) simplicidade no Android; (10) entr
 - 2026-12-18: "Fazer as pistas": 8 pistas novas e 8 versões de 1986 (traçado de cada ano via `layout_of`), Detroit e
   Adelaide pelas ruas reais, mapa real em volta; temporada 1986 liberada. Pendente: versões de 2012 de Yas Marina,
   Singapura e Albert Park; foto do Brundle.
+- 2026-12-18: "Fazer pistas de 2012": Yas Marina, Singapura e Albert Park com o traçado de 2012 (versões antigas do
+  bacinger). Pendente: foto do Brundle.

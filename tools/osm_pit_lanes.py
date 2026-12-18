@@ -75,12 +75,19 @@ CONFIG = {
     "paulricard": {"ways": [799477739]},
     "spielberg_1986": {"ways": [289111668]},
     "estoril": {"ways": [363050271]},
+    # 2012 (2026-12-18): versões antigas, mesmo pit lane
+    "albertpark_2012": {"side": "right"},
+    "singapore_2012": {"ways": [100484287]},
+    "yasmarina_2012": {"ways": [176695254, 176695255, 176695253], "side_way": 176695254},
 }
 
 
 def source_coords(d: dict, f1c: pathlib.Path) -> list:
     m = re.search(r"(\w\w-\d{4})\.geojson", d["_notas"].get("tracado", ""))
     p = f1c / "circuits" / f"{m.group(1)}.geojson" if m else OSM_TRACKS / f"{d['id']}.geojson"
+    variant = OSM_TRACKS.parent / "track_variants" / f"{d['id']}.geojson"  # traçado de um ano (make_tracks_2012.py)
+    if variant.exists():
+        p = variant
     if not p.exists() and d.get("layout_of"):  # versão de um ano com o mesmo desenho da original
         return source_coords(json.loads((CIRCUITS / f"{d['layout_of']}.json").read_text(encoding="utf-8")), f1c)
     return json.loads(p.read_text(encoding="utf-8"))["features"][0]["geometry"]["coordinates"]

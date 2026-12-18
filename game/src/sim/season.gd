@@ -66,6 +66,11 @@ static func compounds_for(id: String, circuit_id: String) -> Array:
 	for rd: Dictionary in calendar(id):
 		if String(rd["id"]) == circuit_id and rd.has("compounds"):
 			return rd["compounds"]
+	for rd: Dictionary in calendar(id):  # pista atual cuja versão do ano está no calendário (yasmarina -> yasmarina_2012)
+		if rd.has("compounds") and String(rd["id"]).begins_with(circuit_id + "_"):
+			var path0 := GameData.DATA_DIR + "circuits/%s.json" % rd["id"]
+			if FileAccess.file_exists(path0) and String(GameData.load_json(path0).get("layout_of", "")) == circuit_id:
+				return rd["compounds"]
 	var d: Variant = _file(id, "calendar_file")
 	var other: Dictionary = (d as Dictionary).get("other_tracks", {}) if d is Dictionary else {}
 	if other.has(circuit_id):

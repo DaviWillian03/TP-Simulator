@@ -16,7 +16,7 @@
   "hrt": 80.28
  },
  "rounds": {
-  "albertpark": {
+  "albertpark_2012": {
    "redbull": 0.19,
    "ferrari": -0.76,
    "mclaren": 1.51,
@@ -198,7 +198,7 @@
    "marussia": 0.0,
    "hrt": 0.0
   },
-  "singapore": {
+  "singapore_2012": {
    "redbull": 0.58,
    "ferrari": 0.07,
    "mclaren": 0.29,
@@ -254,7 +254,7 @@
    "marussia": 0.0,
    "hrt": 0.0
   },
-  "yasmarina": {
+  "yasmarina_2012": {
    "redbull": 0.02,
    "ferrari": 0.24,
    "mclaren": -0.71,

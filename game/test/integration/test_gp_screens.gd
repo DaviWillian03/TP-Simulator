@@ -374,7 +374,7 @@ func test_gp_de_2012_lista_o_calendario_daquele_ano() -> void:
 	Session.category = "F1"
 	Session.circuit_id = "suzuka"
 	var screen: Control = await _open("res://src/ui/gp_setup_screen.tscn")
-	assert_eq(String(screen._season_list[0]["id"]), "albertpark", "ordem real de 2012")
+	assert_eq(String(screen._season_list[0]["id"]), "albertpark_2012", "ordem real de 2012 (Albert Park com o traçado daquele ano)")
 	assert_eq(screen._season_list.size(), Season.calendar("2012").size())
 	assert_false((screen._rows["yeongam"] as Button).disabled, "Coreia com traçado do OpenStreetMap")
 	assert_false((screen._rows["suzuka"] as Button).disabled)
