@@ -252,6 +252,9 @@ func band(a: float, b: float, lift_a: float, lift_b: float, uv_scale: float, mas
 		var p0b := center[i] + right[i] * _clamp_off(i, b) + Vector3.UP * lift_b
 		var p1a := center[j] + right[j] * _clamp_off(j, a) + Vector3.UP * lift_a
 		var p1b := center[j] + right[j] * _clamp_off(j, b) + Vector3.UP * lift_b
+		if (_crowded_at(i) or _crowded_at(j)) and (_covers_other(p0a, p0b) or _covers_other(p1a, p1b) or _covers_other(p0a, p1b) or _covers_other(p0b, p1b)):
+			dist += seg
+			continue  # gramado/calçada/escape deste trecho por cima do asfalto de outro (Mônaco: subida em zigue-zague)
 		var nrm := Vector3.UP
 		for v: Array in [[p0a, Vector2(0, dist / uv_scale)], [p1a, Vector2(0, (dist + seg) / uv_scale)], [p1b, Vector2(1, (dist + seg) / uv_scale)],
 				[p0a, Vector2(0, dist / uv_scale)], [p1b, Vector2(1, (dist + seg) / uv_scale)], [p0b, Vector2(1, dist / uv_scale)]]:
@@ -266,10 +269,11 @@ func band(a: float, b: float, lift_a: float, lift_b: float, uv_scale: float, mas
 func wall_palette(offset: float, height: float, mask: Callable, palette: Array, run: int = 6) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var free := _wall_free(offset, height, mask)
 	for i in n:
-		if not mask.call(i):
-			continue
 		var j := (i + 1) % n
+		if free[i] == 0:
+			continue
 		var a := center[i] + right[i] * _clamp_off(i, offset)
 		var b := center[j] + right[j] * _clamp_off(j, offset)
 		var col: Color = palette[(i / run) % palette.size()]
@@ -314,10 +318,11 @@ func outside_side(i: int, span: int = 4) -> float:
 func wall(offset: float, height: float, mask: Callable, col_a: Color, col_b: Color) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var free := _wall_free(offset, height, mask)
 	for i in n:
-		if not mask.call(i):
-			continue
 		var j := (i + 1) % n
+		if free[i] == 0:
+			continue
 		var a := center[i] + right[i] * _clamp_off(i, offset)
 		var b := center[j] + right[j] * _clamp_off(j, offset)
 		var col := col_a if (i % 4) < 2 else col_b
@@ -411,3 +416,149 @@ func inside(p: Vector3) -> bool:
 			c = not c
 		j = i
 	return c
+
+
+# --- trechos vizinhos (2026-12-18) ------------------------------------------------------------------
+# Pedido do usuário: "a arquibancada e a parte externa da pista invadem a pista". Onde dois trechos correm lado a lado
+# (Baku, Miami, Zandvoort, Mônaco...), o muro, a tela, a placa ou a arquibancada de um caía em cima do asfalto do
+# outro. Cada objeto à beira da pista pergunta antes se o lugar está livre. Grade espacial do eixo: a consulta olha só
+# as células em volta do ponto (algumas dezenas de segmentos), não a volta inteira.
+const LANE_CELL := 24.0
+const CAR_ROOM := 4.5  ## altura livre acima do asfalto: o que fica acima disso (passarela, ponte, túnel) não atrapalha
+var _lane: Dictionary = {}  # Vector2i -> Array[int] (amostras do eixo na célula)
+
+
+func _lane_build() -> void:
+	for i in n:
+		var k := Vector2i(floori(center[i].x / LANE_CELL), floori(center[i].z / LANE_CELL))
+		if not _lane.has(k):
+			_lane[k] = []
+		(_lane[k] as Array).append(i)
+
+
+## Distância horizontal de p ao eixo da pista, olhando só os trechos cujo asfalto fica entre y_lo e y_hi e só até
+## `reach` metros (INF se nada estiver tão perto).
+func gap_to_track(p: Vector3, reach: float, y_lo: float, y_hi: float) -> float:
+	if _lane.is_empty():
+		_lane_build()
+	var best := INF
+	var r := int(ceil((reach + STEP_M) / LANE_CELL))
+	var cx := floori(p.x / LANE_CELL)
+	var cz := floori(p.z / LANE_CELL)
+	var q := Vector2(p.x, p.z)
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var cell: Variant = _lane.get(Vector2i(cx + dx, cz + dz))
+			if cell == null:
+				continue
+			for i: int in cell:
+				var a := center[i]
+				var b := center[(i + 1) % n]
+				if maxf(a.y, b.y) < y_lo or minf(a.y, b.y) > y_hi:
+					continue
+				var c := Geometry2D.get_closest_point_to_segment(q, Vector2(a.x, a.z), Vector2(b.x, b.z))
+				best = minf(best, c.distance_to(q))
+	return best
+
+
+## Algo de `height` metros em pé no ponto p fica fora do asfalto e da folga `margin` (além da borda) de todo trecho
+## na mesma altura? Um trecho bem mais baixo (ponte por cima dele) ou bem mais alto (o objeto passa por baixo) não conta.
+func clear_at(p: Vector3, margin: float = KERB_W + 0.5, height: float = 4.0) -> bool:
+	var need := WIDTH / 2.0 + margin
+	return gap_to_track(p, need, p.y - CAR_ROOM, p.y + height + 0.3) >= need
+
+
+## Retângulo no chão (centro c, eixos unitários ax/az, meias medidas hx/hz) livre do asfalto: amostra a cada ~3 m.
+func area_clear(c: Vector3, ax: Vector3, hx: float, az: Vector3, hz: float, height: float, margin: float = KERB_W + 0.5) -> bool:
+	var nx := maxi(1, ceili(hx * 2.0 / 3.0))
+	var nz := maxi(1, ceili(hz * 2.0 / 3.0))
+	for ix in nx + 1:
+		for iz in nz + 1:
+			var p := c + ax * lerpf(-hx, hx, float(ix) / nx) + az * lerpf(-hz, hz, float(iz) / nz)
+			if not clear_at(p, margin, height):
+				return false
+	return true
+
+
+## Por segmento i→i+1: a parede (deslocamento `offset`) pode ficar ali? Fora da máscara = não; uma das pontas em cima
+## de outro trecho = não.
+func _wall_free(offset: float, height: float, mask: Callable) -> PackedByteArray:
+	var on := PackedByteArray()
+	on.resize(n)
+	for i in n:
+		on[i] = 1 if mask.call(i) else 0
+	var clear := PackedByteArray()
+	clear.resize(n)
+	for i in n:
+		if on[i] == 0 and on[(i - 1 + n) % n] == 0:
+			continue
+		var off := _clamp_off(i, offset)
+		var room := absf(off) - WIDTH / 2.0 - 0.5  # folga até a própria pista: a consulta não pode pegar o próprio trecho
+		# nenhum outro trecho a menos de 60 m e curva aberta (do lado de dentro de uma curva fechada a parede pode dobrar
+		# sobre o próprio asfalto): nem precisa olhar
+		var alone := not _crowded_at(i) and absf(offset) < 45.0 and inside_limit[i] > absf(offset) + WIDTH
+		clear[i] = 1 if alone or room <= 0.3 or clear_at(center[i] + right[i] * off, minf(room, KERB_W + 0.8), height) else 0
+	var free := PackedByteArray()
+	free.resize(n)
+	for i in n:
+		free[i] = 1 if on[i] == 1 and clear[i] == 1 and clear[(i + 1) % n] == 1 else 0
+	return free
+
+
+# Faixas de chão (gramado, calçada, escape) também não cobrem outro trecho. Testar cada quadrado custaria caro; só as
+# amostras com outro trecho a menos de 60 m ("apertadas") fazem o teste.
+var _crowded := PackedByteArray()
+
+
+func _crowded_at(i: int) -> bool:
+	if _crowded.is_empty():
+		_crowded_build()
+	return _crowded[i] == 1
+
+
+func _crowded_build() -> void:
+	if _lane.is_empty():
+		_lane_build()
+	_crowded.resize(n)
+	var reach := 60.0
+	var r := int(ceil(reach / LANE_CELL))
+	for i in range(0, n, 3):  # uma a cada 3 amostras basta: o alargamento abaixo (±4) cobre as do meio
+		var c := center[i]
+		var cx := floori(c.x / LANE_CELL)
+		var cz := floori(c.z / LANE_CELL)
+		var hit := false
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				for j: int in _lane.get(Vector2i(cx + dx, cz + dz), []):
+					# "outro trecho" = pelo caminho da pista fica bem mais longe que em linha reta (a outra perna de um
+					# grampo conta; a amostra vizinha da mesma curva, não)
+					var loop := absi(i - j)
+					var path := mini(loop, n - loop) * STEP_M
+					var d := Vector2(c.x - center[j].x, c.z - center[j].z).length()
+					if d < reach and path > d * 1.5 + 16.0:
+						hit = true
+						break
+				if hit:
+					break
+			if hit:
+				break
+		_crowded[i] = 1 if hit else 0
+	# alarga 4 amostras para cada lado: o ápice de um grampo fica perto das duas pernas, que já contam (e cobre as
+	# amostras puladas)
+	var raw := _crowded.duplicate()
+	for i in n:
+		if raw[i] == 1:
+			for k in range(-4, 5):
+				_crowded[(i + k + n) % n] = 1
+
+
+## A linha de chão entre a e b (pontos a cada ~5 m) passa por cima do asfalto de algum trecho que esteja até 4,5 m
+## abaixo? A borda do próprio asfalto fica a exatamente WIDTH/2 do eixo; por isso a tolerância de 0,3 m para dentro.
+func _covers_other(a: Vector3, b: Vector3) -> bool:
+	var need := WIDTH / 2.0 - 0.3
+	var steps := maxi(1, ceili(a.distance_to(b) / 5.0))
+	for k in steps + 1:
+		var p := a.lerp(b, float(k) / steps)
+		if gap_to_track(p, need, p.y - CAR_ROOM, p.y + 0.02) < need:
+			return true
+	return false

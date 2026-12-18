@@ -29,6 +29,7 @@ var water_center := Vector3.INF
 var water_radius := 0.0
 var water_side := ""
 var _box: AABB
+var _tv := PackedVector3Array()  ## vértices do terreno (grade GRID+1 × GRID+1), para ground_height seguir a malha
 var clear_zones: Array[Vector4] = []  ## marcos (Landmarks3D): x, z e raio sem árvores nem prédios
 var _paddock := PackedVector3Array()  ## pontos do paddock/arquibancadas (sem árvores nem prédios por perto)
 
@@ -113,6 +114,8 @@ func _terrain() -> void:
 			if water_side == "harbor" and _in_water(p):
 				h = minf(h, _harbor_xf.origin.y - 4.0)
 			verts.append(Vector3(p.x, h, p.z))
+	_keep_below_track(verts)
+	_tv = verts
 	for gz in GRID:
 		for gx in GRID:
 			var i := gz * (GRID + 1) + gx
@@ -148,6 +151,51 @@ func _terrain() -> void:
 		mesh.material_override = lm
 	root.add_child(mesh)
 	_skirt(verts)
+
+
+## Altura da malha do terreno em p, pelo triângulo da grade que contém o ponto (o mesmo corte da malha: 0-1-2, 0-2-3).
+func _terrain_at(verts: PackedVector3Array, p: Vector3) -> float:
+	var fx := clampf((p.x - _box.position.x) / _box.size.x * GRID, 0.0, GRID - 0.001)
+	var fz := clampf((p.z - _box.position.z) / _box.size.z * GRID, 0.0, GRID - 0.001)
+	var gx := int(fx)
+	var gz := int(fz)
+	var u := fx - gx
+	var v := fz - gz
+	var i := gz * (GRID + 1) + gx
+	var h00 := verts[i].y
+	var h10 := verts[i + 1].y
+	var h11 := verts[i + GRID + 2].y
+	var h01 := verts[i + GRID + 1].y
+	if u >= v:
+		return h00 + u * (h10 - h00) + v * (h11 - h10)
+	return h00 + v * (h01 - h00) + u * (h11 - h01)
+
+
+## O terreno nunca passa por cima do asfalto (2026-12-18). A grade é larga (dezenas de metros): numa pista de rua com
+## subida (Mônaco, Baku), o triângulo apoiado num trecho alto cobria o trecho baixo ao lado. Para cada ponto da pista e
+## do pit lane, se o chão estiver acima de (asfalto − 0,4 m), a célula inteira desce o que falta. Só desce, então uma
+## passada basta; o degrau que sobra fica escondido pela saia da pista (Track3D.skirt, 3 m).
+func _keep_below_track(verts: PackedVector3Array) -> void:
+	var w := Track3D.WIDTH / 2.0 + Track3D.KERB_W
+	var pit_w := Track3D.PIT_LANE_W / 2.0
+	for i in t3.n:
+		var c := t3.center[i]
+		var r := t3.right[i]
+		var offs: Array[float] = [-w, -w * 0.5, 0.0, w * 0.5, w]
+		var f := float(i) / t3.n
+		if t3.in_pit_zone(i):
+			var po := t3.pit_offset(f)
+			offs.append_array([po - pit_w, po, po + pit_w])
+		for o: float in offs:
+			var p := c + r * o
+			var excess := _terrain_at(verts, p) - (c.y - 0.4)
+			if excess <= 0.0:
+				continue
+			var fx := clampf((p.x - _box.position.x) / _box.size.x * GRID, 0.0, GRID - 0.001)
+			var fz := clampf((p.z - _box.position.z) / _box.size.z * GRID, 0.0, GRID - 0.001)
+			var k := int(fz) * (GRID + 1) + int(fx)
+			for q: int in [k, k + 1, k + GRID + 1, k + GRID + 2]:
+				verts[q].y -= excess
 
 
 ## Laterais de terra na borda do mapa (v48): vista de longe, a pista vira uma "ilha" — bloco de chão com camada de grama,
@@ -199,7 +247,11 @@ func _skirt(verts: PackedVector3Array) -> void:
 	root.add_child(mi)
 
 
+## Altura do terreno no ponto (x, z): a mesma superfície da malha (depois de rebaixada sob a pista); antes do terreno
+## existir, a fórmula dele.
 func ground_height(p: Vector3) -> float:
+	if not _tv.is_empty():
+		return _terrain_at(_tv, p)
 	var near := t3.field_at(p)
 	var avg := t3.bounds_3d().get_center().y
 	var far_t := clampf((near.x - 70.0) / 450.0, 0.0, 1.0)
@@ -416,6 +468,8 @@ func _real_buildings() -> void:
 		if t3.field_at(cp, true).x < TRACK_CLEAR_M + 4.0 or _near_paddock(cp):
 			continue
 		var y0 := ground_height(cp) - 0.5
+		if not _foot_clear(foot, y0, h):
+			continue  # prédio grande com o centro longe, mas a planta encostando na pista
 		var bh := absi(hash(Vector2i(int(cp.x), int(cp.z))))  # sorteio fixo por prédio
 		var roof := Color(String(b[2])) if b.size() > 2 else Color("#c9c2b5")
 		roof = roof.darkened(0.06 + 0.1 * float(bh % 5) / 4.0)  # telhados de tons diferentes (manta, cascalho, laje)
@@ -461,6 +515,19 @@ func _real_buildings() -> void:
 	mi.mesh = st.commit()
 	mi.material_override = Materials3D.building(night)  # janelas por andar e base escurecida; à noite parte acende
 	root.add_child(mi)
+
+
+## Contorno da planta (a cada ~4 m) fora do asfalto. Se um trecho cruzasse a planta, cruzaria o contorno.
+func _foot_clear(foot: PackedVector2Array, y0: float, h: float) -> bool:
+	for i in foot.size():
+		var a := foot[i]
+		var b := foot[(i + 1) % foot.size()]
+		var steps := maxi(1, ceili(a.distance_to(b) / 4.0))
+		for k in steps:
+			var q := a.lerp(b, float(k) / steps)
+			if not t3.clear_at(Vector3(q.x, y0, q.y), 2.0, h):
+				return false
+	return true
 
 
 ## Casas de máquinas e caixas de ar-condicionado no telhado (2026-12-10): só em telhados de mais de ~180 m², dentro da
@@ -551,7 +618,16 @@ func _real_stand(kit: DetailKit, foot: PackedVector2Array, cp: Vector3) -> void:
 	var base := Vector3(base2.x, 0, base2.y)
 	base.y = ground_height(base)
 	var rows := clampi(int(depth / 0.9), 4, 16)
-	kit.grandstand(Basis(out, Vector3.UP, along), base, out, length, CircuitDressing.STAND_COLORS[absi(int(cp.x * 7.0 + cp.z)) % CircuitDressing.STAND_COLORS.size()], rows)
+	# a planta do OSM às vezes encosta no asfalto (o traçado e a planta não batem ao metro): afasta até 8 m; se ainda
+	# tocar a pista, a arquibancada fica de fora (2026-12-18)
+	var deep := rows * 0.9 + 0.6
+	var top := 1.0 + rows * 0.55 + 4.5
+	for push: float in [0.0, 2.0, 4.0, 6.0, 8.0]:
+		var p := base + out * push
+		p.y = ground_height(p)
+		if t3.area_clear(p + out * deep / 2.0, out, deep / 2.0 + 0.5, along, length / 2.0 + 0.5, top, 1.5):
+			kit.grandstand(Basis(out, Vector3.UP, along), p, out, length, CircuitDressing.STAND_COLORS[absi(int(cp.x * 7.0 + cp.z)) % CircuitDressing.STAND_COLORS.size()], rows)
+			return
 
 
 func _near_paddock(p: Vector3) -> bool:

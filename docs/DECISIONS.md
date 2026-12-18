@@ -1255,3 +1255,20 @@ Respostas do usuário:
 - **Mundial:** as abas RESULTADO, CAMPEONATO e ESTATÍSTICAS, o voltar e os botões das tabelas na tela de resultado não
   recebiam o toque: o corpo da tela (um Control vazio do tamanho da tela) ficava por cima. Corrigido, e o teste
   `test_clickable.gd` confere em todas as telas do Mundial, na estratégia e nas folhas novas se algum botão está coberto.
+
+### Cenário das pistas fora do asfalto (2026-12-18)
+Pedido: "a parte da arquibancada e a parte externa da pista invade a pista em si". Uma auditoria sem tela
+(`tools/scenery_audit.gd`, lógica em `SceneryCheck`) monta o cenário de cada pista e procura qualquer peça na altura do
+carro (0,3 a 4,5 m acima do asfalto) dentro da largura da pista. Antes: 19 das 28 pistas com invasão. Depois: nenhuma.
+- **Regra geral:** nada à beira da pista pode cair sobre o asfalto ou a zebra de outro trecho na mesma altura
+  (`Track3D.clear_at` / `area_clear`, grade espacial do eixo). Vale para muros, telas, placas, postes, postos de
+  comissário, tendas, prédio dos boxes, torre de controle, arquibancadas e marcos (muralha de Baku, estádio do México,
+  pilares da ponte de Suzuka, paredes do túnel de Mônaco). Peça que não cabe fica de fora; arquibancada tenta se afastar
+  até 8 m antes; a torre de controle anda ao longo dos boxes.
+- **Arquibancadas e prédios do mapa real (OSM):** antes só o centro da planta era testado; agora o contorno inteiro
+  (Barcelona, Hockenheim, Sepang, Xangai, Mônaco, Singapura).
+- **Chão:** gramado, calçada e escape de um trecho não cobrem o asfalto de outro (só onde há outro trecho a menos de
+  60 m, para não pesar a montagem). O terreno nunca fica acima da pista: onde a grade larga cobria o trecho baixo
+  (porto de Mônaco), a célula desce o necessário; a saia da pista esconde o degrau.
+- **Yeongam:** o traçado tinha um ponto que ia e voltava perto da chegada (o muro cruzava a pista). Ponto removido; o
+  teste `test_scenery_clear.gd` barra traçado que dobra sobre si mesmo e audita Mônaco a cada rodada da suíte.

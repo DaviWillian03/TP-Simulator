@@ -79,6 +79,23 @@ func _box(size: Vector3, xf: Transform3D, mat: Material) -> MeshInstance3D:
 	return mi
 
 
+## Peça pequena (raio r) em pé no ponto p fica fora do asfalto e da zebra de todos os trechos? (2026-12-18)
+func _clear(p: Vector3, r: float = 1.0, h: float = 4.0) -> bool:
+	return t3.clear_at(p, Track3D.KERB_W + 0.5 + r, h)
+
+
+## Arquibancada (DetailKit.grandstand) sem tocar em nenhum trecho: tenta no lugar e afastada até 8 m; senão, fica de fora.
+func _place_stand(b: Basis, base: Vector3, out: Vector3, length: float, col: Color, rows: int = 9) -> bool:
+	var deep := rows * 0.9 + 0.6
+	var top := 1.0 + rows * 0.55 + 4.5
+	for push: float in [0.0, 3.0, 6.0, 8.0]:
+		var p := base + out * push
+		if t3.area_clear(p + out * deep / 2.0, out, deep / 2.0 + 0.5, b.z, length / 2.0 + 0.5, top, 1.5):
+			kit.grandstand(b, p, out, length, col, rows)
+			return true
+	return false
+
+
 ## Altura do gramado aparado a x metros do eixo (desce linearmente até o terreno).
 func _verge_lift(x: float) -> float:
 	return -VERGE_DROP * clampf((absf(x) - w) / vw, 0.0, 1.0)
@@ -312,6 +329,8 @@ func _pit_building() -> void:
 		var out := b.x * side  # do pit lane para fora
 		var team: Dictionary = teams[(k >> 1) % teams.size()] if not teams.is_empty() else {"color": "#888888"}
 		var stripe := Materials3D.flat(Color(team["color"]), 0.5)
+		if not t3.area_clear(base, out, depth / 2.0 + 1.0, b.z, bay_len / 2.0, 10.0, 1.0):
+			continue  # outro trecho da pista passa atrás dos boxes: o vão fica sem prédio
 		for part: Array in [
 			[0.0, 4.5, Vector3(depth, 9.0, bay_len + 0.05), body],
 			[-depth / 2.0 - 0.05, 2.5, Vector3(0.2, 5.0, bay_len - 2.0), door],
@@ -326,12 +345,17 @@ func _pit_building() -> void:
 		if k % 2 == 0:
 			kit.box(Transform3D(bb, base + out * 3.0 + Vector3.UP * 10.1), Vector3(3.2, 1.4, 4.0), Color("#a7adb3"))
 			kit.box(Transform3D(bb, base + out * 6.0 + b.z * 3.0 + Vector3.UP * 9.9), Vector3(1.6, 1.0, 1.6), Color("#8b9198"))
-	# torre de controle na linha de chegada
+	# torre de controle na linha de chegada; se outro trecho passar ali atrás (Zandvoort), anda ao longo dos boxes
 	var b0 := t3.basis_at(0.0)
-	var tower := t3.point_at(0.0) + b0.x * side * (front + depth + 10.0)
-	_box(Vector3(14.0, 22.0, 14.0), Transform3D(b0, tower + Vector3.UP * 11.0), body)
-	_box(Vector3(15.0, 5.0, 15.0), Transform3D(b0, tower + Vector3.UP * 24.0), glass)
-	_box(Vector3(17.0, 0.6, 17.0), Transform3D(b0, tower + Vector3.UP * 26.8), roof)
+	for along: float in [0.0, 40.0, -40.0, 80.0, -80.0]:
+		var ft := fposmod(along / t3.track.length_m, 1.0)
+		var bt := t3.basis_at(ft)
+		var tower := t3.point_at(ft) + bt.x * side * (front + depth + 10.0)
+		if t3.area_clear(tower, bt.x, 8.5, bt.z, 8.5, 27.0, 1.0):
+			_box(Vector3(14.0, 22.0, 14.0), Transform3D(bt, tower + Vector3.UP * 11.0), body)
+			_box(Vector3(15.0, 5.0, 15.0), Transform3D(bt, tower + Vector3.UP * 24.0), glass)
+			_box(Vector3(17.0, 0.6, 17.0), Transform3D(bt, tower + Vector3.UP * 26.8), roof)
+			break
 	# pórtico de largada sobre a pista (luzes)
 	var gantry := Materials3D.flat(Color("#2b2e33"), 0.6)
 	var g0 := t3.point_at(0.0)
@@ -377,7 +401,7 @@ func _paddock() -> void:
 
 ## Arquibancada: degraus com cadeiras, público e cobertura em balanço (DetailKit.grandstand).
 func _stand(b: Basis, base: Vector3, out: Vector3, length: float, col: Color) -> void:
-	kit.grandstand(b, base, out, length, col)
+	_place_stand(b, base, out, length, col)
 
 
 func _grandstands() -> void:
@@ -485,7 +509,8 @@ func _track_objects() -> void:
 			fm.position.y = _verge_lift(absf(off))
 			var every := maxi(1, int(8.0 / step_m))
 			for i in range(0, t3.n, every):
-				if tyres.call(i):
+				var fp := t3.center[i] + t3.right[i] * off
+				if tyres.call(i) and _clear(fp, 0.3, 4.2):
 					var f := float(i) / t3.n
 					var b := t3.basis_at(f)
 					kit.fence_post(Basis(b.x * s, Vector3.UP, b.z), t3.point_at(f) + b.x * off + Vector3.UP * _verge_lift(absf(off)), 4.2)
@@ -506,8 +531,10 @@ func _track_objects() -> void:
 			var s2 := -side if i % 2 == 0 else side
 			if not (s2 == side and _pit_side_zone(i)):
 				var off2 := w + (vw if real_map else 14.0) + 7.0
-				kit.billboard(Basis(-b.x * s2, Vector3.UP, b.z), c + b.x * s2 * off2 + Vector3.UP * _verge_lift(off2))
-				last_board = dist
+				var bp := c + b.x * s2 * off2 + Vector3.UP * _verge_lift(off2)
+				if _clear(bp, 6.5, 4.0):
+					kit.billboard(Basis(-b.x * s2, Vector3.UP, b.z), bp)
+					last_board = dist
 		# entrada de curva fechada: placas 300/200/100 m antes, do lado de fora
 		var sharp_now := t3.curvature[i] > Track3D.SHARP_CORNER * 1.3
 		var sharp_before := t3.curvature[(i - 1 + t3.n) % t3.n] > Track3D.SHARP_CORNER * 1.3
@@ -519,15 +546,21 @@ func _track_objects() -> void:
 					var fb := fposmod(f - back / t3.track.length_m, 1.0)
 					var bb := t3.basis_at(fb)
 					var offb := w + k + 4.0
-					kit.distance_board(Basis(-bb.x * so, Vector3.UP, bb.z), t3.point_at(fb) + bb.x * so * offb + Vector3.UP * _verge_lift(offb), 3 - m)
+					var dp := t3.point_at(fb) + bb.x * so * offb + Vector3.UP * _verge_lift(offb)
+					if _clear(dp, 0.8, 2.5):
+						kit.distance_board(Basis(-bb.x * so, Vector3.UP, bb.z), dp, 3 - m)
 			if dist - last_post > 300.0 and so != 0.0:
 				var offp := w + k + (_runoff_w(true) + 6.0 if not street else 4.0)
-				kit.marshal_post(Basis(b.x * so, Vector3.UP, b.z), c + b.x * so * offp + Vector3.UP * _verge_lift(offp))
-				last_post = dist
+				var mp := c + b.x * so * offp + Vector3.UP * _verge_lift(offp)
+				if _clear(mp, 2.0, 4.0):
+					kit.marshal_post(Basis(b.x * so, Vector3.UP, b.z), mp)
+					last_post = dist
 	# tendas atrás das arquibancadas da reta principal
 	if not street:
 		for n in 6:
 			var ft := fposmod((n - 2.5) * 34.0 / t3.track.length_m, 1.0)
 			var bt := t3.basis_at(ft)
 			var offt := w + 18.0 + 22.0 + (n % 2) * 12.0
-			kit.tent(Basis(bt.x * -side, Vector3.UP, bt.z), t3.point_at(ft) + bt.x * -side * offt, 9.0, STAND_COLORS[n % STAND_COLORS.size()])
+			var tp := t3.point_at(ft) + bt.x * -side * offt
+			if _clear(tp, 6.5, 5.0):
+				kit.tent(Basis(bt.x * -side, Vector3.UP, bt.z), tp, 9.0, STAND_COLORS[n % STAND_COLORS.size()])

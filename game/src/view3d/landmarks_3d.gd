@@ -461,7 +461,9 @@ func _tunnel(f0: float, f1: float) -> void:
 	_along(f0, f1, 14.0, func(_f: float, p: Vector3, b: Basis, len_m: float) -> void:
 		_box(Vector3(w + 8.0, 1.6, len_m + 1.0), Transform3D(b, p + Vector3.UP * 9.0), conc)
 		for sd: float in [-1.0, 1.0]:
-			_box(Vector3(1.4, 9.0, len_m + 1.0), Transform3D(b, p + b.x * sd * (w / 2.0 + 3.4) + Vector3.UP * 4.5), conc)
+			var wp := p + b.x * sd * (w / 2.0 + 3.4)
+			if t3.area_clear(wp, b.x, 0.7, b.z, len_m / 2.0, 9.0, 0.5):  # outro trecho encostado: sem parede ali
+				_box(Vector3(1.4, 9.0, len_m + 1.0), Transform3D(b, wp + Vector3.UP * 4.5), conc)
 		_box(Vector3(w - 2.0, 0.2, 1.2), Transform3D(b, p + Vector3.UP * 8.1), lamp))
 	_box(Vector3(w + 30.0, 16.0, (f1 - f0) * 0.0 + 30.0), Transform3D(t3.basis_at(fposmod((f0 + f1) / 2.0, 1.0)), t3.point_at(fposmod((f0 + f1) / 2.0, 1.0)) + Vector3.UP * 18.0), Materials3D.facade(Color("#e8dcc8"), night))
 
@@ -473,6 +475,8 @@ func _champions_wall(f0: float, f1: float) -> void:
 	var sd := _outer(fposmod(f0 - 0.005, 1.0))  # lado de fora da última perna da chicane
 	_along(f0, f1, 10.0, func(_f: float, p: Vector3, b: Basis, len_m: float) -> void:
 		var c := p + b.x * sd * (Track3D.WIDTH / 2.0 + 1.6)
+		if not t3.area_clear(c, b.x, 0.6, b.z, len_m / 2.0, 4.2, 0.5):
+			return
 		_box(Vector3(1.2, 4.2, len_m + 0.5), Transform3D(b, c + Vector3.UP * 2.1), white)
 		_box(Vector3(1.3, 1.1, len_m + 0.5), Transform3D(b, c + Vector3.UP * 3.0), band))
 
@@ -508,9 +512,11 @@ func _old_walls(f0: float, f1: float) -> void:
 	var count := [0]
 	_along(f0, f1, 18.0, func(_f: float, p: Vector3, b: Basis, len_m: float) -> void:
 		var c := p + b.x * sd * (Track3D.WIDTH / 2.0 + 7.0)
+		if not t3.area_clear(c, b.x, 2.5, b.z, len_m / 2.0, 15.0, 1.0):
+			return  # a muralha passaria por cima de outro trecho (2026-12-18)
 		_box(Vector3(4.0, 13.0, len_m + 0.5), Transform3D(b, c + Vector3.UP * 6.5), stone)
 		_box(Vector3(5.0, 2.0, len_m * 0.45), Transform3D(b, c + Vector3.UP * 14.0), stone)
-		if count[0] % 4 == 0:
+		if count[0] % 4 == 0 and t3.area_clear(c, b.x, 7.5, b.z, 7.5, 20.0, 1.0):
 			_cyl(6.5, 7.5, 20.0, Transform3D(Basis(), c + Vector3.UP * 10.0), stone, 12)
 		count[0] += 1)
 
@@ -523,6 +529,8 @@ func _stadium_section(f0: float, f1: float) -> void:
 	_along(f0, f1, 16.0, func(_f: float, p: Vector3, b: Basis, len_m: float) -> void:
 		for sd: float in [-1.0, 1.0]:
 			var c := p + b.x * sd * (Track3D.WIDTH / 2.0 + 24.0)
+			if not t3.area_clear(c, b.x, 13.5, b.z, len_m / 2.0, 17.0, 1.0):
+				continue  # bloco do estádio sobre outro trecho: fica de fora
 			_box(Vector3(26.0, 14.0, len_m + 0.5), Transform3D(b, c + Vector3.UP * 7.0), conc)
 			_box(Vector3(27.0, 0.8, len_m + 0.5), Transform3D(b * Basis(Vector3.FORWARD, 0.5 * sd), c - b.x * sd * 1.0 + Vector3.UP * 16.5), _mat(cols[idx[0] % 3], 0.6))
 		idx[0] += 1)
@@ -554,5 +562,7 @@ func _bridge(f0: float, f1: float) -> void:
 			_box(Vector3(0.7, 1.6, len_m + 0.6), Transform3D(b, p + b.x * sd * (w / 2.0 + 2.2) + Vector3.UP * 0.6), rail)
 		if k[0] % 3 == 0 and gap > 5.0:
 			for sd2: float in [-1.0, 1.0]:
-				_box(Vector3(2.2, gap, 2.2), Transform3D(b, p + b.x * sd2 * (w / 2.0 + 1.0) + Vector3.DOWN * (gap / 2.0 + 1.0)), conc)
+				var foot := p + b.x * sd2 * (w / 2.0 + 1.0) + Vector3.DOWN * (gap + 1.0)
+				if t3.clear_at(foot, 2.0, gap):  # pilar em cima da pista de baixo, não
+					_box(Vector3(2.2, gap, 2.2), Transform3D(b, foot + Vector3.UP * gap / 2.0), conc)
 		k[0] += 1)
