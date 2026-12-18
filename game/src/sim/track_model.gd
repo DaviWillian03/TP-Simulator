@@ -24,6 +24,11 @@ var points := PackedVector2Array()
 var elevation: Array = []  ## [[fração, metros], ...] (aproximado); vazio = plana
 var night := false
 var scenery: Dictionary = {}
+## Pista de que esta é a versão de um ano (monaco_1986 -> "monaco"); vazio = pista própria.
+var layout_of := ""
+## Id dos arquivos de arte/cenário (mapa real, chão, escape): o próprio, ou o da pista original quando a versão do ano
+## tem o mesmo desenho e não tem arte própria (2026-12-18).
+var art_id := ""
 
 var _cum := PackedFloat64Array()  # distância acumulada até cada ponto do traçado
 var _poly_length := 0.0
@@ -50,6 +55,8 @@ func _init(d: Dictionary) -> void:
 	elevation = d.get("elevation", [])
 	night = bool(d.get("night", false))
 	scenery = d.get("scenery", {"theme": "park", "landmark": ""})
+	layout_of = String(d.get("layout_of", ""))
+	art_id = GameData.art_id(id, layout_of)
 	for p: Array in d["points"]:
 		points.append(Vector2(float(p[0]), float(p[1])))
 	_build_lengths()

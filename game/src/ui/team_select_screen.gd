@@ -88,7 +88,7 @@ func _ready() -> void:
 			years.append([sid, sid])
 	if _mode != "campaign" and years.size() > 1:
 		var yseg := ScreenKit.segmented(years, _season, _set_season)
-		yseg.custom_minimum_size = Vector2(180, 0)
+		yseg.custom_minimum_size = Vector2(90 * years.size(), 0)
 		top.add_child(yseg)
 	if _mode != "world":
 		_cat_seg = ScreenKit.segmented([["F1", "F1"], ["F2", "F2"], ["F3", "F3"]], _cat, _set_category)

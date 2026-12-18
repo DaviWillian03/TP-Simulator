@@ -138,26 +138,27 @@ PODIUMS = {
 }
 POD_PTS = (25, 18, 15)
 
-# Calendário: id, GP, data, voltas reais, situação da pista no jogo.
-# "missing" = ainda não existe no jogo; "old_layout" = existe, mas com o traçado atual (o de 1986 era outro).
+# Calendário: id, GP, data, voltas reais. Desde 2026-12-18 todas as pistas existem no jogo (tools/make_tracks_1986.py);
+# as que também estão em outras temporadas usam a versão de 1986 (LAYOUT_1986: monaco -> monaco_1986...).
 CALENDAR = [
-    ("jacarepagua", "GP do Brasil", "1986-03-23", 61, "missing"),
-    ("jerez", "GP da Espanha", "1986-04-13", 72, "missing"),
-    ("imola", "GP de San Marino", "1986-04-27", 60, "missing"),
-    ("monaco", "GP de Mônaco", "1986-05-11", 78, ""),
-    ("spa", "GP da Bélgica", "1986-05-25", 43, ""),
-    ("montreal", "GP do Canadá", "1986-06-15", 69, ""),
-    ("detroit", "GP de Detroit", "1986-06-22", 63, "missing"),
-    ("paulricard", "GP da França", "1986-07-06", 80, "missing"),
-    ("brandshatch", "GP da Grã-Bretanha", "1986-07-13", 75, "missing"),
-    ("hockenheim", "GP da Alemanha", "1986-07-27", 44, "old_layout"),
-    ("hungaroring", "GP da Hungria", "1986-08-10", 76, ""),
-    ("spielberg", "GP da Áustria", "1986-08-17", 52, "old_layout"),
-    ("monza", "GP da Itália", "1986-09-07", 51, ""),
-    ("estoril", "GP de Portugal", "1986-09-21", 70, "missing"),
-    ("mexico", "GP do México", "1986-10-12", 68, "old_layout"),
-    ("adelaide", "GP da Austrália", "1986-10-26", 82, "missing"),
+    ("jacarepagua", "GP do Brasil", "1986-03-23", 61),
+    ("jerez", "GP da Espanha", "1986-04-13", 72),
+    ("imola", "GP de San Marino", "1986-04-27", 60),
+    ("monaco", "GP de Mônaco", "1986-05-11", 78),
+    ("spa", "GP da Bélgica", "1986-05-25", 43),
+    ("montreal", "GP do Canadá", "1986-06-15", 69),
+    ("detroit", "GP de Detroit", "1986-06-22", 63),
+    ("paulricard", "GP da França", "1986-07-06", 80),
+    ("brandshatch", "GP da Grã-Bretanha", "1986-07-13", 75),
+    ("hockenheim", "GP da Alemanha", "1986-07-27", 44),
+    ("hungaroring", "GP da Hungria", "1986-08-10", 76),
+    ("spielberg", "GP da Áustria", "1986-08-17", 52),
+    ("monza", "GP da Itália", "1986-09-07", 51),
+    ("estoril", "GP de Portugal", "1986-09-21", 70),
+    ("mexico", "GP do México", "1986-10-12", 68),
+    ("adelaide", "GP da Austrália", "1986-10-26", 82),
 ]
+LAYOUT_1986 = {c: f"{c}_1986" for c in ("monaco", "spa", "montreal", "hockenheim", "hungaroring", "spielberg", "monza", "mexico")}
 
 # Nota geral de 1986: ESTIMATIVA do projeto (o usuário ajusta). Escala da 2012 (70 a 96).
 TARGET = {"prost": 96, "ayrton_senna": 95, "piquet": 93, "mansell": 92, "keke_rosberg": 87, "alboreto": 85,
@@ -267,13 +268,10 @@ def main() -> None:
                         "career": dict(zip(("starts", "wins", "podiums", "poles", "fastest_laps"), car)),
                         "height_cm": None, "weight_kg": None})
     calendar = []
-    for i, (cid, gp, date, laps, state) in enumerate(CALENDAR):
-        r = {"round": i + 1, "id": cid, "grand_prix": gp, "date": date, "sprint": False, "night": False, "laps_real": laps}
-        if state == "missing":
-            r["missing"] = True
-        elif state == "old_layout":
-            r["old_layout"] = True
-        calendar.append(r)
+    for i, (cid, gp, date, laps) in enumerate(CALENDAR):
+        calendar.append({"round": i + 1, "id": LAYOUT_1986.get(cid, cid), "grand_prix": gp, "date": date, "sprint": False,
+                         "night": False, "laps_real": laps})
+    rounds = {LAYOUT_1986.get(c, c): v for c, v in rounds.items()}
 
     note_t = ("Grid de 1986 (tools/make_season_1986.py). Nomes reais; cores da época (tons aproximados) e emblemas "
               "ORIGINAIS (sem logos oficiais). car_rating = forma real (pontos de construtores de 1986, equilíbrio 0.40). "
@@ -281,10 +279,10 @@ def main() -> None:
     note_d = ("Grid de 1986 com um piloto fixo por carro (o que fez mais GPs nele), sem substitutos; sem a AGS. "
               "career = carreira até o FIM DE 1985 (contada nas tabelas da Wikipédia; aproximada). rating, attrs e "
               "potential: ESTIMATIVA do projeto, para o usuário ajustar. Altura e peso: sem fonte.")
-    note_c = ("16 GPs de 1986 (ordem, datas e voltas reais). 'missing' = pista ainda não existe no jogo (Jacarepaguá, "
-              "Jerez, Ímola, Detroit, Paul Ricard, Brands Hatch, Estoril, Adelaide); 'old_layout' = a pista existe, mas "
-              "com o traçado atual (Hockenheim antigo pela floresta, Österreichring antigo, México com a Peraltada "
-              "inteira). Pneus Goodyear/Pirelli de 1986: regras pendentes.")
+    note_c = ("16 GPs de 1986 (ordem, datas e voltas reais). Pistas de tools/make_tracks_1986.py, com o traçado de 1986: "
+              "Hockenheim pela floresta, Österreichring antigo, México com a Peraltada inteira, Ímola sem as chicanes de 1995, "
+              "Paul Ricard curto; Detroit e Adelaide pelas ruas reais. Ids *_1986 = versão de 1986 de uma pista que também "
+              "está em outra temporada (layout_of).")
     (OUT / "teams.json").write_text(json.dumps({"season": 1986, "_notas": note_t, "teams": teams}, ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT / "drivers.json").write_text(json.dumps({"season": 1986, "_notas": note_d, "drivers": drivers}, ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT / "calendar.json").write_text(json.dumps({"season": 1986, "_notas": note_c, "rounds": calendar}, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -294,13 +292,13 @@ def main() -> None:
         "balance": BALANCE, "base": base, "rounds": rounds}, ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT / "staff.json").write_text(json.dumps(STAFF, ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT / "season.json").write_text(json.dumps({
-        "id": "1986", "year": 1986, "name": "Temporada 1986", "category": "F1_1986", "ready": False,
+        "id": "1986", "year": 1986, "name": "Temporada 1986", "category": "F1_1986", "ready": True,
         "teams_file": "res://data/seasons/1986/teams.json", "drivers_file": "res://data/seasons/1986/drivers.json",
         "calendar_file": "res://data/seasons/1986/calendar.json", "real_form_file": "res://data/seasons/1986/real_form.json",
         "staff_file": "res://data/seasons/1986/staff.json",
-        "_notas": ("Só os dados (2026-12-18). Ainda NÃO aparece no jogo (ready = false; fora de Season.ids): faltam as regras "
-                   "F1_1986 (turbo e combustível, pneus, classificação, pontos 9-6-4-3-2-1 com descartes, sem safety car), "
-                   "8 pistas e 3 traçados antigos."),
+        "_notas": ("Temporada 1986 (2026-12-18): dados, regras F1_1986 (combustível com pane seca, pneu de classificação, "
+                   "sessão única, 9-6-4-3-2-1 com os 11 melhores resultados, sem safety car) e as 16 pistas com o traçado da "
+                   "época. Liberada (ready = true, em Season.ids)."),
     }, ensure_ascii=False, indent=1), encoding="utf-8")
 
     skill_path = ROOT / "game/data/start_skill.json"

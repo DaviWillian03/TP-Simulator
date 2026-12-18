@@ -43,7 +43,8 @@ GEO = {"albertpark": "au-1953", "shanghai": "cn-2004", "suzuka": "jp-1962", "mia
        "monaco": "mc-1929", "barcelona": "es-1991", "spielberg": "at-1969", "silverstone": "gb-1948", "spa": "be-1925",
        "hungaroring": "hu-1986", "zandvoort": "nl-1948", "monza": "it-1922", "madring": "es-2026", "baku": "az-2016",
        "singapore": "sg-2008", "austin": "us-2012", "mexico": "mx-1962", "interlagos": "br-1940", "lasvegas": "us-2023",
-       "lusail": "qa-2004", "yasmarina": "ae-2009", "sepang": "my-1999", "bahrain": "bh-2002", "hockenheim": "de-1932"}
+       "lusail": "qa-2004", "yasmarina": "ae-2009", "sepang": "my-1999", "bahrain": "bh-2002", "hockenheim": "de-1932",
+       "jacarepagua": "br-1977", "estoril": "pt-1972"}
 
 # paleta ORIGINAL (tons naturais, levemente estilizados)
 C = {

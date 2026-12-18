@@ -288,6 +288,8 @@ func _card(r: Dictionary) -> Button:
 		top.add_child(_chip("Sprint", UiStyle.SECTION["staff"], Color.WHITE))
 	if r.get("night", false):
 		top.add_child(_chip("Noite", Color("#26324a"), Color("#ffd36b")))
+	if String(circuit.get("layout_of", "")) != "":  # versão de um ano (traçado da época): mostra o ano
+		top.add_child(_chip(str(int(circuit.get("year", 0))), UiStyle.G_GLASS, Color.WHITE))
 	top.position = Vector2(12, 12)
 	b.add_child(top)
 	var v := VBoxContainer.new()

@@ -52,6 +52,7 @@ TRACKS = [
 ]
 
 TRACKS_DIR = ROOT / "tools" / "osm_tracks"
+VARIANTS_DIR = ROOT / "tools" / "track_variants"
 
 
 def pit_fracs(pts, length):
@@ -76,45 +77,77 @@ def pit_fracs(pts, length):
     return round(e, 3), round(x, 3)
 
 
+def source_path(t, src):
+    """geojson de origem: tools/track_variants/ (traçado editado de um ano), tools/osm_tracks/ (OSM) ou o bacinger."""
+    if "variant" in t:
+        return VARIANTS_DIR / f"{t['variant']}.geojson"
+    if "osm" in t:
+        return TRACKS_DIR / f"{t['osm']}.geojson"
+    return src / "circuits" / f"{t['geo']}.geojson"
+
+
+def build(t, src):
+    """Gera data/circuits/<id>.json a partir do dicionário da pista. Chaves opcionais (2026-12-18): season (padrão 2012),
+    layout_of (id da pista de que esta é a versão de um ano: monaco_1986 -> monaco), year, nota_tracado, pit_side, extra."""
+    path = source_path(t, src)
+    g = json.loads(path.read_text(encoding="utf-8"))
+    length = float(t.get("length", g["features"][0]["properties"]["length"]))
+    pts = project(g["features"][0]["geometry"]["coordinates"])
+    s = length / sum(math.dist(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts)))
+    pts = [(x * s, y * s) for x, y in pts]
+    runs = straights(pts, length)[:3]
+    names = ["Reta principal", "Segunda reta", "Terceira reta"]
+    zones = [{"name": names[i], "braking_frac": round((b % length) / length, 3), "strength": [1.0, 0.8, 0.4][i]}
+             for i, (a, b) in enumerate(runs)]
+    e, x = pit_fracs(pts, length)
+    sc = dict(t["scenery"])
+    sc["landmark"] = sc["landmarks"][0] if sc["landmarks"] else ""
+    season = int(t.get("season", 2012))
+    if "variant" in t:
+        origem = g["features"][0]["properties"].get("source", "")
+        tracado = f"{origem}; tools/track_variants/{t['variant']}.geojson, escalado para {int(length)} m"
+    elif "osm" in t:
+        tracado = f"OpenStreetMap (© colaboradores do OSM, ODbL 1.0) via tools/osm_tracks/{t['osm']}.geojson, escalado para {int(length)} m"
+    else:
+        tracado = f"bacinger/f1-circuits {t['geo']}.geojson (MIT), escalado para {int(length)} m"
+    if t.get("nota_tracado"):
+        tracado += ". " + t["nota_tracado"]
+    data = {
+        "id": t["id"], "name": t["name"], "short_name": t["short"], "grand_prix": t["gp"], "country": t["country"],
+        "country_code": t["cc"], "city": t["city"], "round": t["rnd"], "date": t["date"], "sprint": False, "night": t["night"],
+        "length_m": length, "laps": t["laps"], "base_lap_time_s": t["base"], "pit_lane_loss_s": t["pit"],
+        "pit_entry_frac": e, "pit_box_frac": 0.0, "pit_exit_frac": x, "tyre_wear_factor": t["wear"],
+        "overtaking_difficulty": t["diff"], "overtaking_zones": zones,
+        "profile": {"straight": t["profile"][0], "slow": t["profile"][1], "fast": t["profile"][2]},
+        "rain_probability": t["rain"], "scenery": sc, "elevation": t["elevation"], "season": season,
+    }
+    if t.get("pit_side"):
+        data["pit_side"] = t["pit_side"]
+    if t.get("layout_of"):
+        data["layout_of"] = t["layout_of"]
+        data["year"] = int(t.get("year", season))
+    data.update(t.get("extra", {}))
+    data["_notas"] = {
+        "tracado": tracado,
+        "provisorio": "base_lap_time_s, pit_lane_loss_s, overtaking_difficulty, rain_probability, desgaste e relevo são PROVISÓRIOS",
+        "zonas": "pontos de freada ao fim das 3 maiores retas, calculados pela geometria",
+        "box": "entrada/saída do pit lane calculadas pela geometria; PROVISÓRIO",
+        "temporada": (f"traçado de {data['year']} da pista {t['layout_of']} (calendário de {season})" if t.get("layout_of")
+                      else f"pista da temporada {season}; no Grande Prêmio fica disponível para qualquer temporada/categoria"),
+    }
+    data["points"] = [[round(px, 1), round(py, 1)] for px, py in pts]
+    (OUT / f"{t['id']}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(t["id"], int(length), "m", "zonas", [z["braking_frac"] for z in zones], "box", e, x)
+    return data
+
+
 def main():
     src = pathlib.Path(sys.argv[1])
     only = set(sys.argv[2:])
     for t in TRACKS:
         if only and t["id"] not in only:
             continue
-        path = TRACKS_DIR / f"{t['osm']}.geojson" if "osm" in t else src / "circuits" / f"{t['geo']}.geojson"
-        g = json.loads(path.read_text(encoding="utf-8"))
-        length = float(g["features"][0]["properties"]["length"])
-        pts = project(g["features"][0]["geometry"]["coordinates"])
-        s = length / sum(math.dist(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts)))
-        pts = [(x * s, y * s) for x, y in pts]
-        runs = straights(pts, length)[:3]
-        names = ["Reta principal", "Segunda reta", "Terceira reta"]
-        zones = [{"name": names[i], "braking_frac": round((b % length) / length, 3), "strength": [1.0, 0.8, 0.4][i]}
-                 for i, (a, b) in enumerate(runs)]
-        e, x = pit_fracs(pts, length)
-        sc = dict(t["scenery"])
-        sc["landmark"] = sc["landmarks"][0] if sc["landmarks"] else ""
-        data = {
-            "id": t["id"], "name": t["name"], "short_name": t["short"], "grand_prix": t["gp"], "country": t["country"],
-            "country_code": t["cc"], "city": t["city"], "round": t["rnd"], "date": t["date"], "sprint": False, "night": t["night"],
-            "length_m": length, "laps": t["laps"], "base_lap_time_s": t["base"], "pit_lane_loss_s": t["pit"],
-            "pit_entry_frac": e, "pit_box_frac": 0.0, "pit_exit_frac": x, "tyre_wear_factor": t["wear"],
-            "overtaking_difficulty": t["diff"], "overtaking_zones": zones,
-            "profile": {"straight": t["profile"][0], "slow": t["profile"][1], "fast": t["profile"][2]},
-            "rain_probability": t["rain"], "scenery": sc, "elevation": t["elevation"], "season": 2012,
-            "_notas": {
-                "tracado": (f"OpenStreetMap (© colaboradores do OSM, ODbL 1.0) via tools/osm_tracks/{t['osm']}.geojson, escalado para {int(length)} m"
-                            if "osm" in t else f"bacinger/f1-circuits {t['geo']}.geojson (MIT), escalado para {int(length)} m"),
-                "provisorio": "base_lap_time_s, pit_lane_loss_s, overtaking_difficulty, rain_probability, desgaste e relevo são PROVISÓRIOS",
-                "zonas": "pontos de freada ao fim das 3 maiores retas, calculados pela geometria",
-                "box": "entrada/saída do pit lane calculadas pela geometria; PROVISÓRIO",
-                "temporada": "pista extra (temporada 2012); no Grande Prêmio fica disponível para qualquer temporada/categoria",
-            },
-            "points": [[round(px, 1), round(py, 1)] for px, py in pts],
-        }
-        (OUT / f"{t['id']}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(t["id"], int(length), "m", "zonas", [z["braking_frac"] for z in zones], "box", e, x)
+        build(t, src)
 
 
 if __name__ == "__main__":

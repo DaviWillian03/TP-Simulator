@@ -62,6 +62,15 @@ static func tyres() -> Dictionary:
 	return load_json(DATA_DIR + "tyres_2026.json")
 
 
+## Id da arte/cenário de uma pista: o próprio se houver mapa real ou arte com esse id; senão o da pista original
+## (`layout_of`: versão de um ano com o mesmo desenho, ex.: monza_1986 usa o cenário de monza).
+static func art_id(circuit_id: String, layout_of := "") -> String:
+	if layout_of == "" or FileAccess.file_exists(DATA_DIR + "scenery/%s.json" % circuit_id) \
+			or ResourceLoader.exists("res://assets/tracks/%s.jpg" % circuit_id):
+		return circuit_id
+	return layout_of
+
+
 static func circuit(circuit_id: String) -> Dictionary:
 	return load_json(DATA_DIR + "circuits/%s.json" % circuit_id)
 

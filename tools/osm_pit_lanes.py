@@ -63,12 +63,26 @@ CONFIG = {
     "yasmarina": {"ways": [176695254, 176695255, 176695253], "side_way": 176695254},
     "yeongam": {"ways": [234767156, 1291666918]},
     "zandvoort": {"ways": [38144527]},
+    # 1986 (2026-12-18)
+    "adelaide": {"ways": [80333211]},
+    "brandshatch": {"ways": [4906930]},
+    "detroit": {"side": "left"},  # boxes de 1986 num estacionamento junto ao rio (sem pit lane no OSM); lado de dentro
+    "hockenheim_1986": {"ways": [15446020]},
+    "imola": {"ways": [196368195]},
+    "jacarepagua": {"side": "left"},  # autódromo demolido em 2012: lado de dentro
+    "jerez": {"ways": [2497138]},
+    "mexico_1986": {"ways": [638504647, 772763791]},
+    "paulricard": {"ways": [799477739]},
+    "spielberg_1986": {"ways": [289111668]},
+    "estoril": {"ways": [363050271]},
 }
 
 
 def source_coords(d: dict, f1c: pathlib.Path) -> list:
     m = re.search(r"(\w\w-\d{4})\.geojson", d["_notas"].get("tracado", ""))
     p = f1c / "circuits" / f"{m.group(1)}.geojson" if m else OSM_TRACKS / f"{d['id']}.geojson"
+    if not p.exists() and d.get("layout_of"):  # versão de um ano com o mesmo desenho da original
+        return source_coords(json.loads((CIRCUITS / f"{d['layout_of']}.json").read_text(encoding="utf-8")), f1c)
     return json.loads(p.read_text(encoding="utf-8"))["features"][0]["geometry"]["coordinates"]
 
 
@@ -123,10 +137,21 @@ def fetch_osm(cid: str, coords: list, cache: pathlib.Path) -> ET.Element:
         lats = [c[1] for c in coords]
         m = 0.002
         bb = f"{min(lons) - m:.6f},{min(lats) - m:.6f},{max(lons) + m:.6f},{max(lats) + m:.6f}"
-        req = urllib.request.Request("https://api.openstreetmap.org/api/0.6/map?bbox=" + bb,
-                                     headers={"User-Agent": "TPSimulator-trackcheck/1.0"})
-        f.write_bytes(urllib.request.urlopen(req, timeout=180).read())
-        time.sleep(3)
+        try:
+            req = urllib.request.Request("https://api.openstreetmap.org/api/0.6/map?bbox=" + bb,
+                                         headers={"User-Agent": "TPSimulator-trackcheck/1.0"})
+            f.write_bytes(urllib.request.urlopen(req, timeout=180).read())
+            time.sleep(3)
+        except urllib.error.HTTPError:
+            # caixa grande demais (400) ou limite de pedidos (429): junta os pedaços do cache de tools/make_landuse.py
+            sys.path.insert(0, str(pathlib.Path(__file__).parent))
+            from make_landuse import fetch
+            root = ET.Element("osm")
+            for tile in fetch([min(lons) - m, min(lats) - m, max(lons) + m, max(lats) + m]):
+                for el in ET.parse(tile).getroot():
+                    if el.tag in ("node", "way"):
+                        root.append(el)
+            ET.ElementTree(root).write(f)
     return ET.parse(f).getroot()
 
 

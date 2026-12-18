@@ -13,7 +13,7 @@ static var active := DEFAULT
 
 
 static func ids() -> Array:
-	return ["2026", "2012"]
+	return ["2026", "2012", "1986"]
 
 
 static func info(id: String) -> Dictionary:

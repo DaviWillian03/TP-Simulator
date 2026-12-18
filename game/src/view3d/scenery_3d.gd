@@ -42,7 +42,7 @@ var _mask: Image
 
 
 func _load_land() -> void:
-	var id := String(t3.track.id)
+	var id := t3.track.art_id
 	var data_path := "res://data/scenery/%s.json" % id
 	var tex_path := "res://assets/ground/%s.jpg" % id
 	if not FileAccess.file_exists(data_path) or not ResourceLoader.exists(tex_path):
@@ -140,7 +140,7 @@ func _terrain() -> void:
 		mat.albedo_color = Color(0.45, 0.48, 0.6)
 	mesh.material_override = mat
 	if not land.is_empty():
-		var lm := Materials3D.land(load("res://assets/ground/%s.jpg" % String(t3.track.id)))
+		var lm := Materials3D.land(load("res://assets/ground/%s.jpg" % t3.track.art_id))
 		if lm is ShaderMaterial:
 			if night:
 				lm.set_shader_parameter("tint", Vector3(0.45, 0.48, 0.6))

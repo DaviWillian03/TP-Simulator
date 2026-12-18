@@ -3,11 +3,11 @@
  "year": 1986,
  "name": "Temporada 1986",
  "category": "F1_1986",
- "ready": false,
+ "ready": true,
  "teams_file": "res://data/seasons/1986/teams.json",
  "drivers_file": "res://data/seasons/1986/drivers.json",
  "calendar_file": "res://data/seasons/1986/calendar.json",
  "real_form_file": "res://data/seasons/1986/real_form.json",
  "staff_file": "res://data/seasons/1986/staff.json",
- "_notas": "Só os dados (2026-12-18). Ainda NÃO aparece no jogo (ready = false; fora de Season.ids): faltam as regras F1_1986 (turbo e combustível, pneus, classificação, pontos 9-6-4-3-2-1 com descartes, sem safety car), 8 pistas e 3 traçados antigos."
+ "_notas": "Temporada 1986 (2026-12-18): dados, regras F1_1986 (combustível com pane seca, pneu de classificação, sessão única, 9-6-4-3-2-1 com os 11 melhores resultados, sem safety car) e as 16 pistas com o traçado da época. Liberada (ready = true, em Season.ids)."
 }

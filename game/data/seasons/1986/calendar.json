@@ -1,6 +1,6 @@
 {
  "season": 1986,
- "_notas": "16 GPs de 1986 (ordem, datas e voltas reais). 'missing' = pista ainda não existe no jogo (Jacarepaguá, Jerez, Ímola, Detroit, Paul Ricard, Brands Hatch, Estoril, Adelaide); 'old_layout' = a pista existe, mas com o traçado atual (Hockenheim antigo pela floresta, Österreichring antigo, México com a Peraltada inteira). Pneus Goodyear/Pirelli de 1986: regras pendentes.",
+ "_notas": "16 GPs de 1986 (ordem, datas e voltas reais). Pistas de tools/make_tracks_1986.py, com o traçado de 1986: Hockenheim pela floresta, Österreichring antigo, México com a Peraltada inteira, Ímola sem as chicanes de 1995, Paul Ricard curto; Detroit e Adelaide pelas ruas reais. Ids *_1986 = versão de 1986 de uma pista que também está em outra temporada (layout_of).",
  "rounds": [
   {
    "round": 1,
@@ -9,8 +9,7 @@
    "date": "1986-03-23",
    "sprint": false,
    "night": false,
-   "laps_real": 61,
-   "missing": true
+   "laps_real": 61
   },
   {
    "round": 2,
@@ -19,8 +18,7 @@
    "date": "1986-04-13",
    "sprint": false,
    "night": false,
-   "laps_real": 72,
-   "missing": true
+   "laps_real": 72
   },
   {
    "round": 3,
@@ -29,12 +27,11 @@
    "date": "1986-04-27",
    "sprint": false,
    "night": false,
-   "laps_real": 60,
-   "missing": true
+   "laps_real": 60
   },
   {
    "round": 4,
-   "id": "monaco",
+   "id": "monaco_1986",
    "grand_prix": "GP de Mônaco",
    "date": "1986-05-11",
    "sprint": false,
@@ -43,7 +40,7 @@
   },
   {
    "round": 5,
-   "id": "spa",
+   "id": "spa_1986",
    "grand_prix": "GP da Bélgica",
    "date": "1986-05-25",
    "sprint": false,
@@ -52,7 +49,7 @@
   },
   {
    "round": 6,
-   "id": "montreal",
+   "id": "montreal_1986",
    "grand_prix": "GP do Canadá",
    "date": "1986-06-15",
    "sprint": false,
@@ -66,8 +63,7 @@
    "date": "1986-06-22",
    "sprint": false,
    "night": false,
-   "laps_real": 63,
-   "missing": true
+   "laps_real": 63
   },
   {
    "round": 8,
@@ -76,8 +72,7 @@
    "date": "1986-07-06",
    "sprint": false,
    "night": false,
-   "laps_real": 80,
-   "missing": true
+   "laps_real": 80
   },
   {
    "round": 9,
@@ -86,22 +81,20 @@
    "date": "1986-07-13",
    "sprint": false,
    "night": false,
-   "laps_real": 75,
-   "missing": true
+   "laps_real": 75
   },
   {
    "round": 10,
-   "id": "hockenheim",
+   "id": "hockenheim_1986",
    "grand_prix": "GP da Alemanha",
    "date": "1986-07-27",
    "sprint": false,
    "night": false,
-   "laps_real": 44,
-   "old_layout": true
+   "laps_real": 44
   },
   {
    "round": 11,
-   "id": "hungaroring",
+   "id": "hungaroring_1986",
    "grand_prix": "GP da Hungria",
    "date": "1986-08-10",
    "sprint": false,
@@ -110,17 +103,16 @@
   },
   {
    "round": 12,
-   "id": "spielberg",
+   "id": "spielberg_1986",
    "grand_prix": "GP da Áustria",
    "date": "1986-08-17",
    "sprint": false,
    "night": false,
-   "laps_real": 52,
-   "old_layout": true
+   "laps_real": 52
   },
   {
    "round": 13,
-   "id": "monza",
+   "id": "monza_1986",
    "grand_prix": "GP da Itália",
    "date": "1986-09-07",
    "sprint": false,
@@ -134,18 +126,16 @@
    "date": "1986-09-21",
    "sprint": false,
    "night": false,
-   "laps_real": 70,
-   "missing": true
+   "laps_real": 70
   },
   {
    "round": 15,
-   "id": "mexico",
+   "id": "mexico_1986",
    "grand_prix": "GP do México",
    "date": "1986-10-12",
    "sprint": false,
    "night": false,
-   "laps_real": 68,
-   "old_layout": true
+   "laps_real": 68
   },
   {
    "round": 16,
@@ -154,8 +144,7 @@
    "date": "1986-10-26",
    "sprint": false,
    "night": false,
-   "laps_real": 82,
-   "missing": true
+   "laps_real": 82
   }
  ]
 }

@@ -36,9 +36,9 @@ func build(p_t3: Track3D, p_root: Node3D, p_asphalt: StandardMaterial3D, p_teams
 	night = p_night
 	side = t3.track.pit_side
 	street = bool(t3.track.scenery.get("street", false))
-	real_map = FileAccess.file_exists("res://data/scenery/%s.json" % String(t3.track.id))
+	real_map = FileAccess.file_exists("res://data/scenery/%s.json" % t3.track.art_id)
 	var all_runoff: Dictionary = GameData.load_json(GameData.DATA_DIR + "runoff.json") if FileAccess.file_exists(GameData.DATA_DIR + "runoff.json") else {}
-	runoff = all_runoff.get(String(t3.track.id), {})
+	runoff = all_runoff.get(t3.track.id, all_runoff.get(t3.track.art_id, {}))  # versão do ano (spa_1986) antes da base
 	if real_map:
 		vw = 12.0
 	_vc = Materials3D.vertex_color(0.7)

@@ -1,5 +1,5 @@
 {
- "_notas": "Estilo das áreas de escape de cada circuito (2026-11-13), pelas fotos aéreas reais: gravel = brita bege após uma faixa de asfalto; asphalt = asfalto com faixa pintada (cor 0) junto à zebra; painted = asfalto pintado (cor 0) com faixa (cor 1) junto à zebra. Sem entrada: estilo clássico do jogo.",
+ "_notas": "Estilo das áreas de escape de cada circuito (2026-11-13), pelas fotos aéreas reais: gravel = brita bege após uma faixa de asfalto; asphalt = asfalto com faixa pintada (cor 0) junto à zebra; painted = asfalto pintado (cor 0) com faixa (cor 1) junto à zebra. Sem entrada: estilo clássico do jogo. 1986 (2026-12-18): escapes de brita/grama da época, sem asfalto pintado; ruas (Mônaco, Detroit, Adelaide) sem entrada.",
  "spa": {
   "style": "asphalt",
   "colors": [
@@ -107,6 +107,45 @@
   ]
  },
  "hockenheim": {
+  "style": "gravel"
+ },
+ "jacarepagua": {
+  "style": "gravel"
+ },
+ "jerez": {
+  "style": "gravel"
+ },
+ "imola": {
+  "style": "gravel"
+ },
+ "paulricard": {
+  "style": "gravel"
+ },
+ "brandshatch": {
+  "style": "gravel"
+ },
+ "estoril": {
+  "style": "gravel"
+ },
+ "spa_1986": {
+  "style": "gravel"
+ },
+ "monza_1986": {
+  "style": "gravel"
+ },
+ "hockenheim_1986": {
+  "style": "gravel"
+ },
+ "spielberg_1986": {
+  "style": "gravel"
+ },
+ "mexico_1986": {
+  "style": "gravel"
+ },
+ "hungaroring_1986": {
+  "style": "gravel"
+ },
+ "montreal_1986": {
   "style": "gravel"
  }
 }

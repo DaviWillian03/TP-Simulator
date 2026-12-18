@@ -143,6 +143,8 @@ static func gp_short(name: String) -> String:
 
 static func track_art(circuit_id: String) -> Texture2D:
 	var path := "res://assets/tracks/%s.jpg" % circuit_id
+	if not ResourceLoader.exists(path) and FileAccess.file_exists(GameData.DATA_DIR + "circuits/%s.json" % circuit_id):
+		path = "res://assets/tracks/%s.jpg" % String(GameData.circuit(circuit_id).get("layout_of", circuit_id))  # versão de um ano
 	return load(path) if ResourceLoader.exists(path) else null
 
 

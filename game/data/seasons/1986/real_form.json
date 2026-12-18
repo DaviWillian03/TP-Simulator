@@ -62,7 +62,7 @@
    "minardi": 0.0,
    "osella": 0.0
   },
-  "monaco": {
+  "monaco_1986": {
    "williams": -1.35,
    "mclaren": 1.57,
    "lotus": 0.31,
@@ -77,7 +77,7 @@
    "minardi": 0.0,
    "osella": 0.0
   },
-  "spa": {
+  "spa_1986": {
    "williams": 0.03,
    "mclaren": -0.82,
    "lotus": 0.47,
@@ -92,7 +92,7 @@
    "minardi": 0.0,
    "osella": 0.0
   },
-  "montreal": {
+  "montreal_1986": {
    "williams": 0.87,
    "mclaren": 0.18,
    "lotus": -0.53,
@@ -152,7 +152,7 @@
    "minardi": 0.0,
    "osella": 0.0
   },
-  "hockenheim": {
+  "hockenheim_1986": {
    "williams": 0.87,
    "mclaren": -0.82,
    "lotus": 0.47,
@@ -167,7 +167,7 @@
    "minardi": 0.0,
    "osella": 0.0
   },
-  "hungaroring": {
+  "hungaroring_1986": {
    "williams": 0.87,
    "mclaren": -0.82,
    "lotus": 0.47,
@@ -182,7 +182,7 @@
    "minardi": 0.0,
    "osella": 0.0
   },
-  "spielberg": {
+  "spielberg_1986": {
    "williams": -1.35,
    "mclaren": 0.57,
    "lotus": -0.53,
@@ -197,7 +197,7 @@
    "minardi": 0.0,
    "osella": 0.0
   },
-  "monza": {
+  "monza_1986": {
    "williams": 1.03,
    "mclaren": -0.82,
    "lotus": -0.53,
@@ -227,7 +227,7 @@
    "minardi": 0.0,
    "osella": 0.0
   },
-  "mexico": {
+  "mexico_1986": {
    "williams": -1.35,
    "mclaren": 0.18,
    "lotus": 0.31,
