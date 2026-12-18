@@ -240,12 +240,19 @@ def main() -> None:
     rounds = {cid: {t: round(max(-MAX_OFFSET, min(MAX_OFFSET, (per[cid][t] - mean[t]) / PTS_PER_RATING)) * TRACK_WEIGHT, 2)
                     for t in team_ids} for cid in PODIUMS}
 
+    # consumo do motor turbo com o tanque de 195 L (1 = referência; ESTIMATIVA do projeto, PROVISÓRIO): o TAG-Porsche da
+    # McLaren era o mais econômico (Prost administrava o consumo), Honda bom, Renault e BMW gastões (pane seca de Senna,
+    # BMW de 4 cilindros com muita pressão), Motori Moderni e Alfa Romeo os piores.
+    FUEL_EFF = {"mclaren": 0.96, "williams": 0.98, "ferrari": 1.0, "lola": 1.0, "tyrrell": 1.02, "lotus": 1.03,
+                "ligier": 1.03, "benetton": 1.04, "brabham": 1.04, "arrows": 1.04, "zakspeed": 1.03,
+                "minardi": 1.05, "osella": 1.05}
     teams = []
     for (tid, name, pu, c1, c2, boss, td, debut, titles, pts, hq, founded, tr, emb, story) in TEAMS:
         teams.append({"id": tid, "name": name, "power_unit": pu, "color": c1, "color2": c2, "emblem_bg": EMBLEM_BG.get(tid, c1),
                       "car_rating": base[tid], "emblem": {"shape": emb[0], "text": emb[1]}, "principal": boss,
                       "technical_director": td, "debut": debut, "constructors_titles": titles, "points_1986": pts,
                       "car_traits": {"straight": tr[0], "slow": tr[1], "fast": tr[2], "rel": tr[3]},
+                      "fuel_eff": FUEL_EFF.get(tid, 1.0),
                       "hq": hq, "founded": founded, "heritage": story, "era": "1986"})
     drivers = []
     for (did, name, code, num, nat, team, birth, titles, car, _start) in DRIVERS:

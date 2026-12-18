@@ -25,6 +25,7 @@
     "fast": 1.5,
     "rel": 80
    },
+   "fuel_eff": 0.98,
    "hq": "Didcot, Reino Unido",
    "founded": 1977,
    "heritage": "FW11 com o Honda turbo, o motor mais forte do ano; Patrick Head tocou a equipe com Frank Williams afastado.",
@@ -53,6 +54,7 @@
     "fast": 0.5,
     "rel": 84
    },
+   "fuel_eff": 0.96,
    "hq": "Woking, Reino Unido",
    "founded": 1963,
    "heritage": "Campeã de 1984 e 1985; o MP4/2C já não era o mais rápido, mas era o que melhor economizava combustível.",
@@ -81,6 +83,7 @@
     "fast": 1.0,
     "rel": 76
    },
+   "fuel_eff": 1.03,
    "hq": "Ketteringham Hall, Reino Unido",
    "founded": 1952,
    "heritage": "O 98T era o carro mais rápido numa volta (8 poles de Senna), mas bebia mais que os rivais no domingo.",
@@ -109,6 +112,7 @@
     "fast": 0.0,
     "rel": 74
    },
+   "fuel_eff": 1.0,
    "hq": "Maranello, Itália",
    "founded": 1929,
    "heritage": "Vice em 1985, a F1/86 ficou longe da frente: só pódios, nenhuma vitória.",
@@ -137,6 +141,7 @@
     "fast": 0.5,
     "rel": 82
    },
+   "fuel_eff": 1.03,
    "hq": "Vichy, França",
    "founded": 1968,
    "heritage": "Equipe francesa de Guy Ligier; Laffite levou o JS27 a dois pódios no começo do ano.",
@@ -165,6 +170,7 @@
     "fast": 0.5,
     "rel": 70
    },
+   "fuel_eff": 1.04,
    "hq": "Witney, Reino Unido",
    "founded": 1986,
    "heritage": "A antiga Toleman, comprada pela Benetton; BMW muito potente e a primeira vitória (Berger, México).",
@@ -193,6 +199,7 @@
     "fast": 0.0,
     "rel": 84
    },
+   "fuel_eff": 1.02,
    "hq": "Ockham, Reino Unido",
    "founded": 1958,
    "heritage": "Equipe de Ken Tyrrell, campeã em 1971; carro simples e constante com o Renault turbo.",
@@ -221,6 +228,7 @@
     "fast": 0.0,
     "rel": 74
    },
+   "fuel_eff": 1.0,
    "hq": "Colnbrook, Reino Unido",
    "founded": 1984,
    "heritage": "A Team Haas americana com chassi Lola; trocou o Hart pelo Ford turbo no começo do ano.",
@@ -249,6 +257,7 @@
     "fast": -1.0,
     "rel": 66
    },
+   "fuel_eff": 1.04,
    "hq": "Chessington, Reino Unido",
    "founded": 1960,
    "heritage": "O BT55 rebaixado de Gordon Murray era ousado, mas quebrava muito; ano difícil depois da saída de Piquet.",
@@ -277,6 +286,7 @@
     "fast": -0.5,
     "rel": 70
    },
+   "fuel_eff": 1.04,
    "hq": "Milton Keynes, Reino Unido",
    "founded": 1977,
    "heritage": "Equipe pequena com o BMW turbo de cliente; Boutsen e Danner brigando por pontos.",
@@ -305,6 +315,7 @@
     "fast": -0.5,
     "rel": 70
    },
+   "fuel_eff": 1.03,
    "hq": "Niederzissen, Alemanha",
    "founded": 1968,
    "heritage": "Equipe alemã que fazia o próprio motor turbo; segundo ano na Fórmula 1.",
@@ -333,6 +344,7 @@
     "fast": -0.5,
     "rel": 60
    },
+   "fuel_eff": 1.05,
    "hq": "Faenza, Itália",
    "founded": 1979,
    "heritage": "Equipe de Faenza no segundo ano; o motor Motori Moderni quebrava em quase toda corrida.",
@@ -361,6 +373,7 @@
     "fast": -1.0,
     "rel": 68
    },
+   "fuel_eff": 1.05,
    "hq": "Volpiano, Itália",
    "founded": 1965,
    "heritage": "Equipe de orçamento curto com o V8 turbo da Alfa Romeo; costumava fechar o grid.",

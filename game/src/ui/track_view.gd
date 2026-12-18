@@ -72,7 +72,7 @@ func _draw() -> void:
 	for i in range(order.size() - 1, -1, -1):
 		if not order[i].retired:
 			_draw_car(order[i])
-	if sim.control.flag == RaceControl.Flag.SC:
+	if sim.control.flag == RaceControl.Flag.SC and not sim.control.restart_lap:  # 1986: relargada sem safety car
 		_draw_safety_car(order[0])
 
 

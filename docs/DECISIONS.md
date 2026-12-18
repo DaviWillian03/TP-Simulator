@@ -1310,3 +1310,28 @@ Pedido: "Quero adicionar a temporada de 1986". O usuário escolheu começar pelo
 - **Fotos e logos da época** enviados pelo usuário: só em `game/local/` (fora do git). `prepare_season_media.py` agora lê
   arquivos soltos numerados, recorta pelo rosto e põe fundo claro em logo escuro. Falta a foto do Brundle (sem foto,
   aparecem as iniciais); fotos de substitutos (Alliot, de Angelis, Surer, Caffi, Cheever) ficam guardadas.
+
+### Regras de 1986 (2026-12-18)
+Pedido: "Partir para as regras". Escolhas do usuário (múltipla escolha) e mockup v52 aprovado (cartão **B · anel em
+voltas**, tabela **C**). Categoria `F1_1986` em `data/categories.json`; valores PROVISÓRIOS.
+- **Combustível — barra + pane seca:** tanque de 195 L sem reabastecer (`FuelModel`). O combustível é contado em voltas
+  (tanque = 0,985 × voltas da corrida); ritmo mais forte = mais turbo = mais consumo (poupando 0,91, normal 1,0,
+  atacando 1,09), chuva e bandeira gastam menos, cada motor tem seu consumo (`fuel_eff`: TAG-Porsche 0,96 … Motori
+  Moderni/Alfa 1,05). Tanque seco = abandono por "pane seca". A IA alivia o ritmo quando o computador diz que não chega
+  (a que aposta aceita menos sobra e às vezes seca). O jogador recebe no rádio "O computador diz que não chego no fim.
+  Aliviar o turbo?" (Conservador até o fim / Seguir atacando; sem resposta, alivia). No cartão do piloto, o anel do tanque
+  substitui bateria/KERS: "TANQUE DÁ PARA X VOLTAS · FALTAM Y", verde chega, vermelho não chega.
+- **Pneus — corrida + classificação:** pneu de classificação (Q roxo, 2 jogos) muito rápido por 1-2 voltas e só existe na
+  classificação (`TyreModel.for_quali`); na corrida um composto seco ("Corrida", C branco) e o de chuva, parada opcional
+  (desgaste 0,55×). Sem intermediário.
+- **Classificação:** sessão única de 60 min (`quali: "single"`).
+- **Pontos:** 9-6-4-3-2-1; no Mundial contam os **11 melhores resultados** do piloto (`WorldChampionship.best_results`,
+  construtores somam tudo). A tabela mostra o resultado de cada GP, o descarte apagado e riscado e o total bruto entre
+  parênteses.
+- **Sem safety car:** batida/carro parado = **bandeira amarela local** (350 m antes e depois do carro, 35-80 s): ninguém
+  passa ali e todos tiram um pouco o pé; a corrida segue. Acidente grave = **vermelha** (chance mínima de 5% numa batida)
+  e relargada depois de uma "volta de apresentação" (a fila se junta sem safety car).
+- **Quebras como em 1986:** 10× mais quebras que 2026 (calibrado em Monza: ~12 de 26 terminam, como a média real de 1986; ~1 pane seca por corrida), a confiabilidade de cada carro (`car_traits.rel`: Minardi,
+  Brabham, Benetton e Osella quebram mais) e o turbo: atacando quebra 1,6×, poupando 0,7×. Causas com turbo e elétrica.
+- **Ainda fora do jogo:** a temporada segue `ready: false` até as pistas; para testar: `--season=1986` (ex.: `--play --live
+  --season=1986 --circuit=monza --team=mclaren --skip=4`).

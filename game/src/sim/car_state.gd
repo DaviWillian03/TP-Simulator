@@ -42,6 +42,9 @@ var battery := 0.8  ## carga da bateria (0..1)
 var kers := 1.0  ## 2012: carga do KERS nesta volta (0..1; enche na linha de chegada)
 var kers_on := false  ## 2012: usando o KERS agora
 var kers_plan := "exits"  ## 2012: como o piloto gasta o KERS — defend | exits | attack | max (vem do Ritmo)
+var fuel := 0.0  ## 1986: combustível no tanque, em voltas de referência (FuelModel; 0 sem regra de tanque)
+var fuel_policy := ""  ## 1986: resposta do rádio sobre o consumo — "" automático, "save" conservador, "push" seguir atacando
+var fuel_asked := false  ## 1986: o rádio já perguntou sobre o consumo
 var boost_lap := -1  ## última volta em que usou o modo de ultrapassagem (no máximo uma vez por volta)
 
 # ordens (definidas pelo jogador nos carros dele; pela IA nos demais)

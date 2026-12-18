@@ -730,14 +730,18 @@ func _play_celebrations(titles: Array) -> void:
 ## Selo de bandeira na barra de topo (some com a pista liberada).
 func _refresh_flag() -> void:
 	var f := sim.control.flag
-	_flag_pill.visible = f != RaceControl.Flag.GREEN
+	var yellow := f == RaceControl.Flag.GREEN and not sim.control.yellows.is_empty()  # 1986: amarela local
+	_flag_pill.visible = f != RaceControl.Flag.GREEN or yellow
 	if not _flag_pill.visible:
 		return
 	var red := f == RaceControl.Flag.RED
 	var fill := UiStyle.RED if red else Color("#ffd24a")
 	_flag_pill.add_theme_stylebox_override("panel", UiStyle.g_box(fill, 20, 16, 8))
 	_flag_label.add_theme_color_override("font_color", Color.WHITE if red else UiStyle.G_INK)
-	_flag_label.text = {RaceControl.Flag.SC: "SAFETY CAR", RaceControl.Flag.VSC: "VIRTUAL SC", RaceControl.Flag.RED: "BANDEIRA VERMELHA"}[f]
+	_flag_label.text = {RaceControl.Flag.GREEN: "BANDEIRA AMARELA", RaceControl.Flag.SC: "SAFETY CAR", RaceControl.Flag.VSC: "VIRTUAL SC",
+		RaceControl.Flag.RED: "BANDEIRA VERMELHA"}[f]
+	if sim.control.restart_lap:  # 1986: sem safety car, relargada depois da vermelha
+		_flag_label.text = "VOLTA DE APRESENTAÇÃO"
 	if sim.control.neutralization_ending():  # última volta do SC / fim do VSC (pedido de 2026-11-12)
 		_flag_label.text += " · TERMINANDO"
 
@@ -1213,7 +1217,7 @@ func _on_fastest_lap(car: CarState, lap_time: float) -> void:
 
 
 func _on_incident(car: CarState, kind: String, text: String) -> void:
-	var important := car.is_player or kind in ["crash", "failure", "blowout", "issue", "contact", "investigation", "cleared", "pit_slow"] or sim.standings().find(car) < 5
+	var important := car.is_player or kind in ["crash", "failure", "blowout", "issue", "contact", "investigation", "cleared", "pit_slow", "yellow", "green", "fuel_out"] or sim.standings().find(car) < 5
 	if important:
 		_toasts.push(text, "hot" if car.is_player or kind in ["crash", "blowout"] else "note")
 

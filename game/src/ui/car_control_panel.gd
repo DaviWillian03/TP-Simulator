@@ -31,6 +31,9 @@ var _drs_sub: Label
 var _life_bar: StandingsPanel.LifeBar
 var _life_label: Label
 var _battery: BatteryIcon
+var _fuel: FuelRing  ## 1986: anel do tanque (mockup v52 B), no lugar da bateria/KERS
+var _fuel_big: Label
+var _fuel_sub: Label
 var _kers: KersDrsBar  ## 2012: barra do KERS (esvazia a cada uso) + DRS (verde com a asa aberta), no lugar da bateria
 var _gauge: GaugeIcon
 var _logo: TextureRect
@@ -145,7 +148,7 @@ func setup(p_sim: RaceSim, p_car: CarState) -> void:
 			car_pressed.emit(car)
 			accept_event())
 	var cb := HBoxContainer.new()
-	cb.add_theme_constant_override("separation", 10)
+	cb.add_theme_constant_override("separation", 5 if sim.fuel_on else 10)  # 1986: o tanque divide a coluna com o pneu
 	cb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_diagram = CarDiagram.new()
 	_diagram.custom_minimum_size = Vector2(62, 88)
@@ -176,6 +179,8 @@ func setup(p_sim: RaceSim, p_car: CarState) -> void:
 	_loss_label = UiStyle.g_label("", 13, UiStyle.G_BAD, "black")
 	_loss_label.visible = false
 	cv.add_child(_loss_label)
+	if sim.fuel_on:  # 1986: o tanque fica ao lado do carro, embaixo do pneu (cabe sem aumentar o cartão)
+		cv.add_child(_fuel_row())
 	cb.add_child(cv)
 	_car_block.add_child(cb)
 	v.add_child(_car_block)
@@ -222,6 +227,43 @@ func setup(p_sim: RaceSim, p_car: CarState) -> void:
 	_box_btn.pressed.connect(func() -> void: pit_pressed.emit(car))
 	pit.add_child(_box_btn)
 	v.add_child(pit)
+
+
+## 1986 (mockup v52 B): anel do tanque + "TANQUE · X VOLTAS · FALTAM Y"; verde chega, vermelho não chega. Fica no
+## bloco do carro, ao lado do desenho (no mockup era uma linha própria; assim os dois cartões cabem na altura da tela).
+func _fuel_row() -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fuel = FuelRing.new()
+	_fuel.custom_minimum_size = Vector2(32, 32)
+	_fuel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_fuel.tooltip_text = "Combustível (o piloto dosa o turbo pelo Ritmo)"
+	h.add_child(_fuel)
+	var t := VBoxContainer.new()
+	t.add_theme_constant_override("separation", -3)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.add_child(UiStyle.g_label("Tanque", 12, UiStyle.G_TEXT_2, "black"))
+	_fuel_big = UiStyle.g_label("", 14, UiStyle.G_UP, "black")
+	t.add_child(_fuel_big)
+	_fuel_sub = UiStyle.g_label("", 12, UiStyle.G_TEXT_3, "bold")
+	t.add_child(_fuel_sub)
+	h.add_child(t)
+	return h
+
+
+func _refresh_fuel() -> void:
+	var on_tank := FuelModel.laps_on_tank(sim, car)
+	var to_go := FuelModel.laps_to_go(sim, car)
+	var ok := on_tank >= to_go or car.finished
+	var col := UiStyle.G_UP if ok else UiStyle.G_BAD
+	_fuel.set_state(clampf(on_tank / maxf(to_go, 0.01), 0.0, 1.0), col, car.retired and car.fuel <= 0.0)
+	_fuel_big.text = "%s voltas" % String.num(snappedf(on_tank, 0.1), 1).replace(".", ",")
+	_fuel_big.add_theme_color_override("font_color", col)
+	var left := ceili(to_go - 0.001)
+	_fuel_sub.text = "faltam %d" % left
+	_fuel.tooltip_text = "Tanque dá para %s voltas; faltam %d (o piloto dosa o turbo pelo Ritmo)" % [String.num(snappedf(on_tank, 0.1), 1).replace(".", ","), left]
 
 
 ## Destaque do cartão quando a câmera da pista está seguindo este piloto.
@@ -324,6 +366,8 @@ func refresh(race_position: int) -> void:
 	_battery.mode = car.energy_mode
 	if _kers != null:
 		_kers.set_state(car.kers, car.kers_on, sim.drs_open(car))
+	if _fuel != null:
+		_refresh_fuel()
 	_gauge.mode = car.pace_mode
 	if _last_pos != 0 and race_position != _last_pos:  # mudou de posição: o número pulsa (verde ganhou, vermelho perdeu)
 		var gained := race_position < _last_pos
@@ -424,6 +468,35 @@ class GaugeIcon:
 ## Bateria com a carga desenhada dentro (verde → amarelo → vermelho), raio quando está gastando e seta
 ## para cima quando está recarregando. O nível anima suavemente.
 ## 2012: barra do KERS que esvazia a cada uso (acende enquanto o piloto usa) e o bloco DRS, verde com a asa aberta.
+## 1986: anel do tanque (quanto do que falta o tanque cobre) com a bomba de combustível no meio.
+class FuelRing:
+	extends Control
+	var _pct := 1.0
+	var _col := Color.WHITE
+	var _empty := false
+	var _icon: Texture2D = load("res://assets/icons/fuel.svg")
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_PASS
+
+	func set_state(pct: float, col: Color, empty: bool) -> void:
+		if is_equal_approx(pct, _pct) and col == _col and empty == _empty:
+			return
+		_pct = pct
+		_col = col
+		_empty = empty
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) / 2.0 - 2.5
+		draw_arc(c, r, 0.0, TAU, 48, Color(1, 1, 1, 0.12), 4.5, true)
+		if _pct > 0.0:
+			draw_arc(c, r, -PI / 2.0, -PI / 2.0 + TAU * _pct, 48, _col, 4.5, true)
+		var s := r * 1.05
+		draw_texture_rect(_icon, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, UiStyle.G_TEXT_3 if _empty else Color.WHITE)
+
+
 class KersDrsBar:
 	extends Control
 	var _level := 1.0

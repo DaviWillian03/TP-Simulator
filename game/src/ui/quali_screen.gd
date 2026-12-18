@@ -762,7 +762,8 @@ func _refresh_panel(p: Dictionary, order: Array[CarState]) -> void:
 	var tyre: TyreBadge = p["tyre"]
 	tyre.visible = running
 	if garage:
-		lap.text = "%d jogo(s) de macios novos" % q.new_softs_left(car)
+		var qualy := q.tyres.is_quali_tyre(q.tyres.dry_compounds()[0])  # 1986: o mais macio é o pneu de classificação
+		lap.text = "%d jogo(s) de %s novos" % [q.new_softs_left(car), "classificação" if qualy else "macios"]
 		if car.last_lap_time > 0.0:
 			lap.text += " · última: %s" % UiStyle.format_time(car.last_lap_time)
 	elif running:

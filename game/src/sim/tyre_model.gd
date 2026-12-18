@@ -5,12 +5,13 @@ extends RefCounted
 
 const WORN_OUT_PENALTY_S := 5.0  ## pneu totalmente gasto: perda grande e imediata
 
-const DRY := ["supersoft", "soft", "medium", "hard"]  ## do mais macio ao mais duro
+const DRY := ["qualy", "supersoft", "soft", "medium", "hard"]  ## do mais macio ao mais duro (qualy: classificação de 1986)
 
 var compounds: Dictionary = {}
 var min_dry_compounds := 2
 var exempt_if_wet_used := true
 var allowed: Array = []  ## compostos da categoria (F2: duro/macio/chuva; F3: médio/chuva); vazio = todos
+var quali_mode := false  ## 1986: o pneu de classificação ("quali_only") só existe enquanto a QualiSim usa este modelo
 
 
 ## Limita os compostos aos da categoria (CategoryRules: chaves de "dry" e "wet").
@@ -20,6 +21,35 @@ func restrict_to(cat: String) -> void:
 	if not bool(r.get("compound_rule", true)):
 		min_dry_compounds = 1
 	apply_colors(cat)
+	_apply_names(r.get("tyre_names", {}))
+
+
+## Nome e letra da época (1986: o médio vira o pneu "Corrida", C). Copia os compostos antes de mudar.
+func _apply_names(names: Dictionary) -> void:
+	if names.is_empty():
+		return
+	compounds = compounds.duplicate(true)
+	for k: String in names:
+		if compounds.has(k):
+			compounds[k]["name"] = String(names[k][0])
+			compounds[k]["letter"] = String(names[k][1])
+
+
+## Modelo que a classificação usa: com pneu de classificação na categoria (1986), uma cópia em `quali_mode`; senão este.
+## Cópia para o estado não vazar para a corrida, a estratégia e as telas que dividem o modelo do fim de semana.
+func for_quali() -> TyreModel:
+	if not allowed.any(func(k: String) -> bool: return is_quali_tyre(k)):
+		return self
+	var t := TyreModel.new({"compounds": compounds, "rule": {"min_dry_compounds": min_dry_compounds,
+		"exempt_if_wet_compound_used": exempt_if_wet_used}})
+	t.allowed = allowed.duplicate()
+	t.quali_mode = true
+	return t
+
+
+## Pneu só de classificação (1986): some da corrida, dos treinos e da estratégia.
+func is_quali_tyre(id: String) -> bool:
+	return compounds.has(id) and bool(compounds[id].get("quali_only", false)) and allowed.has(id)
 
 
 ## Cores da época (2012: supermacio vermelho, macio amarelo, médio branco, duro prata). Copia os compostos antes de mudar.
@@ -35,6 +65,8 @@ func apply_colors(cat: String) -> void:
 
 func has_compound(id: String) -> bool:
 	if not compounds.has(id):
+		return false
+	if bool(compounds[id].get("quali_only", false)) and not quali_mode:
 		return false
 	if bool(compounds[id].get("optional", false)):  # supermacio (2012): só onde o GP o inclui
 		return allowed.has(id)

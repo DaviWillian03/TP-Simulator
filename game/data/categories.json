@@ -118,6 +118,76 @@
     "hard": "#B8BEC6"
    },
    "pair_wear": true
+  },
+  "F1_1986": {
+   "name": "Fórmula 1 (1986)",
+   "pace": 1.0,
+   "car_k": 1.0,
+   "driver_k": 1.0,
+   "hybrid": false,
+   "drs": false,
+   "kers": false,
+   "overtake_mode": false,
+   "practice_min": 60,
+   "quali": "single",
+   "quali_min": 60,
+   "reverse_top": 0,
+   "compound_rule": false,
+   "sprint_compound_rule": false,
+   "dry": {
+    "qualy": 2,
+    "medium": 5
+   },
+   "dry_sprint": {
+    "qualy": 2,
+    "medium": 5
+   },
+   "wet": {
+    "wet": 4
+   },
+   "return_after_practice": 0,
+   "restrict_tyres": true,
+   "quali_tyres": [
+    "qualy"
+   ],
+   "tyre_colors": {
+    "qualy": "#B84CF0",
+    "medium": "#F2F2F2"
+   },
+   "tyre_names": {
+    "qualy": [
+     "Classificação",
+     "Q"
+    ],
+    "medium": [
+     "Corrida",
+     "C"
+    ]
+   },
+   "tyre_wear_k": 0.55,
+   "points_race": [
+    9,
+    6,
+    4,
+    3,
+    2,
+    1
+   ],
+   "best_results": 11,
+   "no_sc": true,
+   "failure_k": 10.0,
+   "turbo_risk": true,
+   "fuel": {
+    "tank_laps": 0.985,
+    "pace": {
+     "0": 0.91,
+     "1": 1.0,
+     "2": 1.09
+    },
+    "neutral": 0.55,
+    "wet": 0.86
+   },
+   "_notas": "1986 (escolhas do usuário em 2026-12-18): turbo sem híbrido, sem DRS e sem KERS; tanque limitado (195 L) — combustível medido em voltas (tank_laps = tanque cheio / consumo normal da corrida), ritmo mais forte = mais turbo e mais consumo (pace: CONSERVE/NORMAL/ATTACK), pane seca tira o carro; pneu de classificação (qualy, Q roxo) só na classificação e dura ~2 voltas; na corrida um composto seco (Corrida, C) + chuva, parada opcional (tyre_wear_k); classificação de sessão única; pontos 9-6-4-3-2-1 com os 11 melhores resultados do piloto (best_results; construtores somam tudo); sem safety car: batida = bandeira amarela local (ninguém passa ali) e acidente grave = vermelha com relargada; muito mais quebras (failure_k) e ritmo forte quebra mais (turbo_risk). PROVISÓRIO."
   }
  }
 }

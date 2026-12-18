@@ -50,7 +50,7 @@ func sim_time() -> float:
 
 
 func safety_car_out() -> bool:
-	return _race != null and _race.control.flag == RaceControl.Flag.SC
+	return _race != null and _race.control.flag == RaceControl.Flag.SC and not _race.control.restart_lap  # 1986: sem SC
 
 
 ## Segunda informação da etiqueta do piloto na pista (v46): na corrida, BOX, LÍDER ou a distância para o carro da

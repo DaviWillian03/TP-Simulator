@@ -116,7 +116,7 @@ var _acc := 0.0  ## tempo que sobrou de um quadro (a tela chama advance() com fr
 func _init(p_track: TrackModel, p_tyres: TyreModel, teams: Array, drivers: Array,
 		p_setups: Dictionary = {}, options: Dictionary = {}) -> void:
 	track = p_track
-	tyres = p_tyres
+	tyres = p_tyres.for_quali()  # 1986: só aqui o pneu de classificação existe
 	setups = p_setups
 	sprint = bool(options.get("sprint", false))
 	segments = SPRINT_SEGMENTS if sprint else SEGMENTS

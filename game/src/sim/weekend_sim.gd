@@ -131,7 +131,7 @@ func _init(circuit_id: String, options: Dictionary = {}) -> void:
 	tech = options.get("tech", {})
 	rng.seed = seed_value
 	sprint_weekend = bool(options.get("sprint", circuit.get("sprint", false)))  # campanha: o Conselho pode mudar quais GPs têm sprint
-	points_race = options.get("points_race", RaceSim.RACE_POINTS)
+	points_race = options.get("points_race", CategoryRules.of(category).get("points_race", RaceSim.RACE_POINTS))  # 1986: 9-6-4-3-2-1
 	points_sprint = options.get("points_sprint", RaceSim.SPRINT_POINTS)
 	if feeder:  # F2/F3: pontos da categoria; sempre tem sprint (grid invertido) e corrida principal
 		var sd: Dictionary = Series.data()["series"][category]
@@ -307,7 +307,7 @@ func make_quali(auto_player: bool = false) -> QualiSim:
 	opts["championship"] = championship
 	opts["tech"] = tech
 	opts["tyre_alloc"] = tyre_alloc
-	if CategoryRules.is_feeder(category):  # F2/F3: sessão única
+	if CategoryRules.is_feeder(category) or CategoryRules.of(category).get("quali", "") == "single":  # F2/F3 e 1986: sessão única
 		opts["single"] = true
 		opts["single_minutes"] = float(CategoryRules.of(category)["quali_min"])
 	return QualiSim.new(track, tyres, teams, drivers, setups, opts)
@@ -321,7 +321,8 @@ func race_context() -> Dictionary:
 	if CategoryRules.is_feeder(category):
 		total = maxi(3, roundi(CategoryRules.race_laps(category, track, is_sprint) * duration_pct))
 	var base := plan_wear_factor() if id == "race" else track.tyre_wear_factor  # corrida: os engenheiros planejam às cegas
-	var wear := base / pow(duration_pct, RaceSim.WEAR_SHORT_RACE_EXP) * float(TechRules.knobs(tech)["wear_k"])
+	var wear := base / pow(duration_pct, RaceSim.WEAR_SHORT_RACE_EXP) * float(TechRules.knobs(tech)["wear_k"]) \
+		* float(CategoryRules.of(category).get("tyre_wear_k", 1.0))
 	var no_rule := is_sprint or not bool(CategoryRules.of(category).get("compound_rule", true))
 	var ctx := RaceStrategy.context(total, wear, track.pit_lane_loss_s, no_rule, RaceSim.tyre_pace_k_for(duration_pct))
 	ctx["is_sprint"] = is_sprint

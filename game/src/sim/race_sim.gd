@@ -110,6 +110,7 @@ var tech: Dictionary = TechRules.DEFAULT.duplicate()
 var tech_lap_s := 0.0
 var energy_k := 1.0
 var kers := false  ## 2012: KERS por volta (CategoryRules "kers")
+var fuel_on := false  ## 1986: tanque limitado, consumo pelo ritmo e pane seca (FuelModel)
 var overtake_mode := true  ## modo de ultrapassagem da regra 2026 (2012: KERS sem esse modo)
 var overtake_k := 1.0
 var dirty_k := 1.0
@@ -165,6 +166,8 @@ func _init(p_track: TrackModel, p_tyres: TyreModel, teams: Array, drivers: Array
 	overtake_mode = bool(cr.get("overtake_mode", true))
 	kers = bool(cr.get("kers", false))
 	drs = bool(cr.get("drs", false))
+	fuel_on = cr.has("fuel")
+	wear_k *= float(cr.get("tyre_wear_k", 1.0))  # 1986: o pneu de corrida aguenta a prova com uma parada ou nenhuma
 	var rain_p := float(options.get("rain_probability", track.rain_probability))
 	weather = WeatherModel.new(rain_p, total_laps * track.base_lap_time_s * 1.05, rng, options)
 	for t: Dictionary in teams:
@@ -191,6 +194,8 @@ func _init(p_track: TrackModel, p_tyres: TyreModel, teams: Array, drivers: Array
 		var setups: Dictionary = options.get("setups", {})
 		if setups.has(d["id"]):
 			(setups[d["id"]] as CarSetup).apply_to(car)
+		if fuel_on:
+			car.fuel = FuelModel.tank(self)
 		cars.append(car)
 	_grid_penalties = options.get("grid_penalties", {})
 	_setup_grid(options.get("grid", []))
@@ -652,6 +657,8 @@ func step() -> void:
 			if not car.is_player and time_s >= StartModel.PHASE_S:  # na largada todos saem no ritmo normal; a IA decide depois
 				Missions.ai_choose(self, car)
 			Missions.drive(self, car)
+			if fuel_on:
+				FuelModel.manage(self, car)  # 1986: alivia o turbo quando o computador diz que não chega
 
 	var order := _running_order()
 	_update_gaps(order)
@@ -787,6 +794,8 @@ func _resolve_overtakes(order: Array[CarState]) -> void:
 			continue  # "não atacar o companheiro"
 		if att.pass_idx >= 0:
 			continue  # já está passando alguém
+		if control.in_yellow(att.distance):
+			continue  # 1986: bandeira amarela local — ninguém passa nesse trecho
 		var gap_m := def.distance - att.distance
 		if gap_m > att.speed * ATTACK_WINDOW_S:
 			continue
@@ -968,6 +977,10 @@ func _after_move(car: CarState, prev: float, now: float) -> void:
 	if control.is_neutralized():
 		wear *= 0.5
 	car.tyre_wear += wear * lap_part * car.wear_factor
+	if fuel_on and not car.in_pit:
+		FuelModel.burn(self, car, lap_part)
+		if car.retired:
+			return
 	var soc: float = ENERGY_SOC[car.energy_mode] * energy_k + (0.1 if control.is_neutralized() else 0.0)
 	# reabastecimento: o tanque acaba e o carro TEM de parar (a estratégia escolhe o pneu)
 	if refuel and car.tyre_laps >= fuel_window_laps and not car.pit_requested and not car.in_pit \

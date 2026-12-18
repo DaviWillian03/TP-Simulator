@@ -1,11 +1,11 @@
 extends GutTest
-## Temporada 1986 (2026-12-18): por enquanto só os dados (tools/make_season_1986.py). Ainda fora do jogo (ready = false):
-## faltam as regras F1_1986 e as pistas.
+## Temporada 1986 (2026-12-18): dados (tools/make_season_1986.py) e regras F1_1986 (test_rules_1986.gd). Ainda fora do
+## jogo (ready = false): faltam as pistas.
 
 
 func test_pacote_1986_fica_fora_do_jogo_ate_as_regras() -> void:
 	assert_eq(Season.year("1986"), 1986)
-	assert_false(Season.is_ready("1986"), "sem regras e pistas, a temporada não aparece")
+	assert_false(Season.is_ready("1986"), "sem as pistas, a temporada não aparece")
 	assert_false(Season.ids().has("1986"))
 
 

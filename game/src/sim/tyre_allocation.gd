@@ -35,7 +35,7 @@ static func make(driver_ids: Array, sprint: bool, cat: String = "F1", dry_pair: 
 	a.return_after = int(r.get("return_after_practice", RETURN_AFTER_PRACTICE))
 	for did: String in driver_ids:
 		var list: Array = []
-		for k: String in ["supersoft", "soft", "medium", "hard", "inter", "wet"]:
+		for k: String in ["qualy", "supersoft", "soft", "medium", "hard", "inter", "wet"]:  # qualy: 1986, só na classificação
 			for i in int(dry.get(k, wet.get(k, 0))):
 				list.append({"id": list.size(), "compound": k, "laps": 0, "returned": false, "q3": false})
 		if bool(r.get("q3_reserve", false)):
@@ -201,5 +201,6 @@ func race_stock(did: String, include_q3: bool = true) -> Dictionary:
 	for k: String in ["supersoft", "soft", "medium", "hard", "inter", "wet"]:
 		out[k] = {"new": 0, "used": 0}
 	for s: Dictionary in available(did, include_q3):
-		out[s["compound"]]["new" if int(s["laps"]) == 0 else "used"] += 1
+		if out.has(s["compound"]):  # o pneu de classificação de 1986 não entra no estoque da corrida
+			out[s["compound"]]["new" if int(s["laps"]) == 0 else "used"] += 1
 	return out

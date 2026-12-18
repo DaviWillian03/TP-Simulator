@@ -297,7 +297,8 @@ func _ready() -> void:
 	elif args.has("slots"):  # (capturas) --slots[=world]: escolha de slot
 		open_slots.call_deferred(String(args["slots"]) if String(args["slots"]) != "" else "campaign")
 	elif args.has("world"):  # (capturas) --world --team=<id> [--rounds=<n>]: painel do Mundial com n GPs já simulados (não salva)
-		world = WorldChampionship.start(player_team)
+		world = WorldChampionship.start(player_team, world_season)  # --season=2012|1986: Mundial daquela temporada
+		TeamEmblems.use_season(world.season_id)
 		for i in int(args.get("rounds", "0")):
 			var wk := WeekendSim.new(world.next_round()["id"], world.weekend_options({"duration_pct": 0.1, "weather": "dry", "incident_rate": 0.5}))
 			var guard := 0

@@ -69,6 +69,8 @@ func on_lap(car: CarState) -> void:
 	_expire(car)
 	if car.finished or car.retired or not pending_for(car).is_empty():
 		return
+	if _ask_fuel(car):  # 1986: momento-chave, fura o intervalo normal entre perguntas
+		return
 	if car.laps_done < int(_cooldown_until.get(car.index, 0)):
 		return
 	var remaining := sim.total_laps - car.laps_done
@@ -111,6 +113,24 @@ func on_lap(car: CarState) -> void:
 	elif car.battery < 0.12 and car.energy_mode == CarState.EnergyMode.DEPLOY:
 		info(car, "%s: \"Bateria quase vazia, vou recarregar um pouco.\"" % who)
 		car.energy_mode = CarState.EnergyMode.HARVEST
+
+
+## 1986: o computador de bordo diz que o combustível não chega no fim (no ritmo atual ou no normal). Pergunta uma vez.
+## Sem resposta, o piloto decide (quase sempre alivia). "Seguir atacando" arrisca a pane seca.
+func _ask_fuel(car: CarState) -> bool:
+	if not sim.fuel_on or car.fuel_asked or car.fuel_policy != "" or sim.total_laps - car.laps_done <= 1:
+		return false
+	if FuelModel.margin(sim, car) >= 0.0 and not FuelModel.short(sim, car):
+		return false
+	car.fuel_asked = true
+	_cooldown_until.erase(car.index)
+	ask(car, "O computador diz que não chego no fim (o tanque dá %.1f voltas, faltam %d). Aliviar o turbo?" \
+			% [FuelModel.laps_on_tank(sim, car), ceili(FuelModel.laps_to_go(sim, car))],
+		[_opt("Conservador até o fim", "fuel_save"), _opt("Seguir atacando", "fuel_push")], 0)
+	if not pending_for(car).is_empty():
+		messages[messages.size() - 1]["expires_lap"] = car.laps_done + 1
+		messages[messages.size() - 1]["fuel"] = true
+	return true
 
 
 ## Safety car/VSC acionado: momento-chave, pergunta mesmo fora do intervalo normal.
@@ -196,8 +216,8 @@ func _expire(car: CarState) -> void:
 		if m["car"] == car and m["kind"] == "question" and not m["answered"] and car.laps_done >= int(m["expires_lap"]):
 			# o piloto decide sozinho: acerta a melhor opção na maioria das vezes
 			var pick: int = m["best"] if int(m["best"]) >= 0 and sim.rng.randf() < 0.7 else (m["options"].size() - 1)
-			if m.has("mission"):
-				pick = 0  # missão contestada: sem resposta, o piloto faz do jeito dele
+			if m.has("mission") or m.has("fuel"):
+				pick = 0  # missão contestada / combustível: sem resposta, o piloto faz do jeito dele (alivia)
 			_resolve(m, pick, true)
 
 
@@ -218,6 +238,11 @@ func _resolve(m: Dictionary, option: int, auto: bool) -> void:
 			car.defend_hard = true
 		"safe":
 			car.defend_hard = false
+		"fuel_save":
+			car.fuel_policy = "save"
+			FuelModel.manage(sim, car)
+		"fuel_push":
+			car.fuel_policy = "push"
 		"mission_accept":  # do jeito do piloto
 			car.mission_short = m.get("alt", {})
 		"mission_insist":

@@ -816,3 +816,5 @@ preparação automática e confirmação; (9) simplicidade no Android; (10) entr
 - 2026-12-18: usuário escolheu "primeiro os dados". Pacote `data/seasons/1986/` feito (escolhas: quem mais correu em
   cada carro, notas estimadas para ajustar, sem a AGS). Fotos e logos da época enviados pelo usuário instalados só em
   `game/local/` (falta a foto do Brundle). Próximo: regras de 1986, depois as pistas.
+- 2026-12-18: "Partir para as regras": regras de 1986 feitas (combustível com pane seca, pneu de classificação, sessão
+  única, 9-6-4-3-2-1 com 11 melhores, sem safety car, quebras de 1986; mockup v52 B/C). Próximo: as pistas (8 faltando).

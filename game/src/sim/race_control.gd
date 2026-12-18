@@ -29,6 +29,9 @@ const BLOWOUT_FROM_WEAR := 0.80  ## desgaste a partir do qual o pneu pode estour
 const BLOWOUT_MAX_PER_LAP := 0.30  ## chance por volta com o pneu no fim (vida 0%); cresce com o quadrado
 const BLOWOUT_RETIRE := 0.15  ## parte dos estouros que destrói a suspensão/assoalho e tira o carro
 const PUNCTURE_LAP_MULT := 1.45  ## volta lenta até o box com o pneu estourado
+const YELLOW_S := Vector2(35.0, 80.0)  ## 1986: quanto dura a amarela local (carro parado/retirado do lugar)
+const YELLOW_ZONE_M := 350.0  ## 1986: trecho da amarela (antes e depois do carro parado): ninguém passa ali
+const YELLOW_PACE := 1.06  ## 1986: tira o pé dentro do trecho da amarela
 const PACE_RISK := {CarState.PaceMode.CONSERVE: 0.7, CarState.PaceMode.NORMAL: 1.0, CarState.PaceMode.ATTACK: 1.6}
 
 var _sim_ref: WeakRef  # referência fraca: evita ciclo RaceSim <-> módulo (vazaria memória)
@@ -43,12 +46,22 @@ var flag_reason := ""
 var sc_count := 0
 var vsc_count := 0
 var red_count := 0
+var no_sc := false  ## 1986: sem safety car/VSC — batida = amarela local; acidente grave = vermelha (CategoryRules "no_sc")
+var failure_k := 1.0  ## 1986: muito mais quebras (CategoryRules "failure_k")
+var turbo_risk := false  ## 1986: ritmo forte (mais turbo) quebra mais
+var yellows: Array = []  ## 1986: amarelas locais ativas [{at_m (posição na volta), until_s, reason}]
+var yellow_count := 0
+var restart_lap := false  ## 1986: depois da vermelha, a volta de apresentação (fila parada atrás do líder, sem SC)
 var _last_leader_lap := 0
 
 
 func _init(p_sim: RaceSim, p_rate: float) -> void:
 	_sim_ref = weakref(p_sim)
 	rate = p_rate
+	var cr := CategoryRules.of(p_sim.category)
+	no_sc = bool(cr.get("no_sc", false))
+	failure_k = float(cr.get("failure_k", 1.0))
+	turbo_risk = bool(cr.get("turbo_risk", false))
 
 
 func is_neutralized() -> bool:
@@ -65,6 +78,10 @@ func neutralization_ending() -> bool:
 
 
 func status_text() -> String:
+	if flag == Flag.SC and restart_lap:
+		return "VOLTA DE APRESENTAÇÃO"
+	if flag == Flag.GREEN and not yellows.is_empty():
+		return "BANDEIRA AMARELA"
 	match flag:
 		Flag.SC:
 			return "SAFETY CAR · %d VOLTA%s" % [sc_laps_left, "" if sc_laps_left == 1 else "S"]
@@ -79,6 +96,8 @@ func status_text() -> String:
 
 ## Velocidade do carro neste passo considerando a bandeira (green_speed = ritmo normal).
 func flag_speed(car: CarState, green_speed: float) -> float:
+	if flag == Flag.GREEN and in_yellow(car.distance):
+		return green_speed / YELLOW_PACE
 	match flag:
 		Flag.VSC:
 			return green_speed / VSC_PACE
@@ -110,6 +129,7 @@ func _resolve_investigations() -> void:
 
 func step(dt: float, running: Array[CarState]) -> void:
 	_resolve_investigations()
+	_expire_yellows()
 	if flag == Flag.VSC:
 		vsc_time_left -= dt
 		if vsc_time_left <= 0.0:
@@ -130,7 +150,7 @@ func step(dt: float, running: Array[CarState]) -> void:
 		var p_incident := incident_rate_per_lap(car) * dt / lap_time
 		if flag == Flag.GREEN and s.rng.randf() < p_incident:
 			_incident(car)
-		elif s.rng.randf() < FAILURE_PER_LAP * rate * _failure_mult(car) * dt / lap_time:
+		elif s.rng.randf() < FAILURE_PER_LAP * rate * failure_k * _failure_mult(car) * dt / lap_time:
 			_failure(car)
 
 
@@ -140,6 +160,8 @@ func _failure_mult(car: CarState) -> float:
 	var by: Dictionary = car.team.get("failure_by_driver", {})
 	if by.has(car.driver.get("id", "")):
 		team_m *= float(by[car.driver["id"]])  # fator relativo das peças de confiabilidade deste carro
+	if turbo_risk:  # 1986: mais pressão do turbo, mais quebra
+		team_m *= PACE_RISK[car.pace_mode]
 	return team_m * (1.0 + DAMAGE_FAILURE_K * car.permanent_damage())  # carro machucado quebra mais
 
 
@@ -207,12 +229,14 @@ func _incident(car: CarState) -> void:
 		var neut := sim.rng.randf()
 		# bandeira vermelha é rara: batida grave na chuva forte ou engavetamento na largada
 		var red_chance := 0.2 if sim.weather.wetness > 0.7 else (0.06 if car.laps_done == 0 else 0.0)
+		if no_sc:  # 1986: sem safety car, o acidente grave é que para a prova
+			red_chance = maxf(red_chance, 0.05)
 		if sim.rng.randf() < red_chance:
 			red_flag("Batida forte de %s" % car.display_name())
 		elif neut < 0.55:
-			deploy_sc("Batida de %s" % car.display_name())
+			deploy_sc("Batida de %s" % car.display_name(), car)
 		elif neut < 0.85:
-			deploy_vsc("Batida de %s" % car.display_name())
+			deploy_vsc("Batida de %s" % car.display_name(), car)
 	else:
 		car.stall_s = sim.rng.randf_range(2.0, 4.0)
 		var pick := sim.rng.randf()
@@ -233,9 +257,9 @@ func _blowout(car: CarState) -> void:
 		sim.retire_car(car, "pneu estourado")
 		sim.incident.emit(car, "blowout", "%s: pneu estoura (%d%% de vida) e destrói a suspensão — abandona!" % [car.display_name(), life])
 		if sim.rng.randf() < 0.6:
-			deploy_vsc("Detritos do pneu de %s" % car.display_name())
+			deploy_vsc("Detritos do pneu de %s" % car.display_name(), car)
 		else:
-			deploy_sc("Detritos do pneu de %s" % car.display_name())
+			deploy_sc("Detritos do pneu de %s" % car.display_name(), car)
 		return
 	car.punctured = true
 	car.stall_s = sim.rng.randf_range(1.5, 3.5)
@@ -244,11 +268,13 @@ func _blowout(car: CarState) -> void:
 		sim.request_pit(car, StrategyAI.choose_compound(sim, car, sim.total_laps - car.laps_done))
 	sim.incident.emit(car, "blowout", "%s: pneu estoura (%d%% de vida)! Volta lenta para o box" % [car.display_name(), life])
 	if sim.rng.randf() < 0.25:
-		deploy_vsc("Detritos do pneu de %s" % car.display_name())
+		deploy_vsc("Detritos do pneu de %s" % car.display_name(), car)
 
 
 func _failure(car: CarState) -> void:
-	var causes := ["motor", "câmbio", "sistema híbrido", "freios", "hidráulica"]
+	var causes := ["motor", "câmbio", "turbo" if turbo_risk else "sistema híbrido", "freios", "hidráulica"]
+	if turbo_risk:
+		causes.append_array(["motor", "turbo", "elétrica"])  # 1986: motores turbo estouravam muito
 	if car.damage_susp > 0.3:  # suspensão machucada numa batida cede mais tarde
 		causes.append_array(["suspensão", "suspensão", "suspensão"])
 	var what: String = causes[sim.rng.randi() % causes.size()]
@@ -260,7 +286,7 @@ func _failure(car: CarState) -> void:
 	sim.retire_car(car, "quebra: " + what)
 	sim.incident.emit(car, "failure", "%s abandona: problema de %s" % [car.display_name(), what])
 	if sim.rng.randf() < 0.5:
-		deploy_vsc("Carro de %s parado na pista" % car.display_name())
+		deploy_vsc("Carro de %s parado na pista" % car.display_name(), car)
 
 
 ## Chamado em cada tentativa de ultrapassagem (e nos cruzamentos da largada, com `chance_mult` maior). Retorna true se houve toque.
@@ -340,9 +366,9 @@ func _contact_outcome(victim: CarState, other: CarState, victim_is_attacker: boo
 			sim.incident.emit(other, "crash", "%s também fica sem carro!" % other.display_name())
 		var neut := sim.rng.randf()
 		if neut < 0.5:
-			deploy_sc("Batida entre %s e %s" % [victim.display_name(), other.display_name()])
+			deploy_sc("Batida entre %s e %s" % [victim.display_name(), other.display_name()], victim)
 		elif neut < 0.85:
-			deploy_vsc("Batida entre %s e %s" % [victim.display_name(), other.display_name()])
+			deploy_vsc("Batida entre %s e %s" % [victim.display_name(), other.display_name()], victim)
 
 
 ## Dano na asa do lado do toque: dianteira para quem ataca, traseira para quem é atingido.
@@ -372,7 +398,11 @@ func give_drive_through(car: CarState, reason: String) -> void:
 
 # --- bandeiras -----------------------------------------------------------------------
 
-func deploy_sc(reason: String) -> void:
+## at: carro parado que causou a neutralização. 1986 (sem safety car): vira bandeira amarela local no lugar dele.
+func deploy_sc(reason: String, at: CarState = null) -> void:
+	if no_sc:
+		yellow(reason, at)
+		return
 	if flag == Flag.SC or flag == Flag.RED:
 		return
 	flag = Flag.SC
@@ -383,7 +413,10 @@ func deploy_sc(reason: String) -> void:
 	sim.on_neutralization()
 
 
-func deploy_vsc(reason: String) -> void:
+func deploy_vsc(reason: String, at: CarState = null) -> void:
+	if no_sc:
+		yellow(reason, at)
+		return
 	if flag != Flag.GREEN:
 		return
 	flag = Flag.VSC
@@ -408,11 +441,62 @@ func red_flag(reason: String) -> void:
 		waited += 10.0
 	sim.free_tyre_change()
 	flag = Flag.GREEN
+	yellows.clear()
+	if no_sc:  # 1986: sem safety car — uma volta de apresentação com a fila parada e relargada
+		_restart_lap()
+		return
 	deploy_sc("relargada após bandeira vermelha")
 	sc_laps_left = 2
 
 
+## 1986: volta de apresentação depois da vermelha. Por dentro é a fila "atrás do líder" do SC (junta os carros),
+## mas sem safety car: a tela mostra "VOLTA DE APRESENTAÇÃO" e a corrida volta na linha.
+func _restart_lap() -> void:
+	flag = Flag.SC
+	restart_lap = true
+	sc_laps_left = 1
+	flag_reason = "relargada após bandeira vermelha"
+	sim.flag_changed.emit(flag, "VOLTA DE APRESENTAÇÃO — relargada após a bandeira vermelha")
+
+
+# --- bandeira amarela local (1986) --------------------------------------------------------
+
+## Amarela no lugar do carro parado: ninguém passa naquele trecho e todos tiram um pouco o pé ali. A corrida segue.
+func yellow(reason: String, at: CarState = null) -> void:
+	if flag == Flag.RED:
+		return
+	var pos := fposmod(at.distance, sim.track.length_m) if at != null else sim.rng.randf() * sim.track.length_m
+	yellows.append({"at_m": pos, "until_s": sim.time_s + sim.rng.randf_range(YELLOW_S.x, YELLOW_S.y), "reason": reason})
+	yellow_count += 1
+	sim.incident.emit(at if at != null else sim.cars[0], "yellow", "BANDEIRA AMARELA — " + reason)
+
+
+## O ponto (distância percorrida) está num trecho de amarela?
+func in_yellow(distance: float) -> bool:
+	if yellows.is_empty():
+		return false
+	var p := fposmod(distance, sim.track.length_m)
+	var L := sim.track.length_m
+	for y: Dictionary in yellows:
+		var d := absf(p - float(y["at_m"]))
+		if minf(d, L - d) <= YELLOW_ZONE_M:
+			return true
+	return false
+
+
+func _expire_yellows() -> void:
+	if yellows.is_empty():
+		return
+	var before := yellows.size()
+	yellows = yellows.filter(func(y: Dictionary) -> bool: return sim.time_s < float(y["until_s"]))
+	if yellows.is_empty() and before > 0:
+		sim.incident.emit(sim.cars[0], "green", "Pista liberada: fim da bandeira amarela")
+
+
 func _go_green(text: String) -> void:
+	if restart_lap:
+		restart_lap = false
+		text = "Relargada!"
 	flag = Flag.GREEN
 	flag_reason = ""
 	sim.flag_changed.emit(flag, text)

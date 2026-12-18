@@ -126,6 +126,48 @@ func team_of(driver_id: String) -> String:
 	return ""
 
 
+## Descarte de 1986 (CategoryRules "best_results"): só os N melhores resultados do piloto contam; 0 = soma tudo.
+## Os construtores somam tudo (como em 1986). `driver_points` guarda o que conta; o total bruto sai do histórico.
+func best_results() -> int:
+	return int(CategoryRules.of(Season.category(season_id)).get("best_results", 0))
+
+
+## Pontos do piloto em cada etapa já corrida, na ordem do histórico.
+func round_points(id: String) -> Array:
+	return history.map(func(h: Dictionary) -> int: return int((h.get("points", {}) as Dictionary).get(id, 0)))
+
+
+## Soma de tudo (o número entre parênteses da tabela de 1986).
+func gross_points(id: String) -> int:
+	var n := 0
+	for p: int in round_points(id):
+		n += p
+	return n
+
+
+## Índices do histórico cujos pontos foram descartados (os piores além dos N melhores; empate: descarta o mais recente).
+func dropped_rounds(id: String) -> Array:
+	var n := best_results()
+	var pts := round_points(id)
+	var idx: Array = range(pts.size()).filter(func(i: int) -> bool: return int(pts[i]) > 0)
+	if n <= 0 or idx.size() <= n:
+		return []
+	idx.sort_custom(func(a: int, b: int) -> bool: return pts[a] > pts[b] if pts[a] != pts[b] else a < b)
+	return idx.slice(n)
+
+
+func _apply_best_results() -> void:
+	if best_results() <= 0:
+		return
+	for d: Dictionary in drivers():
+		var id := String(d["id"])
+		var n := gross_points(id)
+		var pts := round_points(id)
+		for i: int in dropped_rounds(id):
+			n -= int(pts[i])
+		driver_points[id] = n
+
+
 ## [[id, pontos], ...] do primeiro ao último (desempate: vitórias, depois nome).
 func driver_standings() -> Array:
 	var rows: Array = []
@@ -288,6 +330,7 @@ func record_weekend(w: WeekendSim) -> void:
 		var pen: Dictionary = w.grid_penalties[did]
 		var what: Array = (pen["parts"] as Array).map(func(x: Dictionary) -> String: return "%dº %s" % [int(x["n"]), "motor" if x["part"] == "pu" else "câmbio"])
 		news.append({"round": round + 1, "text": "%s largou %s por usar o %s (limite: 4)." % [did, "do fundo do grid" if bool(pen["back"]) else "%d posições atrás" % int(pen["places"]), ", ".join(what)]})
+	_apply_best_results()  # 1986: só os 11 melhores resultados contam
 	_rebuild_log()
 	parts.after_race(teams())
 	round += 1

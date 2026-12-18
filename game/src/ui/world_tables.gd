@@ -42,6 +42,8 @@ func _render() -> void:
 		"drivers", "teams":
 			_col.add_child(_columns())
 			_col.add_child(_table_list())
+			if _drop_rule():
+				_col.add_child(_drop_note())
 		"mates":
 			_col.add_child(_mates_list())
 		_:
@@ -116,12 +118,19 @@ func _columns() -> Control:
 	var nm := UiStyle.g_caption("Piloto" if mode == "drivers" else "Equipe")
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(nm)
-	for s: Array in STATS.slice(0, 3):
-		var ic := ScreenKit.icon(String(s[2]), 15, stat_color(String(s[0])))
-		var box := CenterContainer.new()
-		box.custom_minimum_size = Vector2(62, 0)
-		box.add_child(ic)
-		h.add_child(box)
+	if _drop_rule():  # 1986: resultado de cada GP no lugar das estatísticas (mockup v52 C)
+		for r: Dictionary in world.cal():
+			var cap := UiStyle.g_caption(_gp_code(String(r["id"])))
+			cap.custom_minimum_size = Vector2(ROUND_CELL, 0)
+			cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			h.add_child(cap)
+	else:
+		for s: Array in STATS.slice(0, 3):
+			var ic := ScreenKit.icon(String(s[2]), 15, stat_color(String(s[0])))
+			var box := CenterContainer.new()
+			box.custom_minimum_size = Vector2(62, 0)
+			box.add_child(ic)
+			h.add_child(box)
 	var pts := UiStyle.g_caption("Pts")
 	pts.custom_minimum_size = Vector2(90, 0)
 	pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -246,25 +255,117 @@ func _table_row(pos: int, id: String, pts: int, lead: int) -> Control:
 	h.add_child(ident[0])
 	h.add_child(_name_block(ident))
 	var ids: Array = [id] if mode == "drivers" else world.driver_ids_of(id)
-	for s: Array in STATS.slice(0, 3):
-		var src: Dictionary = {"wins": world.wins, "poles": world.poles, "podiums": world.podiums}[String(s[0])]
-		var v := UiStyle.g_label(str(_sum(src, ids)), 16, stat_color(String(s[0])), "black")
-		v.custom_minimum_size = Vector2(62, 0)
-		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(v)
+	if _drop_rule():
+		_round_cells(h, id)
+	else:
+		for s: Array in STATS.slice(0, 3):
+			var src: Dictionary = {"wins": world.wins, "poles": world.poles, "podiums": world.podiums}[String(s[0])]
+			var v := UiStyle.g_label(str(_sum(src, ids)), 16, stat_color(String(s[0])), "black")
+			v.custom_minimum_size = Vector2(62, 0)
+			v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(v)
 	var pv := VBoxContainer.new()
 	pv.add_theme_constant_override("separation", -3)
 	pv.custom_minimum_size = Vector2(90, 0)
 	pv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var pt := UiStyle.g_label(str(pts), 20, UiStyle.G_TEXT, "black")
 	pt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	pv.add_child(pt)
+	var gross := world.gross_points(id) if _drop_rule() else pts
+	if gross != pts:  # 1986: total somando tudo entre parênteses
+		var ph := HBoxContainer.new()
+		ph.alignment = BoxContainer.ALIGNMENT_END
+		ph.add_theme_constant_override("separation", 4)
+		ph.add_child(pt)
+		var gl := UiStyle.g_label("(%d)" % gross, 12, UiStyle.G_TEXT_3, "bold")
+		gl.size_flags_vertical = Control.SIZE_SHRINK_END
+		ph.add_child(gl)
+		pv.add_child(ph)
+	else:
+		pv.add_child(pt)
 	var gap := UiStyle.g_label("LÍDER" if pos == 1 else "−%d" % (lead - pts), 11, UiStyle.G_TEXT_3, "bold")
 	gap.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	pv.add_child(gap)
 	h.add_child(pv)
 	p.add_child(h)
+	return p
+
+
+# --- descarte de 1986 (mockup v52 C) -----------------------------------------------------------------
+
+const ROUND_CELL := 34.0
+const PODIUM_CELL := {1: Color("#F5C542"), 2: Color("#C0C6D0"), 3: Color("#C98A4B")}
+
+
+func _drop_rule() -> bool:
+	return mode == "drivers" and world.best_results() > 0
+
+
+## Sigla do GP na coluna (código do país: MC, BE, CA…; sem ambiguidade entre Áustria e Austrália).
+func _gp_code(circuit_id: String) -> String:
+	var c := GameData.circuit(circuit_id)
+	return String(c.get("country_code", circuit_id.substr(0, 2))).to_upper()
+
+
+## Uma célula por etapa do calendário: posição (pódio em ouro/prata/bronze, pontos em verde), "AB" abandono, vazio
+## se ainda não correu. Resultado descartado: apagado e riscado.
+func _round_cells(h: HBoxContainer, id: String) -> void:
+	var dropped := world.dropped_rounds(id)
+	var cal := world.cal()
+	var scoring := (CategoryRules.of(Season.category(world.season_id)).get("points_race", []) as Array).size()
+	for i in cal.size():
+		var text := ""
+		var pos := 0
+		if i < world.history.size():
+			var hrow: Dictionary = world.history[i]
+			pos = (hrow.get("results", []) as Array).find(id) + 1
+			if (hrow.get("retired", []) as Array).has(id):
+				text = "AB"
+				pos = 0
+			elif pos > 0:
+				text = str(pos)
+		var fill := Color(1, 1, 1, 0.06)
+		var ink := UiStyle.G_TEXT
+		if PODIUM_CELL.has(pos):
+			fill = PODIUM_CELL[pos]
+			ink = UiStyle.G_INK
+		elif pos > 0 and pos <= scoring:
+			fill = Color(UiStyle.G_UP, 0.24)
+		var cell := PanelContainer.new()
+		cell.custom_minimum_size = Vector2(ROUND_CELL, 26)
+		cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cell.add_theme_stylebox_override("panel", UiStyle.g_box(fill, 7, 0, 0))
+		var l := UiStyle.g_label(text, 12, ink, "black")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cell.add_child(l)
+		if dropped.has(i):
+			cell.modulate.a = 0.42
+			var strike := ColorRect.new()  # risco do descarte
+			strike.color = ink
+			strike.custom_minimum_size = Vector2(0, 2)
+			strike.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			strike.size_flags_horizontal = Control.SIZE_FILL
+			cell.add_child(strike)
+		h.add_child(cell)
+
+
+func _drop_note() -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	var pts: Array = CategoryRules.of(Season.category(world.season_id)).get("points_race", [])
+	h.add_child(_note_chip("-".join(pts.map(func(x: Variant) -> String: return str(int(x))))))
+	h.add_child(_note_chip("Contam os %d melhores resultados" % world.best_results()))
+	var l := UiStyle.g_label("riscado = descartado · entre parênteses = total somando tudo", 12, UiStyle.G_TEXT_3, "bold")
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(l)
+	return h
+
+
+func _note_chip(text: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiStyle.g_box(Color(1, 1, 1, 0.08), 15, 12, 4))
+	p.add_child(UiStyle.g_label(text, 13, UiStyle.G_TEXT, "black"))
 	return p
 
 
