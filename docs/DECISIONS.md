@@ -1334,4 +1334,25 @@ voltas**, tabela **C**). Categoria `F1_1986` em `data/categories.json`; valores 
 - **Quebras como em 1986:** 10× mais quebras que 2026 (calibrado em Monza: ~12 de 26 terminam, como a média real de 1986; ~1 pane seca por corrida), a confiabilidade de cada carro (`car_traits.rel`: Minardi,
   Brabham, Benetton e Osella quebram mais) e o turbo: atacando quebra 1,6×, poupando 0,7×. Causas com turbo e elétrica.
 - **Ainda fora do jogo:** a temporada segue `ready: false` até as pistas; para testar: `--season=1986` (ex.: `--play --live
-  --season=1986 --circuit=monza --team=mclaren --skip=4`).
+  --season=1986 --circuit=monza --team=mclaren --skip=4`). *(Liberada no mesmo dia: ver "Pistas por ano e pistas de 1986".)*
+
+### Pistas por ano e pistas de 1986 (2026-12-18)
+Pedido: "Fazer as pistas". Escolhas do usuário (múltipla escolha):
+- **Traçado de cada ano:** "quero que as pistas que tem em mais de 1 ano diferente, tenham os traçados especificos de cada
+  ano". Cada versão é um arquivo próprio `data/circuits/<base>_<ano>.json` com `layout_of` (pista-base) e `year`; o
+  calendário da temporada aponta para a versão. A arte 3D e o mapa caem na pista-base quando a versão não tem os seus
+  (`GameData.art_id`, `TrackModel.art_id`). A tela do GP mostra um selo com o ano nas versões.
+  - 1986 com traçado redesenhado: **Hockenheim** (retas pela floresta, 6.797 m), **Österreichring** (5.942 m; trechos antigos
+    do OSM, comprimento aproximado), **México** (Peraltada inteira, 4.421 m).
+  - 1986 com o mesmo desenho e o comprimento da época: Mônaco (3.328 m), Spa (6.940 m), Montreal (4.410 m), Hungaroring
+    (4.014 m) e Monza (5.800 m). A diferença de desenho é pequena demais para o mapa (chicanes de poucos metros).
+- **Pistas de rua pelas ruas reais:** Detroit (sentido anti-horário, Atwater/Jefferson/Larned/Civic Center) e Adelaide
+  (East Terrace, Wakefield, Rundle, Dequetteville/Brabham Straight) encadeadas no OSM.
+- **Cenário pelo mapa real:** uso do solo do OSM em volta das 11 pistas novas/redesenhadas; escapes de brita (1986 não
+  tinha asfalto pintado); sem a arquibancada "asa" de Xangai.
+- Pistas novas: Jacarepaguá, Jerez, Ímola (sem as chicanes de 1995), Detroit, Paul Ricard (curto, 3.813 m), Brands Hatch
+  (GP), Estoril e Adelaide.
+- **Liberar:** "Sim, liberar". 1986 com `ready: true` e em `Season.ids()` (escolha de equipe e GP mostram 2026 | 2012 | 1986).
+- **2012:** Barcelona já tem o desenho de 2007–2022 (com a chicane). Yas Marina antiga, Singapura (Singapore Sling) e a
+  chicane antiga de Albert Park continuam com o traçado atual: pendentes.
+

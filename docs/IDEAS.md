@@ -818,3 +818,6 @@ preparação automática e confirmação; (9) simplicidade no Android; (10) entr
   `game/local/` (falta a foto do Brundle). Próximo: regras de 1986, depois as pistas.
 - 2026-12-18: "Partir para as regras": regras de 1986 feitas (combustível com pane seca, pneu de classificação, sessão
   única, 9-6-4-3-2-1 com 11 melhores, sem safety car, quebras de 1986; mockup v52 B/C). Próximo: as pistas (8 faltando).
+- 2026-12-18: "Fazer as pistas": 8 pistas novas e 8 versões de 1986 (traçado de cada ano via `layout_of`), Detroit e
+  Adelaide pelas ruas reais, mapa real em volta; temporada 1986 liberada. Pendente: versões de 2012 de Yas Marina,
+  Singapura e Albert Park; foto do Brundle.

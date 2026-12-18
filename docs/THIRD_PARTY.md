@@ -54,6 +54,15 @@ símbolos, 02/11/2026) para uso no **próprio celular**. As imagens ficam em `ga
   áreas urbanas, estacionamentos, água, ruas e plantas/alturas de prédios, baixados pela API do OSM (2026-11-13) por
   `tools/make_landuse.py` e convertidos em `game/assets/ground/<id>.jpg`, `<id>_mask.png` e `game/data/scenery/<id>.json`
   (banco derivado sob ODbL; atribuição obrigatória). Cores, texturas e modelagem 3D são originais do projeto.
+- **Pistas de 1986** (2026-12-18, `tools/make_tracks_1986.py`): traçados de **bacinger/f1-circuits** (MIT) para Jacarepaguá
+  (`br-1977`) e Estoril (`pt-1972`); os demais do **OpenStreetMap** (© colaboradores do OpenStreetMap, **ODbL 1.0**): Jerez,
+  Brands Hatch GP, Paul Ricard curto, Ímola sem as chicanes de 1995, México com a Peraltada, Hockenheim da floresta e
+  Österreichring (trechos `disused:highway=raceway`, rua de serviço e via antiga), com os ids das vias em cada geojson de
+  `tools/osm_tracks/`; Detroit e Adelaide encadeando ruas reais do OSM (`osm_extract_track.route`). O desenho de cada
+  traçado de época foi conferido com https://en.wikipedia.org/wiki/Detroit_street_circuit,
+  https://en.wikipedia.org/wiki/Adelaide_Street_Circuit, https://racingcircuits.info/north-america/usa/detroit.html e
+  https://racingcircuits.info/australasia/australia/adelaide.html (só a ordem das ruas; nada copiado). Mapa em volta,
+  pit lanes e escapes: mesmas fontes OSM acima. Bandeiras de Portugal (`pt.svg`) e San Marino (`sm.svg`): flag-icons 7.2.3 (MIT).
 
 ## Texturas da pista 3D (game/assets/textures/)
 - **Poly Haven** (https://polyhaven.com, licença **CC0 1.0** — domínio público, sem atribuição obrigatória; creditado por
